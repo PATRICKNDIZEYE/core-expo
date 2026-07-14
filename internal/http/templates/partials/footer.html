@@ -1,0 +1,40 @@
+{{ define "footer" }}
+<footer class="mt-24 border-t border-slate-soft bg-white">
+  <div class="max-w-6xl mx-auto px-4 sm:px-6 py-10 border-b border-slate-soft">
+    {{ template "partner_strip" . }}
+  </div>
+  <div class="max-w-6xl mx-auto px-4 sm:px-6 py-10 grid gap-8 sm:grid-cols-4 text-sm">
+    <div class="sm:col-span-2">
+      <div class="flex items-center gap-2.5">
+        {{ template "ritf_mark" "h-8 w-8" }}
+        <span class="font-black text-slate-ink tracking-tight">RITF <span class="text-brand-700">2026</span></span>
+      </div>
+      <p class="text-slate-muted mt-3 leading-relaxed max-w-sm">{{ t .Lang "footer.desc" }}</p>
+    </div>
+    <div>
+      <div class="text-[11px] uppercase tracking-widest text-slate-muted font-bold">{{ t .Lang "footer.visit" }}</div>
+      <ul class="mt-3 space-y-2 text-slate-muted">
+        <li class="font-semibold text-slate-ink">{{ t .Lang "plan.when_v" }}</li>
+        <li>{{ t .Lang "plan.where_v" }}</li>
+        <li>{{ t .Lang "footer.hours" }}</li>
+      </ul>
+    </div>
+    <div>
+      <div class="text-[11px] uppercase tracking-widest text-slate-muted font-bold">{{ t .Lang "footer.dir" }}</div>
+      <ul class="mt-3 space-y-2 text-slate-muted">
+        <li><a class="hover:text-brand-700 font-medium" href="/stands">{{ t .Lang "footer.all" }}</a></li>
+        <li><a class="hover:text-brand-700 font-medium" href="/sponsors">{{ t .Lang "nav.sponsors" }}</a></li>
+        <li><a class="hover:text-brand-700 font-medium" href="/live">{{ t .Lang "nav.live" }}</a></li>
+        <li><a class="hover:text-brand-700 font-medium" href="/register">{{ t .Lang "nav.book" }}</a></li>
+        <li><a class="hover:text-brand-700 font-medium" href="/login">{{ t .Lang "footer.login" }}</a></li>
+      </ul>
+    </div>
+  </div>
+  <div class="border-t border-slate-soft">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-4 text-xs text-slate-muted flex flex-wrap items-center justify-between gap-2">
+      <span>{{ t .Lang "footer.copy" }}</span>
+      <span>{{ t .Lang "footer.addr" }}</span>
+    </div>
+  </div>
+</footer>
+{{ end }}

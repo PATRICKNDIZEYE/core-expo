@@ -1,0 +1,78 @@
+{{ define "content" }}
+<section class="space-y-6">
+  <!-- Status card -->
+  <div class="rounded-lg bg-white border border-slate-soft shadow-card p-5">
+    <div class="flex flex-wrap items-start justify-between gap-3">
+      <div class="flex items-center gap-3">
+        {{ if .Page.E.LogoURL }}
+          <img src="{{ .Page.E.LogoURL }}" alt="" class="h-12 w-12 rounded-lg object-cover border border-slate-soft bg-slate-bg" />
+        {{ end }}
+        <div>
+          <div class="text-xs uppercase tracking-widest text-slate-muted font-bold">{{ t .Lang "dash.stand" }}</div>
+          <div class="mt-1 text-xl font-black tracking-tight text-slate-ink">{{ .Page.E.Name }}</div>
+        </div>
+      </div>
+      {{ if .Page.E.ApprovedAt }}
+        <span class="inline-flex items-center gap-1.5 rounded-md bg-state-success/10 text-state-success text-xs font-bold px-2.5 py-1 border border-state-success/20">
+          <span class="h-1.5 w-1.5 rounded-full bg-state-success"></span> {{ t .Lang "dash.approved" }}
+        </span>
+      {{ else }}
+        <span class="inline-flex items-center gap-1.5 rounded-md bg-state-warning/10 text-state-warning text-xs font-bold px-2.5 py-1 border border-state-warning/20">
+          <span class="h-1.5 w-1.5 rounded-full bg-state-warning"></span> {{ t .Lang "dash.pending" }}
+        </span>
+      {{ end }}
+    </div>
+  </div>
+
+  <!-- KPIs -->
+  <div class="grid gap-3 grid-cols-2 md:grid-cols-4">
+    {{ template "kpi_serious" (dict "label" (t .Lang "dash.views")      "val" .Page.Stats.Views30d      "sub" (t .Lang "dash.days30")) }}
+    {{ template "kpi_serious" (dict "label" (t .Lang "dash.sessions")   "val" .Page.Stats.Sessions30d   "sub" (t .Lang "dash.days30")) }}
+    {{ template "kpi_serious" (dict "label" (t .Lang "dash.directions") "val" .Page.Stats.Directions30d "sub" (t .Lang "dash.days30")) }}
+    {{ template "kpi_serious" (dict "label" (t .Lang "dash.events")     "val" .Page.Stats.Events30d     "sub" (t .Lang "dash.days30")) }}
+  </div>
+
+  <!-- Guided setup checklist -->
+  <div class="rounded-lg bg-white border border-slate-soft shadow-card">
+    <div class="px-5 py-4 border-b border-slate-soft flex flex-wrap items-center justify-between gap-2">
+      <div>
+        <div class="text-xs uppercase tracking-widest text-slate-muted font-bold">{{ t .Lang "dash.checklist" }}</div>
+        <div class="text-sm font-semibold text-slate-ink mt-0.5">{{ t .Lang "dash.checklist_sub" }}</div>
+      </div>
+      <span class="inline-flex items-center gap-2 rounded-full border border-slate-soft bg-slate-bg px-3 py-1 text-xs font-bold text-slate-ink">
+        {{ .Page.Done }}/{{ .Page.Total }} {{ t .Lang "dash.progress" }}
+      </span>
+    </div>
+    <div class="px-5 pt-4">
+      <div class="h-1.5 rounded-full bg-slate-soft overflow-hidden">
+        <div class="h-full rounded-full bg-brand-600" style="width: {{ .Page.Pct }}%"></div>
+      </div>
+    </div>
+    <ul class="divide-y divide-slate-soft mt-2">
+      {{ template "checklist_row" (dict "done" (ne .Page.E.Tagline "")     "label" (t .Lang "dash.c_tagline")  "path" "/my/profile"        "open" (t .Lang "dash.open")) }}
+      {{ template "checklist_row" (dict "done" (ne .Page.E.Description "") "label" (t .Lang "dash.c_desc")     "path" "/my/profile"        "open" (t .Lang "dash.open")) }}
+      {{ template "checklist_row" (dict "done" (ne .Page.E.Phone "")       "label" (t .Lang "dash.c_phone")    "path" "/my/profile"        "open" (t .Lang "dash.open")) }}
+      {{ template "checklist_row" (dict "done" (ne .Page.E.LogoURL "")     "label" (t .Lang "dash.c_logo")     "path" "/my/profile"        "open" (t .Lang "dash.open")) }}
+      {{ template "checklist_row" (dict "done" (or (ne .Page.E.Instagram "") (ne .Page.E.Facebook "") (ne .Page.E.X "") (ne .Page.E.TikTok "") (ne .Page.E.WhatsApp "")) "label" (t .Lang "dash.c_socials") "path" "/my/profile" "open" (t .Lang "dash.open")) }}
+      {{ template "checklist_row" (dict "done" (gt .Page.NumProducts 0)    "label" (t .Lang "dash.c_products") "path" "/my/products"       "open" (t .Lang "dash.open")) }}
+      {{ template "checklist_row" (dict "done" (gt .Page.NumOffers 0)      "label" (t .Lang "dash.c_offer")    "path" "/my/offers"         "open" (t .Lang "dash.open")) }}
+      {{ template "checklist_row" (dict "done" (gt .Page.NumImages 0)      "label" (t .Lang "dash.c_photos")   "path" "/my/profile#photos" "open" (t .Lang "dash.open")) }}
+    </ul>
+  </div>
+</section>
+{{ end }}
+
+{{ define "checklist_row" }}
+<li class="px-5 py-3 flex items-center gap-3">
+  {{ if .done }}
+    <span class="h-5 w-5 rounded-full bg-state-success/15 text-state-success inline-flex items-center justify-center">
+      <svg class="h-3 w-3" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path d="M5 12l5 5L20 7"/></svg>
+    </span>
+    <span class="flex-1 text-slate-muted line-through">{{ .label }}</span>
+  {{ else }}
+    <span class="h-5 w-5 rounded-full border-2 border-slate-ring"></span>
+    <span class="flex-1 text-slate-ink font-medium">{{ .label }}</span>
+    <a href="{{ .path }}" class="text-xs font-semibold text-brand-700 hover:text-brand-800">{{ .open }}</a>
+  {{ end }}
+</li>
+{{ end }}

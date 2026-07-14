@@ -1,0 +1,55 @@
+{{ define "auth" }}<!doctype html>
+<html lang="{{ .Lang }}">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#3b2a1c" />
+  <title>{{ .Title }} · RITF 2026 — {{ t .Lang "site.tagline" }}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com?plugins=forms,typography"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              DEFAULT: '#d96e34', 50: '#fdf3ec', 100: '#fbe3d2', 200: '#f6c6a4',
+              500: '#e07f47', 600: '#d96e34', 700: '#b5502a', 800: '#93401f', 900: '#763317',
+            },
+            slate: {
+              bg: '#fdf8ee', surface: '#ffffff', muted: '#8a7358',
+              soft: '#ecdfc4', ring: '#b3a184', ink: '#3b2a1c', deep: '#2a1a0e',
+              300: '#e8dcc3', 400: '#b3a184', 500: '#9c8767',
+            },
+            state: { success: '#2f6b4f', warning: '#b7791f', danger: '#c2410c', info: '#0284c7' },
+          },
+          fontFamily: {
+            sans: ['Nunito','ui-sans-serif','system-ui','sans-serif'],
+            mono: ['"JetBrains Mono"','ui-monospace','SFMono-Regular','monospace'],
+          },
+          borderRadius: {
+            md: '10px', lg: '16px', xl: '20px',
+          },
+          boxShadow: {
+            card: '0 8px 28px rgba(90,60,25,0.10)',
+            elev: '0 12px 36px rgba(90,60,25,0.18)',
+          },
+        }
+      }
+    }
+  </script>
+  <style>
+    html, body { font-family: 'Nunito', ui-sans-serif, system-ui, sans-serif; background: #fdf8ee; color: #3b2a1c; }
+    [x-cloak] { display: none !important; }
+  </style>
+  <script src="https://unpkg.com/htmx.org@2.0.3/dist/htmx.min.js" defer crossorigin></script>
+  <script src="https://unpkg.com/alpinejs@3.14.1/dist/cdn.min.js" defer crossorigin></script>
+  <script src="/static/js/analytics.js" defer></script>
+</head>
+<body class="min-h-screen bg-slate-bg text-slate-ink antialiased">
+  {{ template "content" . }}
+  {{ template "cookie_consent" . }}
+</body>
+</html>{{ end }}

@@ -1,0 +1,170 @@
+{{ define "content" }}
+{{ with .Page.E }}
+<section class="space-y-6"
+         data-a-view="view_storefront"
+         data-a-booth="{{ .BoothCode }}"
+         data-a-exhibitor="{{ .ID }}"
+         data-a-category="{{ .CategoryID }}">
+  <a href="/stands" class="inline-flex items-center gap-1 text-sm text-slate-muted hover:text-brand-700 font-medium">{{ t $.Lang "sf.all" }}</a>
+
+  <div class="rounded-lg bg-white border border-slate-soft shadow-card p-6 sm:p-8">
+    <div class="flex flex-col sm:flex-row items-start gap-5">
+      {{ if .LogoURL }}
+        <img src="{{ .LogoURL }}" alt="" class="h-20 w-20 rounded-lg object-cover bg-slate-bg border border-slate-soft" />
+      {{ else }}
+        <div class="h-20 w-20 rounded-lg bg-brand-50 border border-brand-100 flex items-center justify-center text-brand-700 font-black text-3xl">
+          {{ upper (slice .Name 0 1) }}
+        </div>
+      {{ end }}
+      <div class="min-w-0 flex-1">
+        <div class="flex flex-wrap items-center gap-2 text-[11px] uppercase tracking-widest font-bold">
+          {{ if .CategoryName }}<span class="text-brand-700">{{ .CategoryName }}</span>{{ if .ZoneID }}<span class="text-slate-ring">·</span>{{ end }}{{ end }}
+          {{ if .ZoneID }}<span class="text-slate-muted">{{ t $.Lang "sf.zone" }} {{ .ZoneID }}</span>{{ end }}
+        </div>
+        <h1 class="text-2xl sm:text-3xl font-black tracking-tight text-slate-ink mt-1">{{ .Name }}</h1>
+        <div class="mt-2.5 flex flex-wrap items-center gap-2">
+          <span class="inline-flex items-center rounded-md bg-slate-ink text-white font-mono text-sm font-semibold px-2.5 py-1 shadow-card">{{ if .BoothCode }}{{ t $.Lang "sf.stand" }} {{ .BoothCode }}{{ else }}{{ t $.Lang "sf.tbd" }}{{ end }}</span>
+          {{ if .SubcategoryLabel }}<span class="text-sm text-slate-muted">{{ .SubcategoryLabel }}</span>{{ end }}
+        </div>
+        {{ if .Tagline }}<p class="mt-3 text-slate-muted italic">“{{ .Tagline }}”</p>{{ end }}
+      </div>
+    </div>
+
+    {{ if .Description }}
+    <p class="mt-5 pt-5 border-t border-slate-soft text-slate-ink leading-relaxed max-w-3xl">{{ .Description }}</p>
+    {{ end }}
+
+    <div class="mt-5 grid gap-3 sm:grid-cols-3 text-sm">
+      {{ if .Phone }}<div class="rounded-md bg-slate-bg/60 border border-slate-soft p-3"><div class="text-[10px] uppercase tracking-widest text-slate-muted font-bold">{{ t $.Lang "sf.phone" }}</div><div class="mt-0.5 font-semibold text-slate-ink">{{ .Phone }}</div></div>{{ end }}
+      {{ if .Hours }}<div class="rounded-md bg-slate-bg/60 border border-slate-soft p-3"><div class="text-[10px] uppercase tracking-widest text-slate-muted font-bold">{{ t $.Lang "sf.hours" }}</div><div class="mt-0.5 font-semibold text-slate-ink">{{ .Hours }}</div></div>{{ end }}
+      {{ if .Website }}<div class="rounded-md bg-slate-bg/60 border border-slate-soft p-3"><div class="text-[10px] uppercase tracking-widest text-slate-muted font-bold">{{ t $.Lang "sf.website" }}</div><a class="mt-0.5 font-semibold text-brand-700 hover:text-brand-800 break-all block" href="{{ .Website }}">{{ .Website }}</a></div>{{ end }}
+    </div>
+
+    {{ if or .Instagram .Facebook .X .TikTok .WhatsApp }}
+    <div class="mt-5 pt-5 border-t border-slate-soft">
+      <div class="text-[10px] uppercase tracking-widest text-slate-muted font-bold">{{ t $.Lang "sf.follow" }}</div>
+      <div class="mt-2 flex flex-wrap gap-2">
+        {{ if .Instagram }}{{ template "social_chip" (dict "label" "Instagram" "val" .Instagram "base" "https://instagram.com/") }}{{ end }}
+        {{ if .Facebook }}{{ template "social_chip" (dict "label" "Facebook" "val" .Facebook "base" "https://facebook.com/") }}{{ end }}
+        {{ if .X }}{{ template "social_chip" (dict "label" "X" "val" .X "base" "https://x.com/") }}{{ end }}
+        {{ if .TikTok }}{{ template "social_chip" (dict "label" "TikTok" "val" .TikTok "base" "https://tiktok.com/@") }}{{ end }}
+        {{ if .WhatsApp }}{{ template "social_chip" (dict "label" "WhatsApp" "val" .WhatsApp "base" "https://wa.me/") }}{{ end }}
+      </div>
+    </div>
+    {{ end }}
+  </div>
+</section>
+{{ end }}
+
+{{ if .Page.Offers }}
+<section class="mt-8">
+  <h2 class="text-[11px] uppercase tracking-widest text-slate-muted font-bold">{{ t .Lang "sf.offers" }}</h2>
+  <div class="mt-3 grid gap-3 sm:grid-cols-2">
+    {{ range .Page.Offers }}
+      <div class="rounded-lg bg-white border border-slate-soft p-4 shadow-card flex items-center gap-3">
+        <span class="shrink-0 inline-flex h-8 w-8 items-center justify-center rounded-md bg-brand-50 text-brand-700">
+          <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M20 12v10H4V12M2 7h20v5H2zM12 22V7"/></svg>
+        </span>
+        <div class="min-w-0">
+          <div class="font-semibold text-sm text-slate-ink">{{ .Body }}</div>
+          {{ if .Details }}<p class="text-xs text-slate-muted mt-0.5">{{ .Details }}</p>{{ end }}
+        </div>
+      </div>
+    {{ end }}
+  </div>
+</section>
+{{ end }}
+
+{{ if .Page.Products }}
+<section class="mt-8">
+  <h2 class="text-[11px] uppercase tracking-widest text-slate-muted font-bold">{{ t .Lang "sf.products" }}</h2>
+  <div class="mt-3 grid gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
+    {{ range .Page.Products }}
+      {{ $p := . }}
+      <div class="rounded-lg bg-white border border-slate-soft overflow-hidden shadow-card" {{ if .Images }}x-data="{ i: 0 }"{{ end }}>
+        {{ if .Images }}
+        <div class="relative w-full aspect-[4/3] bg-slate-bg">
+          {{ range $ix, $im := .Images }}
+            <img src="{{ $im.URL }}" alt="" loading="lazy" x-show="i === {{ $ix }}" {{ if $ix }}x-cloak{{ end }}
+                 class="absolute inset-0 w-full h-full object-cover" />
+          {{ end }}
+          {{ if gt (len .Images) 1 }}
+          <button type="button" @click="i = (i + {{ len .Images }} - 1) % {{ len .Images }}"
+                  class="absolute left-1.5 top-1/2 -translate-y-1/2 h-7 w-7 rounded-full bg-slate-deep/50 hover:bg-slate-deep/70 text-white flex items-center justify-center">
+            <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg>
+          </button>
+          <button type="button" @click="i = (i + 1) % {{ len .Images }}"
+                  class="absolute right-1.5 top-1/2 -translate-y-1/2 h-7 w-7 rounded-full bg-slate-deep/50 hover:bg-slate-deep/70 text-white flex items-center justify-center">
+            <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>
+          </button>
+          <div class="absolute bottom-1.5 inset-x-0 flex justify-center gap-1.5">
+            {{ range $ix, $im := .Images }}
+              <button type="button" @click="i = {{ $ix }}" :class="i === {{ $ix }} ? 'bg-white' : 'bg-white/50'"
+                      class="h-1.5 w-1.5 rounded-full transition"></button>
+            {{ end }}
+          </div>
+          {{ end }}
+        </div>
+        {{ else }}
+          <div class="w-full aspect-[4/3] bg-slate-bg flex items-center justify-center">
+            <svg class="h-8 w-8 text-slate-ring" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.5-3.5L6 23"/></svg>
+          </div>
+        {{ end }}
+        <div class="p-3.5">
+          <div class="font-semibold text-sm text-slate-ink">{{ .Name }}</div>
+          <div class="text-sm text-brand-700 font-bold mt-0.5">{{ money .PriceCents .Currency }}</div>
+          {{ if .Variants }}
+          <div class="mt-1.5 flex flex-wrap gap-1">
+            {{ range .Variants }}
+              <span class="inline-flex items-center rounded-full border border-slate-soft bg-slate-bg/70 px-2 py-0.5 text-[11px] font-semibold text-slate-ink">
+                {{ .Label }}{{ if .PriceCents }} · {{ money .PriceCents $p.Currency }}{{ end }}
+              </span>
+            {{ end }}
+          </div>
+          {{ end }}
+          {{ if .Description }}<p class="text-xs text-slate-muted mt-1.5 line-clamp-3">{{ .Description }}</p>{{ end }}
+        </div>
+      </div>
+    {{ end }}
+  </div>
+</section>
+{{ end }}
+
+{{ if .Page.Images }}
+<section class="mt-8">
+  <h2 class="text-[11px] uppercase tracking-widest text-slate-muted font-bold">{{ t .Lang "sf.gallery" }}</h2>
+  <div class="mt-3 relative aspect-[16/9] sm:aspect-[2/1] rounded-lg overflow-hidden border border-slate-soft bg-slate-bg shadow-card"
+       x-data="{ i: 0, n: {{ len .Page.Images }}, timer: null, play() { if (this.n > 1) this.timer = setInterval(() => this.i = (this.i + 1) % this.n, 4000) }, go(k) { clearInterval(this.timer); this.i = k; this.play() } }"
+       x-init="play()">
+    {{ range $ix, $im := .Page.Images }}
+      <img src="{{ $im.URL }}" alt="{{ $im.Alt }}" {{ if $ix }}loading="lazy" x-cloak{{ end }} x-show="i === {{ $ix }}"
+           x-transition:enter="transition-opacity duration-700" x-transition:enter-start="opacity-0" x-transition:enter-end="opacity-100"
+           class="absolute inset-0 w-full h-full object-cover" />
+    {{ end }}
+    {{ if gt (len .Page.Images) 1 }}
+    <button type="button" @click="go((i + n - 1) % n)"
+            class="absolute left-2 top-1/2 -translate-y-1/2 h-9 w-9 rounded-full bg-slate-deep/50 hover:bg-slate-deep/70 text-white flex items-center justify-center">
+      <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg>
+    </button>
+    <button type="button" @click="go((i + 1) % n)"
+            class="absolute right-2 top-1/2 -translate-y-1/2 h-9 w-9 rounded-full bg-slate-deep/50 hover:bg-slate-deep/70 text-white flex items-center justify-center">
+      <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>
+    </button>
+    <div class="absolute bottom-2.5 inset-x-0 flex justify-center gap-2">
+      {{ range $ix, $im := .Page.Images }}
+        <button type="button" @click="go({{ $ix }})" :class="i === {{ $ix }} ? 'bg-white' : 'bg-white/50'"
+                class="h-2 w-2 rounded-full transition"></button>
+      {{ end }}
+    </div>
+    {{ end }}
+  </div>
+</section>
+{{ end }}
+{{ end }}
+
+{{ define "social_chip" }}
+<a href="{{ if hasPrefix .val "http" }}{{ .val }}{{ else }}{{ .base }}{{ .val }}{{ end }}" target="_blank" rel="noopener"
+   class="inline-flex items-center gap-1.5 rounded-md border border-slate-soft bg-white px-3 py-1.5 text-xs font-bold text-slate-ink hover:border-brand-600 hover:text-brand-700 shadow-card transition">
+  {{ .label }}
+</a>
+{{ end }}

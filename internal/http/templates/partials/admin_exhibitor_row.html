@@ -1,0 +1,51 @@
+{{ define "admin_exhibitor_row" }}
+{{ $row := .Row }}{{ $csrf := .CSRF }}{{ $avail := .Available }}
+<tr id="exh-{{ $row.ID }}" class="hover:bg-slate-bg/60 transition">
+  <td class="px-5 py-3">
+    <div class="font-semibold text-slate-ink">{{ $row.Name }}</div>
+    <div class="text-xs text-slate-muted font-mono">/{{ $row.Slug }}</div>
+  </td>
+  <td class="px-5 py-3">
+    <div class="font-medium text-slate-ink">{{ $row.DisplayName }}</div>
+    <div class="text-xs text-slate-muted">{{ $row.Email }}</div>
+  </td>
+  <td class="px-5 py-3">
+    {{ if $row.BoothCode }}
+      <a class="inline-flex items-center rounded-md bg-brand-50 text-brand-700 font-mono font-semibold text-xs px-2 py-0.5 hover:bg-brand-100" href="/stands/{{ $row.BoothCode }}">{{ $row.BoothCode }}</a>
+    {{ else }}<span class="text-slate-muted">—</span>{{ end }}
+  </td>
+  <td class="px-5 py-3 text-xs text-slate-muted whitespace-nowrap">{{ $row.SubmittedAt }}</td>
+  <td class="px-5 py-3">
+    {{ if $row.Approved }}
+      <span class="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 text-state-success text-[11px] font-bold px-2 py-0.5"><span class="h-1.5 w-1.5 rounded-full bg-state-success"></span>Approved</span>
+    {{ else }}
+      <span class="inline-flex items-center gap-1.5 rounded-full bg-amber-50 text-state-warning text-[11px] font-bold px-2 py-0.5"><span class="h-1.5 w-1.5 rounded-full bg-state-warning"></span>Pending</span>
+    {{ end }}
+  </td>
+  <td class="px-5 py-3">
+    <div class="flex flex-wrap justify-end items-center gap-1.5">
+      {{ if not $row.Approved }}
+      <button class="rounded-md bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold px-3 py-1.5 shadow-card transition"
+              hx-post="/admin/exhibitors/{{ $row.ID }}/approve"
+              hx-headers='{"X-CSRF-Token":"{{ $csrf }}"}'
+              hx-target="#exh-{{ $row.ID }}" hx-swap="outerHTML">Approve</button>
+      {{ else }}
+      <button class="rounded-md border border-slate-soft bg-white hover:bg-red-50 hover:border-red-200 text-state-danger text-xs font-semibold px-3 py-1.5 transition"
+              hx-post="/admin/exhibitors/{{ $row.ID }}/revoke"
+              hx-headers='{"X-CSRF-Token":"{{ $csrf }}"}'
+              hx-target="#exh-{{ $row.ID }}" hx-swap="outerHTML">Revoke</button>
+      {{ end }}
+      <form class="flex items-center gap-1.5"
+            hx-post="/admin/exhibitors/{{ $row.ID }}/assign"
+            hx-headers='{"X-CSRF-Token":"{{ $csrf }}"}'
+            hx-target="#exh-{{ $row.ID }}" hx-swap="outerHTML">
+        <select name="booth_code" class="rounded-md border border-slate-ring bg-white text-xs px-2 py-1.5 focus:outline-none focus:ring-2 focus:ring-brand-500/40">
+          <option value="">— booth —</option>
+          {{ range $avail }}<option value="{{ .Code }}" {{ if eq .Code (deref_str $row.BoothCode) }}selected{{ end }}>{{ .Code }}</option>{{ end }}
+        </select>
+        <button class="rounded-md border border-slate-soft bg-white hover:bg-slate-bg text-slate-ink text-xs font-semibold px-3 py-1.5 transition" type="submit">Assign</button>
+      </form>
+    </div>
+  </td>
+</tr>
+{{ end }}

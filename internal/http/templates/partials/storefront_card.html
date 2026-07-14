@@ -1,0 +1,28 @@
+{{ define "storefront_card" }}
+<a href="{{ if .E.BoothCode }}/stands/{{ .E.BoothCode }}{{ else }}/e/{{ .E.Slug }}{{ end }}"
+   class="group relative flex flex-col rounded-lg bg-white border border-slate-soft hover:border-brand-200 hover:shadow-elev p-4 shadow-card transition">
+  <div class="flex items-start gap-3">
+    {{ if .E.LogoURL }}
+      <img src="{{ .E.LogoURL }}" alt="" loading="lazy"
+           class="h-11 w-11 rounded-md object-cover bg-slate-bg border border-slate-soft" />
+    {{ else }}
+      <div class="h-11 w-11 rounded-md bg-brand-50 border border-brand-100 flex items-center justify-center text-brand-700 font-black text-base">
+        {{ upper (slice .E.Name 0 1) }}
+      </div>
+    {{ end }}
+    <div class="min-w-0 flex-1">
+      <div class="text-[10px] uppercase tracking-widest text-slate-muted font-bold truncate">
+        {{ if .E.CategoryName }}{{ .E.CategoryName }}{{ else if .E.ZoneID }}{{ t .Lang "sf.zone" }} {{ .E.ZoneID }}{{ end }}
+      </div>
+      <div class="font-semibold text-sm text-slate-ink leading-tight truncate mt-0.5">{{ .E.Name }}</div>
+      <div class="text-xs text-slate-muted truncate mt-0.5">{{ .E.SubcategoryLabel }}</div>
+    </div>
+  </div>
+  <div class="mt-3 pt-3 border-t border-slate-soft flex items-center justify-between">
+    <span class="inline-flex items-center rounded-md bg-slate-bg border border-slate-soft text-slate-ink font-mono text-[11px] font-semibold px-2 py-0.5">
+      {{ if .E.BoothCode }}{{ .E.BoothCode }}{{ else }}{{ t .Lang "sf.tbd" }}{{ end }}
+    </span>
+    <span class="text-xs font-medium text-slate-muted group-hover:text-brand-700 transition">{{ t .Lang "card.view" }}</span>
+  </div>
+</a>
+{{ end }}

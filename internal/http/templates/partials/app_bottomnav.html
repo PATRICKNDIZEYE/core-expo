@@ -1,0 +1,34 @@
+{{ define "app_bottomnav" }}
+{{ if .User }}
+<nav class="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur border-t border-slate-soft pb-[env(safe-area-inset-bottom)]"
+     aria-label="{{ t .Lang "app.console" }}">
+  <div class="grid grid-cols-5">
+    {{ if eq .User.Role "admin" }}
+      {{ template "bottomnav_item" (dict "path" "/admin"             "label" (t .Lang "nav.overview")   "current" .Path "icon" "grid") }}
+      {{ template "bottomnav_item" (dict "path" "/admin/exhibitors"  "label" (t .Lang "nav.exhibitors") "current" .Path "icon" "users") }}
+      {{ template "bottomnav_item" (dict "path" "/admin/booths"      "label" (t .Lang "nav.booths")     "current" .Path "icon" "layout") }}
+      {{ template "bottomnav_item" (dict "path" "/admin/booths/plan" "label" (t .Lang "nav.floorplan")  "current" .Path "icon" "map") }}
+      {{ template "bottomnav_item" (dict "path" "/admin/analytics"   "label" (t .Lang "nav.analytics")  "current" .Path "icon" "bar") }}
+    {{ else }}
+      {{ template "bottomnav_item" (dict "path" "/my"          "label" (t .Lang "nav.dashboard") "current" .Path "icon" "grid") }}
+      {{ template "bottomnav_item" (dict "path" "/my/profile"  "label" (t .Lang "nav.profile")   "current" .Path "icon" "user") }}
+      {{ template "bottomnav_item" (dict "path" "/my/products" "label" (t .Lang "nav.products")  "current" .Path "icon" "box") }}
+      {{ template "bottomnav_item" (dict "path" "/my/offers"   "label" (t .Lang "nav.offers")    "current" .Path "icon" "tag") }}
+      {{ template "bottomnav_item" (dict "path" "/my/account"  "label" (t .Lang "nav.account")   "current" .Path "icon" "cog") }}
+    {{ end }}
+  </div>
+</nav>
+{{ end }}
+{{ end }}
+
+{{ define "bottomnav_item" }}
+{{ $active := eq .path .current }}
+{{ if not $active }}{{ if and (ne .path "/my") (ne .path "/admin") (hasPrefix .current (printf "%s/" .path)) }}{{ $active = true }}{{ end }}{{ end }}
+<a href="{{ .path }}"
+   class="flex flex-col items-center gap-0.5 py-2 text-[10px] font-bold uppercase tracking-wide transition
+          {{ if $active }}text-brand-700{{ else }}text-slate-muted hover:text-slate-ink{{ end }}"
+   {{ if $active }}aria-current="page"{{ end }}>
+  <span class="{{ if $active }}bg-brand-50 text-brand-700{{ end }} rounded-full px-3 py-0.5">{{ template "sidebar_icon" .icon }}</span>
+  <span class="truncate max-w-[4.5rem]">{{ .label }}</span>
+</a>
+{{ end }}

@@ -1,0 +1,94 @@
+{{ define "app_topbar" }}
+<header class="sticky top-0 z-20 h-14 bg-slate-surface/85 backdrop-blur border-b border-slate-soft">
+  <div class="h-full px-4 sm:px-6 lg:px-8 flex items-center gap-3">
+    <button @click="open = true" class="lg:hidden p-1.5 rounded-md text-slate-muted hover:bg-slate-soft">
+      <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 12h18M3 6h18M3 18h18"/></svg>
+    </button>
+    <div class="flex-1 min-w-0">
+      <div class="flex items-center gap-2 text-xs text-slate-muted font-semibold">
+        {{ range $i, $c := .Crumbs }}
+          {{ if $i }}<svg class="h-3 w-3 text-slate-ring" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>{{ end }}
+          {{ if $c.URL }}<a href="{{ $c.URL }}" class="hover:text-slate-ink">{{ $c.Label }}</a>
+          {{ else }}<span class="text-slate-ink">{{ $c.Label }}</span>{{ end }}
+        {{ end }}
+      </div>
+      <div class="text-base sm:text-lg font-bold tracking-tight text-slate-ink leading-tight truncate mt-0.5">{{ .Title }}</div>
+    </div>
+    <div class="flex items-center gap-2">
+      <div class="flex items-center rounded-md border border-slate-soft bg-white text-[11px] font-bold overflow-hidden">
+        <a href="?lang=rw" class="px-2 py-1 {{ if eq .Lang "rw" }}bg-brand-600 text-white{{ else }}text-slate-muted hover:text-slate-ink{{ end }}">RW</a>
+        <a href="?lang=fr" class="px-2 py-1 border-l border-slate-soft {{ if eq .Lang "fr" }}bg-brand-600 text-white{{ else }}text-slate-muted hover:text-slate-ink{{ end }}">FR</a>
+        <a href="?lang=en" class="px-2 py-1 border-l border-slate-soft {{ if eq .Lang "en" }}bg-brand-600 text-white{{ else }}text-slate-muted hover:text-slate-ink{{ end }}">EN</a>
+      </div>
+      {{ if .User }}
+        <div x-data="{ menu: false }" class="relative pl-2 border-l border-slate-soft">
+          <button type="button" @click="menu = !menu"
+                  class="flex items-center gap-2 rounded-md px-1.5 py-1 hover:bg-slate-soft/60 transition"
+                  :aria-expanded="menu" aria-haspopup="true">
+            <div class="h-8 w-8 rounded-full bg-brand-100 text-brand-700 font-bold flex items-center justify-center text-sm">
+              {{ upper (slice .User.DisplayName 0 1) }}
+            </div>
+            <div class="leading-tight hidden sm:block text-left">
+              <div class="text-sm font-semibold text-slate-ink">{{ .User.DisplayName }}</div>
+              <div class="text-xs text-slate-muted">{{ .User.Email }}</div>
+            </div>
+            <svg class="h-4 w-4 text-slate-muted transition-transform" :class="menu && 'rotate-180'"
+                 fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>
+          </button>
+
+          <div x-show="menu" @click.outside="menu = false" @keydown.escape.window="menu = false" x-cloak
+               x-transition:enter="transition ease-out duration-100" x-transition:enter-start="opacity-0 scale-95" x-transition:enter-end="opacity-100 scale-100"
+               x-transition:leave="transition ease-in duration-75" x-transition:leave-start="opacity-100 scale-100" x-transition:leave-end="opacity-0 scale-95"
+               class="absolute right-0 mt-2 w-60 origin-top-right rounded-lg bg-white border border-slate-soft shadow-elev py-1.5 z-30">
+            <div class="px-3.5 py-2 border-b border-slate-soft">
+              <div class="text-sm font-semibold text-slate-ink truncate">{{ .User.DisplayName }}</div>
+              <div class="text-xs text-slate-muted truncate">{{ .User.Email }}</div>
+              <span class="mt-1.5 inline-flex rounded-md bg-slate-soft px-2 py-0.5 text-[10px] uppercase tracking-widest font-bold text-slate-ink">{{ upper .User.Role }}</span>
+            </div>
+            <div class="py-1">
+              {{ if eq .User.Role "admin" }}
+                <a href="/admin" class="flex items-center gap-2.5 px-3.5 py-2 text-sm font-semibold text-slate-ink hover:bg-slate-bg hover:text-brand-700">
+                  <svg class="h-4 w-4 text-slate-muted" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>
+                  {{ t .Lang "nav.overview" }}
+                </a>
+                <a href="/admin/exhibitors" class="flex items-center gap-2.5 px-3.5 py-2 text-sm font-semibold text-slate-ink hover:bg-slate-bg hover:text-brand-700">
+                  <svg class="h-4 w-4 text-slate-muted" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                  {{ t .Lang "nav.exhibitors" }}
+                </a>
+                <a href="/admin/analytics" class="flex items-center gap-2.5 px-3.5 py-2 text-sm font-semibold text-slate-ink hover:bg-slate-bg hover:text-brand-700">
+                  <svg class="h-4 w-4 text-slate-muted" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M18 17V9M13 17V5M8 17v-3"/></svg>
+                  {{ t .Lang "nav.analytics" }}
+                </a>
+              {{ else }}
+                <a href="/my" class="flex items-center gap-2.5 px-3.5 py-2 text-sm font-semibold text-slate-ink hover:bg-slate-bg hover:text-brand-700">
+                  <svg class="h-4 w-4 text-slate-muted" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>
+                  {{ t .Lang "nav.dashboard" }}
+                </a>
+                <a href="/my/profile" class="flex items-center gap-2.5 px-3.5 py-2 text-sm font-semibold text-slate-ink hover:bg-slate-bg hover:text-brand-700">
+                  <svg class="h-4 w-4 text-slate-muted" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                  {{ t .Lang "nav.profile" }}
+                </a>
+                <a href="/my/account" class="flex items-center gap-2.5 px-3.5 py-2 text-sm font-semibold text-slate-ink hover:bg-slate-bg hover:text-brand-700">
+                  <svg class="h-4 w-4 text-slate-muted" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.09a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.09a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+                  {{ t .Lang "nav.account" }}
+                </a>
+              {{ end }}
+              <a href="/" class="flex items-center gap-2.5 px-3.5 py-2 text-sm font-semibold text-slate-ink hover:bg-slate-bg hover:text-brand-700">
+                <svg class="h-4 w-4 text-slate-muted" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 22V12h6v10"/></svg>
+                {{ t .Lang "app.sec_public" }}
+              </a>
+            </div>
+            <form method="post" action="/logout" class="border-t border-slate-soft pt-1">
+              <input type="hidden" name="csrf" value="{{ .CSRF }}" />
+              <button class="flex w-full items-center gap-2.5 px-3.5 py-2 text-sm font-semibold text-state-danger hover:bg-red-50 text-left">
+                <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5M21 12H9"/></svg>
+                {{ t .Lang "app.signout" }}
+              </button>
+            </form>
+          </div>
+        </div>
+      {{ end }}
+    </div>
+  </div>
+</header>
+{{ end }}

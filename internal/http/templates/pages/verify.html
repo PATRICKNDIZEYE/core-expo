@@ -1,0 +1,59 @@
+{{ define "content" }}
+<div class="min-h-screen flex items-center justify-center px-6 py-12">
+  <div class="w-full max-w-sm">
+    <a href="/" class="mb-8 flex items-center gap-2.5">
+      {{ template "ritf_mark" "h-10 w-10" }}
+      <div class="font-black tracking-tight">RITF <span class="text-brand-700">2026</span></div>
+    </a>
+
+    <div class="text-xs uppercase tracking-widest text-slate-muted font-bold">{{ t .Lang "otp.kicker" }}</div>
+    <h1 class="mt-1 text-3xl font-black tracking-tight text-slate-ink">{{ t .Lang "otp.h" }}</h1>
+    <p class="text-slate-muted mt-1.5">
+      {{ if .Page.Masked }}
+        {{ t .Lang "otp.sub" }} <strong class="text-slate-ink font-bold">{{ .Page.Masked }}</strong>.
+      {{ else }}
+        {{ t .Lang "otp.sub_generic" }}
+      {{ end }}
+    </p>
+
+    {{ if .Page.Error }}
+      <div class="mt-6 rounded-md border border-state-danger/30 bg-state-danger/5 text-state-danger text-sm font-semibold px-4 py-3">{{ .Page.Error }}</div>
+    {{ end }}
+    {{ if .Page.Info }}
+      <div class="mt-6 rounded-md border border-state-success/30 bg-state-success/5 text-state-success text-sm font-semibold px-4 py-3">{{ .Page.Info }}</div>
+    {{ end }}
+
+    <form method="post" action="/verify" class="mt-8 space-y-5">
+      <input type="hidden" name="email" value="{{ .Page.Email }}" />
+      <label class="block">
+        <span class="text-sm font-bold text-slate-ink">{{ t .Lang "otp.code" }}</span>
+        <input name="code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" minlength="6" required autofocus
+               autocomplete="one-time-code" placeholder="••••••"
+               class="mt-1.5 w-full h-14 rounded-md border-slate-soft bg-white px-4 text-center font-mono text-2xl font-bold tracking-[0.5em] focus:ring-2 focus:ring-brand-500/40 focus:border-brand-600 placeholder:text-slate-ring" />
+      </label>
+      <button type="submit" class="w-full h-12 rounded-md bg-brand-600 hover:bg-brand-700 text-white font-bold text-base shadow-card transition">
+        {{ t .Lang "otp.submit" }}
+      </button>
+    </form>
+
+    <div class="mt-6 grid grid-cols-2 gap-2 text-sm">
+      <form method="post" action="/verify/resend">
+        <input type="hidden" name="email" value="{{ .Page.Email }}" />
+        <input type="hidden" name="channel" value="{{ if .Page.Channel }}{{ .Page.Channel }}{{ else }}email{{ end }}" />
+        <button type="submit" class="w-full rounded-md border border-slate-soft hover:bg-slate-bg text-slate-ink font-semibold px-3 py-2.5 transition">{{ t .Lang "otp.resend" }}</button>
+      </form>
+      <form method="post" action="/verify/resend">
+        <input type="hidden" name="email" value="{{ .Page.Email }}" />
+        <input type="hidden" name="channel" value="{{ if eq .Page.Channel "whatsapp" }}email{{ else }}whatsapp{{ end }}" />
+        <button type="submit" class="w-full rounded-md border border-slate-soft hover:bg-slate-bg text-slate-muted font-semibold px-3 py-2.5 transition">
+          {{ if eq .Page.Channel "whatsapp" }}{{ t .Lang "otp.resend_email" }}{{ else }}{{ t .Lang "otp.resend_wa" }}{{ end }}
+        </button>
+      </form>
+    </div>
+
+    <div class="mt-8 pt-6 border-t border-slate-soft text-xs text-slate-muted text-center">
+      {{ t .Lang "otp.expires" }} <a href="/" class="font-semibold text-slate-ink hover:text-brand-700">{{ t .Lang "login.back" }}</a>
+    </div>
+  </div>
+</div>
+{{ end }}

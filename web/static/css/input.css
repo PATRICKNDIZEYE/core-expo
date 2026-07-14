@@ -1,0 +1,29 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Fonts */
+@import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap');
+
+:root {
+  --bg: #fdf8ee;
+  --ink: #2b2822;
+  --brand: #c75b39;
+  --brand-2: #4f9153;
+  --brand-3: #d9a03f;
+  --muted: #6b6558;
+  --card: #fffdf7;
+}
+
+html {
+  font-family: 'Nunito', system-ui, sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+}
+
+body { min-height: 100vh; }
+
+/* HTMX loading indicator */
+.htmx-indicator { opacity: 0; transition: opacity 200ms; }
+.htmx-request .htmx-indicator { opacity: 1; }
+.htmx-request.htmx-indicator { opacity: 1; }

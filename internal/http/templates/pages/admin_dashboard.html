@@ -1,0 +1,130 @@
+{{ define "content" }}
+<section class="space-y-6">
+  <!-- KPI row -->
+  <div class="grid gap-3 grid-cols-2 md:grid-cols-3 xl:grid-cols-6">
+    {{ template "kpi_serious" (dict "label" "Sessions"            "val" .Page.KPIs.Sessions24h        "sub" "24h" "trend" "flat") }}
+    {{ template "kpi_serious" (dict "label" "Storefront views"    "val" .Page.KPIs.StorefrontViews24h "sub" "24h" "trend" "flat") }}
+    {{ template "kpi_serious" (dict "label" "Directions"          "val" .Page.KPIs.Directions24h      "sub" "24h" "trend" "flat") }}
+    {{ template "kpi_serious" (dict "label" "Searches"            "val" .Page.KPIs.Searches24h        "sub" "24h" "trend" "flat") }}
+    {{ template "kpi_serious" (dict "label" "Booths assigned"     "val" (print .Page.Booths.Assigned "/" .Page.Booths.Total) "sub" (print .Page.Booths.Available " available") "trend" "up") }}
+    {{ template "kpi_serious" (dict "label" "Exhibitors approved" "val" (print .Page.Exhibs.Approved "/" .Page.Exhibs.Total) "sub" (print .Page.Exhibs.Pending " pending review") "trend" "flat") }}
+  </div>
+
+  <div class="grid gap-4 xl:grid-cols-3">
+    <!-- Live activity -->
+    <div class="xl:col-span-2 rounded-lg bg-white border border-slate-soft shadow-card"
+         x-data="liveFeed()" x-init="start()">
+      <div class="px-5 py-4 border-b border-slate-soft flex items-center justify-between">
+        <div>
+          <div class="text-xs uppercase tracking-widest text-slate-muted font-bold">Live activity</div>
+          <div class="text-sm font-semibold text-slate-ink mt-0.5">Streaming from /a/live</div>
+        </div>
+        <span class="inline-flex items-center gap-1.5 text-xs font-semibold"
+              :class="connected ? 'text-state-success' : 'text-slate-muted'">
+          <span class="h-1.5 w-1.5 rounded-full" :class="connected ? 'bg-state-success animate-pulse' : 'bg-slate-ring'"></span>
+          <span x-text="connected ? 'Connected' : 'Connecting…'"></span>
+        </span>
+      </div>
+      <div class="max-h-72 overflow-auto divide-y divide-slate-soft">
+        <template x-for="ev in events" :key="ev.id">
+          <div class="px-5 py-2.5 flex items-center gap-3 text-sm">
+            <span class="text-xs font-mono text-slate-muted w-20 shrink-0" x-text="ev.at"></span>
+            <span class="text-xs font-semibold rounded px-2 py-0.5 bg-brand-50 text-brand-700 uppercase tracking-wide" x-text="ev.kind"></span>
+            <span class="text-slate-ink font-medium truncate" x-text="ev.booth ? ev.booth : (ev.exhibitor || '')"></span>
+          </div>
+        </template>
+        <div class="px-5 py-8 text-center text-sm text-slate-muted" x-show="!events.length">
+          Waiting for the first visitor event…
+        </div>
+      </div>
+      <script>
+        function liveFeed(){
+          return {
+            events: [], connected: false, i: 0,
+            start(){
+              const es = new EventSource('/a/live');
+              es.addEventListener('hello', () => { this.connected = true; });
+              es.addEventListener('e', (ev) => {
+                const d = JSON.parse(ev.data);
+                d.id = ++this.i;
+                d.at = new Date(d.at).toLocaleTimeString();
+                this.events.unshift(d);
+                if(this.events.length > 40) this.events.pop();
+              });
+              es.onerror = () => { this.connected = false; };
+            }
+          }
+        }
+      </script>
+    </div>
+
+    <!-- Search terms -->
+    <div class="rounded-lg bg-white border border-slate-soft shadow-card">
+      <div class="px-5 py-4 border-b border-slate-soft">
+        <div class="text-xs uppercase tracking-widest text-slate-muted font-bold">Top search terms · 24h</div>
+      </div>
+      <div class="p-5">
+        {{ if .Page.Terms }}
+          <div class="flex flex-wrap gap-1.5">
+            {{ range .Page.Terms }}
+              <span class="inline-flex items-center gap-1.5 rounded-md bg-slate-50 border border-slate-soft text-xs font-semibold px-2 py-1">
+                <span class="text-slate-ink">{{ .Term }}</span>
+                <span class="text-slate-muted">{{ .Count }}</span>
+              </span>
+            {{ end }}
+          </div>
+        {{ else }}
+          <div class="text-sm text-slate-muted">No searches recorded in the last 24 hours.</div>
+        {{ end }}
+      </div>
+    </div>
+  </div>
+
+  <div class="grid gap-4 lg:grid-cols-2">
+    <div class="rounded-lg bg-white border border-slate-soft shadow-card">
+      <div class="px-5 py-4 border-b border-slate-soft">
+        <div class="text-xs uppercase tracking-widest text-slate-muted font-bold">Top stands · 24h</div>
+      </div>
+      {{ if .Page.TopBooths }}
+        <table class="w-full text-sm">
+          <thead><tr class="text-[11px] uppercase tracking-widest text-slate-muted">
+            <th class="text-left px-5 py-2 font-bold">Booth</th>
+            <th class="text-right px-5 py-2 font-bold">Views</th>
+            <th class="text-right px-5 py-2 font-bold">Uniques</th>
+          </tr></thead>
+          <tbody class="divide-y divide-slate-soft">
+            {{ range .Page.TopBooths }}
+              <tr>
+                <td class="px-5 py-2"><a class="font-mono text-brand-700 hover:text-brand-800" href="/stands/{{ .BoothCode }}">{{ .BoothCode }}</a></td>
+                <td class="px-5 py-2 text-right font-semibold">{{ .Views }}</td>
+                <td class="px-5 py-2 text-right text-slate-muted">{{ .Uniques }}</td>
+              </tr>
+            {{ end }}
+          </tbody>
+        </table>
+      {{ else }}<div class="px-5 py-6 text-sm text-slate-muted">No traffic yet.</div>{{ end }}
+    </div>
+    <div class="rounded-lg bg-white border border-slate-soft shadow-card">
+      <div class="px-5 py-4 border-b border-slate-soft">
+        <div class="text-xs uppercase tracking-widest text-slate-muted font-bold">Top categories · 24h</div>
+      </div>
+      {{ if .Page.TopCats }}
+        <table class="w-full text-sm">
+          <thead><tr class="text-[11px] uppercase tracking-widest text-slate-muted">
+            <th class="text-left px-5 py-2 font-bold">Category</th>
+            <th class="text-right px-5 py-2 font-bold">Views</th>
+          </tr></thead>
+          <tbody class="divide-y divide-slate-soft">
+            {{ range .Page.TopCats }}
+              <tr>
+                <td class="px-5 py-2 font-semibold text-slate-ink">{{ .CategoryName }}</td>
+                <td class="px-5 py-2 text-right font-semibold">{{ .Views }}</td>
+              </tr>
+            {{ end }}
+          </tbody>
+        </table>
+      {{ else }}<div class="px-5 py-6 text-sm text-slate-muted">No category views yet.</div>{{ end }}
+    </div>
+  </div>
+</section>
+{{ end }}

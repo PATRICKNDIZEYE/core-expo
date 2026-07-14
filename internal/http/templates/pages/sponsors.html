@@ -1,0 +1,20 @@
+{{ define "content" }}
+<section class="space-y-5">
+  <div>
+    <div class="text-[11px] uppercase tracking-widest text-slate-muted font-bold">{{ t .Lang "sp.kicker" }}</div>
+    <h1 class="mt-1 text-2xl font-black tracking-tight text-slate-ink">{{ t .Lang "sp.h" }}</h1>
+    <p class="text-sm text-slate-muted mt-0.5">{{ t .Lang "sp.sub" }}</p>
+  </div>
+  {{ if .Page.Rows }}
+  <div class="grid gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
+    {{ range .Page.Rows }}{{ template "storefront_card" (dict "E" . "Lang" $.Lang) }}{{ end }}
+  </div>
+  {{ else }}
+  <div class="rounded-lg border border-dashed border-slate-ring bg-white p-10 text-center">
+    <svg class="mx-auto h-8 w-8 text-slate-ring" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path d="M7 11v8M3 11h4l4-7a2.4 2.4 0 0 1 2 3l-1 4h6.5a2 2 0 0 1 2 2.3l-1 6a2 2 0 0 1-2 1.7H7"/></svg>
+    <div class="font-bold text-slate-ink mt-3">{{ t .Lang "sp.none" }}</div>
+    <p class="text-slate-muted text-sm mt-1">{{ t .Lang "sp.none_sub" }}</p>
+  </div>
+  {{ end }}
+</section>
+{{ end }}

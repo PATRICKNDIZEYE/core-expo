@@ -1,0 +1,373 @@
+{{ define "content" }}
+<section data-a-view="view_home" class="space-y-12">
+  <!-- Hero -->
+  <div class="overflow-hidden rounded-lg bg-slate-deep text-white">
+    <div class="px-5 sm:px-10 pt-10 sm:pt-14 pb-8 sm:pb-10">
+      <div class="max-w-3xl">
+        <div class="inline-flex items-center gap-2 rounded-md bg-brand-600 px-3 py-1 text-[11px] font-bold uppercase tracking-widest text-white">
+          {{ t .Lang "home.badge" }}
+        </div>
+        <h1 class="mt-5 text-3xl sm:text-6xl font-black tracking-tight leading-[1.05] sm:leading-[1.02]">
+          {{ safeHTML (t .Lang "home.h1") }}
+        </h1>
+        <p class="mt-4 text-base sm:text-xl text-slate-300 max-w-2xl">
+          {{ t .Lang "home.sub" }}
+        </p>
+
+        <div class="mt-8 flex flex-wrap gap-3">
+          <a href="/stands" class="inline-flex items-center gap-2 rounded-md bg-brand-600 hover:bg-brand-500 text-white font-bold px-6 py-3.5 transition">
+            {{ t .Lang "cta.find" }}
+          </a>
+          <a href="/live" class="inline-flex items-center gap-2 rounded-md border-2 border-white/25 hover:border-white/50 text-white font-bold px-6 py-3.5 transition">
+            {{ t .Lang "cta.live" }}
+          </a>
+        </div>
+      </div>
+
+      <!-- Organiser & partner credit -->
+      <div class="mt-9 pt-6 border-t border-white/10 flex flex-wrap items-center gap-x-8 gap-y-4">
+        <div class="flex items-center gap-3">
+          <span class="inline-flex items-center justify-center rounded-md bg-white p-1.5">
+            <img src="/static/img/psf-logo.png" onerror="this.onerror=null;this.src='/static/img/psf-logo.svg'" alt="Private Sector Federation (PSF) Rwanda" class="h-8 w-auto object-contain" />
+          </span>
+          <div class="leading-tight">
+            <div class="text-[10px] uppercase tracking-widest text-slate-400 font-bold">{{ t .Lang "org.by" }}</div>
+            <div class="text-sm font-extrabold">{{ t .Lang "org.psf" }}</div>
+          </div>
+        </div>
+        <div class="flex items-center gap-3">
+          <span class="inline-flex items-center justify-center rounded-md bg-white p-1.5">
+            <img src="/static/img/minicom-logo.svg" alt="Republic of Rwanda — Ministry of Trade and Industry" class="h-8 w-auto object-contain" />
+          </span>
+          <div class="leading-tight">
+            <div class="text-[10px] uppercase tracking-widest text-slate-400 font-bold">{{ t .Lang "org.with" }}</div>
+            <div class="text-sm font-extrabold">{{ t .Lang "org.minicom" }}</div>
+          </div>
+        </div>
+        <a href="/sponsors" class="sm:ml-auto text-sm font-bold text-brand-200 hover:text-white transition">{{ t .Lang "home.sponsors_link" }}</a>
+      </div>
+    </div>
+    <!-- flat imigongo band -->
+    <svg class="block w-full h-6" aria-hidden="true">
+      <defs>
+        <pattern id="imigongo-zig" width="24" height="24" patternUnits="userSpaceOnUse">
+          <path d="M0 24 12 8 24 24Z" fill="#b5502a"/>
+          <path d="M0 24 12 16 24 24Z" fill="#d96e34"/>
+        </pattern>
+      </defs>
+      <rect width="100%" height="100%" fill="url(#imigongo-zig)"/>
+    </svg>
+  </div>
+
+  <!-- Fair facts -->
+  <div class="grid grid-cols-2 md:grid-cols-4 gap-px bg-slate-soft rounded-lg overflow-hidden border border-slate-soft">
+    <div class="bg-white px-6 py-5">
+      <div class="text-3xl font-black text-slate-ink">500+</div>
+      <div class="text-sm text-slate-muted font-semibold mt-0.5">{{ t .Lang "facts.exhibitors" }}</div>
+    </div>
+    <div class="bg-white px-6 py-5">
+      <div class="text-3xl font-black text-slate-ink">20+</div>
+      <div class="text-sm text-slate-muted font-semibold mt-0.5">{{ t .Lang "facts.countries" }}</div>
+    </div>
+    <div class="bg-white px-6 py-5">
+      <div class="text-3xl font-black text-slate-ink">21</div>
+      <div class="text-sm text-slate-muted font-semibold mt-0.5">{{ t .Lang "facts.days" }}</div>
+    </div>
+    <div class="bg-white px-6 py-5">
+      <div class="text-3xl font-black text-slate-ink">1998</div>
+      <div class="text-sm text-slate-muted font-semibold mt-0.5">{{ t .Lang "facts.since" }}</div>
+    </div>
+  </div>
+
+  {{ if .Page.Categories }}
+  <section>
+    <div class="flex items-end justify-between gap-4 mb-4">
+      <div>
+        <h2 class="text-xl font-black tracking-tight text-slate-ink">{{ t .Lang "sectors.h" }}</h2>
+        <p class="text-sm text-slate-muted">{{ t .Lang "sectors.sub" }}</p>
+      </div>
+      <a href="/stands" class="text-sm font-bold text-brand-700 hover:text-brand-800">{{ t .Lang "sectors.all" }}</a>
+    </div>
+    <div class="flex flex-wrap gap-2">
+      {{ range .Page.Categories }}
+        <a href="/stands?cat={{ .ID }}" class="inline-flex items-center rounded-md bg-white border border-slate-soft hover:border-brand-600 hover:text-brand-700 px-4 py-2 text-sm font-semibold text-slate-ink transition">
+          {{ .Name }}
+        </a>
+      {{ end }}
+    </div>
+  </section>
+  {{ end }}
+
+  {{ if .Page.Featured }}
+  <section>
+    <div class="flex items-end justify-between gap-4 mb-4">
+      <div>
+        <h2 class="text-xl font-black tracking-tight text-slate-ink">{{ t .Lang "grounds.h" }}</h2>
+        <p class="text-sm text-slate-muted">{{ t .Lang "grounds.sub" }}</p>
+      </div>
+      <a href="/stands" class="text-sm font-bold text-brand-700 hover:text-brand-800">{{ t .Lang "grounds.all" }}</a>
+    </div>
+    <div class="grid gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
+      {{ range .Page.Featured }}
+        {{ template "storefront_card" (dict "E" . "Lang" $.Lang) }}
+      {{ end }}
+    </div>
+  </section>
+  {{ end }}
+
+  <!-- Plan your visit -->
+  <section>
+    <h2 class="text-xl font-black tracking-tight text-slate-ink mb-4">{{ t .Lang "plan.h" }}</h2>
+    <div class="grid gap-4 md:grid-cols-3">
+      <div class="rounded-lg bg-white border border-slate-soft p-6">
+        <div class="text-[11px] uppercase tracking-widest text-brand-700 font-bold">{{ t .Lang "plan.when" }}</div>
+        <div class="mt-2 font-extrabold text-slate-ink">{{ t .Lang "plan.when_v" }}</div>
+        <p class="text-sm text-slate-muted mt-1">{{ t .Lang "plan.when_sub" }}</p>
+      </div>
+      <div class="rounded-lg bg-white border border-slate-soft p-6">
+        <div class="text-[11px] uppercase tracking-widest text-brand-700 font-bold">{{ t .Lang "plan.where" }}</div>
+        <div class="mt-2 font-extrabold text-slate-ink">{{ t .Lang "plan.where_v" }}</div>
+        <p class="text-sm text-slate-muted mt-1">{{ t .Lang "plan.where_sub" }}</p>
+      </div>
+      <div class="rounded-lg bg-white border border-slate-soft p-6">
+        <div class="text-[11px] uppercase tracking-widest text-brand-700 font-bold">{{ t .Lang "plan.exhibit" }}</div>
+        <div class="mt-2 font-extrabold text-slate-ink">{{ t .Lang "plan.exhibit_v" }}</div>
+        <p class="text-sm text-slate-muted mt-1">{{ t .Lang "plan.exhibit_sub" }} <a href="/register" class="font-bold text-brand-700 hover:text-brand-800">{{ t .Lang "plan.exhibit_cta" }}</a></p>
+      </div>
+    </div>
+
+    <!-- Map: Gikondo Expo Grounds, KK 15 Rd -->
+    <div class="mt-4 rounded-lg bg-white border border-slate-soft shadow-card overflow-hidden">
+      <div class="px-6 py-4 flex flex-wrap items-center justify-between gap-2 border-b border-slate-soft">
+        <div>
+          <div class="text-[11px] uppercase tracking-widest text-brand-700 font-bold">{{ t .Lang "map.h" }}</div>
+          <div class="font-extrabold text-slate-ink mt-0.5">{{ t .Lang "map.addr" }}</div>
+        </div>
+        <a href="https://www.google.com/maps/dir/?api=1&destination=Gikondo+Expo+Grounds,+KK+15+Rd,+Kigali,+Rwanda"
+           target="_blank" rel="noopener"
+           class="inline-flex items-center gap-1.5 rounded-md bg-brand-600 hover:bg-brand-700 text-white text-sm font-bold px-4 py-2 transition">
+          <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 21s-7-6.1-7-11a7 7 0 1 1 14 0c0 4.9-7 11-7 11Z"/><circle cx="12" cy="10" r="2.5"/></svg>
+          {{ t .Lang "map.dir" }}
+        </a>
+      </div>
+      <iframe title="Gikondo Expo Grounds"
+              src="https://www.google.com/maps?q=Gikondo+Expo+Grounds,+KK+15+Rd,+Kigali,+Rwanda&z=16&output=embed"
+              class="w-full h-64 sm:h-80 block" style="border:0" loading="lazy"
+              referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe>
+    </div>
+  </section>
+</section>
+
+<!-- Floating countdown widget -->
+<style>
+  @keyframes cd-in { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: translateY(0); } }
+  .cd-in { animation: cd-in .5s cubic-bezier(.2,.9,.3,1) both; }
+  @media (max-width: 639px) { body { padding-bottom: 3rem; } }
+</style>
+
+<div id="ritf-float" x-data="ritfCountdown()" x-cloak>
+
+  <!-- Landing splash: full-screen countdown, shown once per session -->
+  <div x-show="splash" @keydown.escape.window="enter()" class="fixed inset-0 z-50 bg-slate-deep text-white overflow-y-auto">
+    <svg class="block w-full h-4" aria-hidden="true">
+      <defs>
+        <pattern id="cd-zig-top" width="24" height="16" patternUnits="userSpaceOnUse">
+          <path d="M0 16 12 4 24 16Z" fill="#b5502a"/>
+          <path d="M0 16 12 10 24 16Z" fill="#d96e34"/>
+        </pattern>
+      </defs>
+      <rect width="100%" height="100%" fill="url(#cd-zig-top)"/>
+    </svg>
+
+    <button @click="enter()" class="absolute top-8 right-5 sm:top-10 sm:right-8 p-2 rounded-md text-slate-400 hover:text-white hover:bg-white/10 transition" aria-label="Close">
+      <svg class="h-7 w-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+
+    <div class="min-h-[calc(100vh-2rem)] flex flex-col items-center justify-center text-center px-6 py-14">
+      <div class="flex items-center gap-3">
+        {{ template "ritf_mark" "h-12 w-12 sm:h-14 sm:w-14" }}
+        <div class="text-left leading-none">
+          <div class="font-black text-2xl sm:text-3xl tracking-tight">RITF <span class="text-brand-500">2026</span></div>
+          <div class="text-[10px] sm:text-xs uppercase tracking-widest text-slate-400 mt-1">{{ t .Lang "site.tagline" }}</div>
+        </div>
+      </div>
+
+      <div class="mt-8 sm:mt-10 flex items-center gap-2.5">
+        <span class="relative flex h-2.5 w-2.5">
+          <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-brand-500 opacity-75"></span>
+          <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-brand-500"></span>
+        </span>
+        <span class="text-xs sm:text-sm uppercase tracking-[0.3em] text-brand-200 font-bold" data-cd="label">{{ t .Lang "cd.open" }}</span>
+      </div>
+
+      <div class="mt-6 sm:mt-8 grid grid-cols-4 gap-3 sm:gap-8">
+        <div>
+          <div class="font-mono text-5xl sm:text-8xl font-black tabular-nums leading-none" data-cd="d">–</div>
+          <div class="mt-2 text-[10px] sm:text-xs uppercase tracking-widest text-slate-400">{{ t .Lang "cd.days" }}</div>
+        </div>
+        <div>
+          <div class="font-mono text-5xl sm:text-8xl font-black tabular-nums leading-none" data-cd="h">–</div>
+          <div class="mt-2 text-[10px] sm:text-xs uppercase tracking-widest text-slate-400">{{ t .Lang "cd.hrs" }}</div>
+        </div>
+        <div>
+          <div class="font-mono text-5xl sm:text-8xl font-black tabular-nums leading-none" data-cd="m">–</div>
+          <div class="mt-2 text-[10px] sm:text-xs uppercase tracking-widest text-slate-400">{{ t .Lang "cd.min" }}</div>
+        </div>
+        <div>
+          <div class="font-mono text-5xl sm:text-8xl font-black tabular-nums leading-none" data-cd="s">–</div>
+          <div class="mt-2 text-[10px] sm:text-xs uppercase tracking-widest text-slate-400">{{ t .Lang "cd.sec" }}</div>
+        </div>
+      </div>
+
+      <div class="mt-8 text-sm sm:text-base text-slate-300 font-semibold">{{ t .Lang "splash.date" }}</div>
+
+      <div class="mt-9 flex flex-wrap justify-center gap-3">
+        <button @click="enter()" class="rounded-md bg-brand-600 hover:bg-brand-500 text-white font-bold px-7 py-3.5 transition">{{ t .Lang "cd.enter" }}</button>
+        <a href="/stands" class="rounded-md border-2 border-white/25 hover:border-white/50 text-white font-bold px-7 py-3.5 transition">{{ t .Lang "cta.find" }}</a>
+      </div>
+
+      <div class="mt-12 flex flex-wrap items-center justify-center gap-x-8 gap-y-4">
+        <div class="flex items-center gap-2.5">
+          <span class="inline-flex items-center justify-center rounded-md bg-white p-1">
+            <img src="/static/img/psf-logo.png" onerror="this.onerror=null;this.src='/static/img/psf-logo.svg'" alt="Private Sector Federation (PSF) Rwanda" class="h-7 w-auto object-contain" />
+          </span>
+          <span class="text-xs text-slate-400 font-semibold">{{ t .Lang "org.by" }} <span class="text-white">PSF</span></span>
+        </div>
+        <div class="flex items-center gap-2.5">
+          <span class="inline-flex items-center justify-center rounded-md bg-white p-1">
+            <img src="/static/img/minicom-logo.svg" alt="Republic of Rwanda — Ministry of Trade and Industry" class="h-7 w-auto object-contain" />
+          </span>
+          <span class="text-xs text-slate-400 font-semibold">{{ t .Lang "org.with" }} <span class="text-white">MINICOM</span></span>
+        </div>
+      </div>
+    </div>
+
+    <svg class="fixed bottom-0 left-0 w-full h-4" aria-hidden="true">
+      <rect width="100%" height="100%" fill="url(#cd-zig-top)"/>
+    </svg>
+  </div>
+
+  <!-- Desktop: floating card, bottom-right -->
+  <div x-show="!min" class="cd-in hidden sm:block fixed bottom-6 right-6 z-40 w-72 rounded-lg overflow-hidden bg-slate-deep text-white shadow-elev border border-white/10">
+    <svg class="block w-full h-2.5" aria-hidden="true">
+      <defs>
+        <pattern id="cd-zig" width="16" height="10" patternUnits="userSpaceOnUse">
+          <path d="M0 10 8 2 16 10Z" fill="#b5502a"/>
+          <path d="M0 10 8 6.5 16 10Z" fill="#d96e34"/>
+        </pattern>
+      </defs>
+      <rect width="100%" height="100%" fill="url(#cd-zig)"/>
+    </svg>
+    <div class="p-4">
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2 min-w-0">
+          <span class="relative flex h-2 w-2 shrink-0">
+            <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-brand-500 opacity-75"></span>
+            <span class="relative inline-flex rounded-full h-2 w-2 bg-brand-500"></span>
+          </span>
+          <span class="text-[10px] uppercase tracking-widest text-brand-200 font-bold truncate" data-cd="label">{{ t .Lang "cd.open" }}</span>
+        </div>
+        <button @click="minimize()" class="shrink-0 text-slate-400 hover:text-white p-1 -m-1 transition" aria-label="Minimise">
+          <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" viewBox="0 0 24 24"><path d="M5 12h14"/></svg>
+        </button>
+      </div>
+      <div class="mt-3 grid grid-cols-4 gap-1.5 text-center">
+        <div class="rounded-md bg-white/10 py-2">
+          <div class="font-mono text-xl font-bold tabular-nums leading-none" data-cd="d">–</div>
+          <div class="text-[9px] uppercase tracking-widest text-slate-400 mt-1">{{ t .Lang "cd.days" }}</div>
+        </div>
+        <div class="rounded-md bg-white/10 py-2">
+          <div class="font-mono text-xl font-bold tabular-nums leading-none" data-cd="h">–</div>
+          <div class="text-[9px] uppercase tracking-widest text-slate-400 mt-1">{{ t .Lang "cd.hrs" }}</div>
+        </div>
+        <div class="rounded-md bg-white/10 py-2">
+          <div class="font-mono text-xl font-bold tabular-nums leading-none" data-cd="m">–</div>
+          <div class="text-[9px] uppercase tracking-widest text-slate-400 mt-1">{{ t .Lang "cd.min" }}</div>
+        </div>
+        <div class="rounded-md bg-white/10 py-2">
+          <div class="font-mono text-xl font-bold tabular-nums leading-none" data-cd="s">–</div>
+          <div class="text-[9px] uppercase tracking-widest text-slate-400 mt-1">{{ t .Lang "cd.sec" }}</div>
+        </div>
+      </div>
+      <a href="/stands" class="mt-3 block text-center rounded-md bg-brand-600 hover:bg-brand-500 text-white text-sm font-bold py-2 transition">{{ t .Lang "cd.plan_btn" }}</a>
+    </div>
+  </div>
+
+  <!-- Desktop: minimised round badge -->
+  <button x-show="min" @click="expand()"
+          class="cd-in hidden sm:flex fixed bottom-6 right-6 z-40 h-16 w-16 rounded-full bg-brand-600 hover:bg-brand-500 text-white shadow-elev flex-col items-center justify-center transition"
+          aria-label="Show countdown">
+    <span class="font-mono text-xl font-black leading-none" data-cd="d">–</span>
+    <span class="text-[8px] uppercase tracking-widest font-bold mt-1">{{ t .Lang "cd.days" }}</span>
+  </button>
+
+  <!-- Mobile: slim sticky ticker bar -->
+  <div x-show="!off" class="sm:hidden fixed bottom-0 inset-x-0 z-40 bg-slate-deep text-white border-t-2 border-brand-600">
+    <div class="flex items-center gap-2.5 px-4 h-12">
+      <span class="relative flex h-2 w-2 shrink-0">
+        <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-brand-500 opacity-75"></span>
+        <span class="relative inline-flex rounded-full h-2 w-2 bg-brand-500"></span>
+      </span>
+      <span class="text-[10px] uppercase tracking-widest text-brand-200 font-bold whitespace-nowrap truncate" data-cd="label">{{ t .Lang "cd.open" }}</span>
+      <span class="ml-auto font-mono text-sm font-bold tabular-nums whitespace-nowrap">
+        <span data-cd="d">–</span>d
+        <span data-cd="h">–</span>h
+        <span data-cd="m">–</span>m
+        <span data-cd="s">–</span>s
+      </span>
+      <button @click="dismiss()" class="shrink-0 text-slate-400 hover:text-white p-1 -mr-1 transition" aria-label="Hide">
+        <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+  </div>
+</div>
+
+<script>
+  function ritfCountdown() {
+    return {
+      splash: sessionStorage.getItem('ritfCdSeen') !== '1',
+      min: localStorage.getItem('ritfCdMin') === '1',
+      off: sessionStorage.getItem('ritfCdOff') === '1',
+      enter()    { this.splash = false; sessionStorage.setItem('ritfCdSeen', '1'); },
+      minimize() { this.min = true; localStorage.setItem('ritfCdMin', '1'); },
+      expand()   { this.min = false; localStorage.setItem('ritfCdMin', '0'); },
+      dismiss()  { this.off = true; sessionStorage.setItem('ritfCdOff', '1'); }
+    };
+  }
+
+  (function () {
+    var open = new Date('2026-07-28T09:00:00+02:00').getTime();
+    var close = new Date('2026-08-17T22:00:00+02:00').getTime();
+    var L = {
+      open: "{{ t .Lang "cd.open" }}",
+      on: "{{ t .Lang "cd.on" }}"
+    };
+    function set(k, v) {
+      document.querySelectorAll('[data-cd="' + k + '"]').forEach(function (e) { e.textContent = v; });
+    }
+    function pad(n) { return n < 10 ? '0' + n : '' + n; }
+    function tick() {
+      var now = Date.now(), target;
+      if (now < open) {
+        set('label', L.open);
+        target = open;
+      } else if (now < close) {
+        var day = Math.floor((now - open) / 86400000) + 1;
+        set('label', L.on.replace('{d}', day));
+        target = close;
+      } else {
+        var f = document.getElementById('ritf-float');
+        if (f) f.remove();
+        return;
+      }
+      var t = Math.max(0, target - now);
+      set('d', '' + Math.floor(t / 86400000));
+      set('h', pad(Math.floor(t / 3600000) % 24));
+      set('m', pad(Math.floor(t / 60000) % 60));
+      set('s', pad(Math.floor(t / 1000) % 60));
+      setTimeout(tick, 1000);
+    }
+    tick();
+  })();
+</script>
+{{ end }}

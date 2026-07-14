@@ -1,0 +1,29 @@
+{{ define "content" }}
+<section class="max-w-md mx-auto">
+  <div class="rounded-lg bg-white border border-state-danger/30 shadow-card p-6">
+    <h1 class="text-lg font-black tracking-tight text-slate-ink">{{ t .Lang "ac.del_h" }}</h1>
+    {{ if .Page.Masked }}
+      <p class="text-sm text-slate-muted mt-1">
+        {{ t .Lang "otp.sub" }} <strong class="text-slate-ink font-bold">{{ .Page.Masked }}</strong>.
+      </p>
+    {{ end }}
+    <p class="text-sm text-slate-muted mt-2">{{ t .Lang "ac.del_sub" }}</p>
+
+    {{ if .Page.Error }}
+      <div class="mt-4 rounded-md border border-state-danger/30 bg-state-danger/5 text-state-danger text-sm font-semibold px-4 py-3">{{ t .Lang .Page.Error }}</div>
+    {{ end }}
+
+    <form method="post" action="/my/account/delete/confirm" class="mt-5 space-y-4">
+      <input type="hidden" name="csrf" value="{{ .CSRF }}" />
+      <label class="block">
+        <span class="text-sm font-bold text-slate-ink">{{ t .Lang "otp.code" }}</span>
+        <input name="code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" minlength="6" required autofocus
+               autocomplete="one-time-code" placeholder="••••••"
+               class="mt-1 w-full h-12 rounded-md border border-slate-ring bg-white px-3 text-center text-xl font-bold tracking-[0.5em] focus:outline-none focus:ring-2 focus:ring-state-danger/40 focus:border-state-danger" />
+      </label>
+      <button class="w-full h-11 rounded-md bg-state-danger hover:opacity-90 text-white text-sm font-bold shadow-card transition">{{ t .Lang "ac.del_final" }}</button>
+    </form>
+    <a href="/my/account" class="mt-4 block text-center text-sm font-semibold text-brand-700 hover:text-brand-800">{{ t .Lang "ac.cancel" }}</a>
+  </div>
+</section>
+{{ end }}

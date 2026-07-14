@@ -1,0 +1,219 @@
+{{ define "content" }}
+<section class="space-y-5">
+  <div class="flex flex-wrap items-end justify-between gap-4">
+    <div>
+      <div class="text-[11px] uppercase tracking-widest text-slate-muted font-bold">{{ t .Lang "pr.kicker" }}</div>
+      <h1 class="mt-1 text-xl font-black tracking-tight text-slate-ink">{{ t .Lang "nav.products" }}</h1>
+      <p class="text-sm text-slate-muted mt-0.5">{{ t .Lang "pr.sub" }}</p>
+    </div>
+    <span class="inline-flex items-center rounded-full border border-slate-soft bg-white px-2.5 py-1 text-xs font-bold text-slate-ink shadow-card">{{ len .Page.Products }} {{ t .Lang "pr.listed" }}</span>
+  </div>
+
+  <form method="post" action="/my/products" enctype="multipart/form-data"
+        x-data="{ more: false, vars: [] }"
+        class="rounded-lg bg-white border border-slate-soft shadow-card p-5">
+    <div class="text-xs uppercase tracking-widest text-slate-muted font-bold mb-3">{{ t .Lang "pr.add" }}</div>
+    <input type="hidden" name="csrf" value="{{ .CSRF }}" />
+    <div class="grid gap-3 sm:grid-cols-[2fr,1fr,1fr,2fr,auto] items-end">
+      <label class="block">
+        <span class="text-xs font-semibold text-slate-ink">{{ t .Lang "pr.name" }} <span class="text-state-danger">*</span></span>
+        <input name="name" required placeholder="{{ t .Lang "pr.name_ph" }}"
+               class="mt-1 w-full h-10 rounded-md border border-slate-ring bg-white px-3 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/40 focus:border-brand-600" />
+      </label>
+      <label class="block">
+        <span class="text-xs font-semibold text-slate-ink">{{ t .Lang "pr.price" }}</span>
+        <input name="price" type="number" step="1" min="0" placeholder="12500"
+               class="mt-1 w-full h-10 rounded-md border border-slate-ring bg-white px-3 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/40 focus:border-brand-600" />
+      </label>
+      <label class="block">
+        <span class="text-xs font-semibold text-slate-ink">{{ t .Lang "pr.currency" }}</span>
+        <input name="currency" value="RWF"
+               class="mt-1 w-full h-10 rounded-md border border-slate-ring bg-white px-3 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/40 focus:border-brand-600" />
+      </label>
+      <label class="block">
+        <span class="text-xs font-semibold text-slate-ink">{{ t .Lang "pr.photos" }}</span>
+        <input type="file" name="images" multiple accept="image/jpeg,image/png,image/webp"
+               data-preview-list="#product-previews"
+               class="mt-1 w-full text-sm text-slate-muted file:mr-3 file:rounded-md file:border-0 file:bg-brand-600 file:text-white file:text-sm file:font-semibold file:px-3.5 file:py-2 file:cursor-pointer hover:file:bg-brand-700" />
+      </label>
+      <button class="h-10 rounded-md bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold px-5 shadow-card transition">{{ t .Lang "pr.addbtn" }}</button>
+    </div>
+    <div id="product-previews" class="hidden mt-3 flex flex-wrap gap-2"></div>
+
+    <button type="button" @click="more = !more"
+            class="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-brand-700 hover:text-brand-800">
+      <svg class="h-3.5 w-3.5 transition-transform" :class="more && 'rotate-45'" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+      {{ t .Lang "c.more" }}
+    </button>
+    <div x-show="more" x-transition x-cloak class="mt-2 space-y-3">
+      <label class="block">
+        <span class="text-xs font-semibold text-slate-ink">{{ t .Lang "pr.desc" }}</span>
+        <textarea name="description" rows="3" placeholder="{{ t .Lang "pr.desc_ph" }}"
+                  class="mt-1 w-full rounded-md border border-slate-ring bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/40 focus:border-brand-600"></textarea>
+      </label>
+      <div>
+        <span class="text-xs font-semibold text-slate-ink">{{ t .Lang "pr.variants" }}</span>
+        <template x-for="(v, idx) in vars" :key="v.k">
+          <div class="mt-2 flex gap-2 items-center">
+            <input name="variant_label" x-model="v.label" placeholder="{{ t .Lang "pr.variant_ph" }}"
+                   class="flex-1 min-w-0 h-9 rounded-md border border-slate-ring bg-white px-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/40 focus:border-brand-600" />
+            <input name="variant_price" x-model="v.price" type="number" step="1" min="0" placeholder="{{ t .Lang "pr.price" }}"
+                   class="w-28 h-9 rounded-md border border-slate-ring bg-white px-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/40 focus:border-brand-600" />
+            <button type="button" @click="vars.splice(idx, 1)"
+                    class="h-9 w-9 shrink-0 rounded-md border border-slate-soft text-slate-muted hover:text-state-danger hover:border-red-200 hover:bg-red-50 transition"
+                    aria-label="{{ t .Lang "c.delete" }}">×</button>
+          </div>
+        </template>
+        <button type="button" @click="vars.push({ k: Date.now() + Math.random(), label: '', price: '' })"
+                class="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-brand-700 hover:text-brand-800">
+          <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+          {{ t .Lang "pr.add_variant" }}
+        </button>
+      </div>
+    </div>
+  </form>
+
+  {{ if .Page.Products }}
+  <div class="grid gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
+    {{ range .Page.Products }}
+      {{ $p := . }}
+      <div x-data="{ edit: false, i: 0, vars: [] }" class="rounded-lg bg-white border border-slate-soft overflow-hidden shadow-card hover:shadow-elev transition">
+        {{ if .Images }}
+        <div class="relative w-full aspect-[4/3] bg-slate-bg">
+          {{ range $ix, $im := .Images }}
+            <img src="{{ $im.URL }}" alt="" loading="lazy" x-show="i === {{ $ix }}" {{ if $ix }}x-cloak{{ end }}
+                 class="absolute inset-0 w-full h-full object-cover" />
+          {{ end }}
+          {{ if gt (len .Images) 1 }}
+          <button type="button" @click="i = (i + {{ len .Images }} - 1) % {{ len .Images }}"
+                  class="absolute left-1.5 top-1/2 -translate-y-1/2 h-7 w-7 rounded-full bg-slate-deep/50 hover:bg-slate-deep/70 text-white flex items-center justify-center">
+            <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg>
+          </button>
+          <button type="button" @click="i = (i + 1) % {{ len .Images }}"
+                  class="absolute right-1.5 top-1/2 -translate-y-1/2 h-7 w-7 rounded-full bg-slate-deep/50 hover:bg-slate-deep/70 text-white flex items-center justify-center">
+            <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>
+          </button>
+          <div class="absolute bottom-1.5 inset-x-0 flex justify-center gap-1.5">
+            {{ range $ix, $im := .Images }}
+              <button type="button" @click="i = {{ $ix }}" :class="i === {{ $ix }} ? 'bg-white' : 'bg-white/50'"
+                      class="h-1.5 w-1.5 rounded-full transition"></button>
+            {{ end }}
+          </div>
+          {{ end }}
+        </div>
+        {{ else }}
+        <div class="w-full aspect-[4/3] bg-slate-bg flex items-center justify-center">
+          <svg class="h-8 w-8 text-slate-ring" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.5-3.5L6 23"/></svg>
+        </div>
+        {{ end }}
+
+        <!-- View mode -->
+        <div x-show="!edit" class="p-3">
+          <div class="font-semibold text-sm text-slate-ink truncate">{{ .Name }}</div>
+          <div class="text-sm text-brand-700 font-bold mt-0.5">{{ money .PriceCents .Currency }}</div>
+          {{ if .Variants }}
+          <div class="mt-1.5 flex flex-wrap gap-1">
+            {{ range .Variants }}
+              <span class="inline-flex items-center rounded-full border border-slate-soft bg-slate-bg/70 px-2 py-0.5 text-[11px] font-semibold text-slate-ink">
+                {{ .Label }}{{ if .PriceCents }} · {{ money .PriceCents $p.Currency }}{{ end }}
+              </span>
+            {{ end }}
+          </div>
+          {{ end }}
+          {{ if .Description }}<p class="text-xs text-slate-muted mt-1.5 line-clamp-2">{{ .Description }}</p>{{ end }}
+          <div class="mt-2.5 flex gap-2">
+            <button type="button" @click="edit = true"
+                    class="flex-1 rounded-md border border-slate-soft bg-white hover:border-brand-600 hover:text-brand-700 text-slate-ink text-xs font-semibold h-8 transition">{{ t $.Lang "c.edit" }}</button>
+            <form method="post" action="/my/products/{{ .ID }}/delete" class="flex-1">
+              <input type="hidden" name="csrf" value="{{ $.CSRF }}" />
+              <button class="w-full rounded-md border border-slate-soft bg-white hover:bg-red-50 hover:border-red-200 text-state-danger text-xs font-semibold h-8 transition"
+                      onclick="return confirm('{{ t $.Lang "c.confirm_del" }}')">{{ t $.Lang "c.delete" }}</button>
+            </form>
+          </div>
+        </div>
+
+        <!-- Edit mode -->
+        <form x-show="edit" x-cloak method="post" action="/my/products/{{ .ID }}" enctype="multipart/form-data" class="p-3 space-y-2">
+          <input type="hidden" name="csrf" value="{{ $.CSRF }}" />
+          <input name="name" required value="{{ .Name }}"
+                 class="w-full h-9 rounded-md border border-slate-ring bg-white px-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/40 focus:border-brand-600" />
+          <div class="flex gap-2">
+            <input name="price" type="number" step="1" min="0" value="{{ cents .PriceCents }}" placeholder="{{ t $.Lang "pr.price" }}"
+                   class="flex-1 min-w-0 h-9 rounded-md border border-slate-ring bg-white px-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/40 focus:border-brand-600" />
+            <input name="currency" value="{{ .Currency }}"
+                   class="w-16 h-9 rounded-md border border-slate-ring bg-white px-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/40 focus:border-brand-600" />
+          </div>
+          <textarea name="description" rows="2" placeholder="{{ t $.Lang "pr.desc_ph" }}"
+                    class="w-full rounded-md border border-slate-ring bg-white px-2.5 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-brand-500/40 focus:border-brand-600">{{ .Description }}</textarea>
+
+          {{ if .Images }}
+          <div>
+            <span class="text-[10px] uppercase tracking-widest font-bold text-slate-muted">{{ t $.Lang "pr.del_photo" }}</span>
+            <div class="mt-1 flex flex-wrap gap-2">
+              {{ range .Images }}
+                <label class="relative cursor-pointer">
+                  <input type="checkbox" name="del_image" value="{{ .ID }}"
+                         class="peer absolute top-1 right-1 z-10 h-4 w-4 rounded border-slate-ring text-state-danger focus:ring-state-danger/40" />
+                  <img src="{{ .URL }}" alt="" class="h-14 w-14 rounded-md object-cover border border-slate-soft bg-slate-bg peer-checked:opacity-40 peer-checked:grayscale transition" />
+                </label>
+              {{ end }}
+            </div>
+          </div>
+          {{ end }}
+
+          <label class="block">
+            <span class="text-[10px] uppercase tracking-widest font-bold text-slate-muted">{{ t $.Lang "pr.add_photos" }}</span>
+            <input type="file" name="images" multiple accept="image/jpeg,image/png,image/webp" data-preview-list="#ppl-{{ .ID }}"
+                   class="mt-1 w-full text-xs text-slate-muted file:mr-2 file:rounded-md file:border-0 file:bg-slate-soft file:text-slate-ink file:text-xs file:font-semibold file:px-2.5 file:py-1.5 file:cursor-pointer" />
+            <div id="ppl-{{ .ID }}" class="hidden mt-2 flex flex-wrap gap-2"></div>
+          </label>
+
+          <div>
+            <span class="text-[10px] uppercase tracking-widest font-bold text-slate-muted">{{ t $.Lang "pr.variants" }}</span>
+            {{ range .Variants }}
+              <div class="mt-1.5 flex gap-1.5 items-center">
+                <input name="variant_label" value="{{ .Label }}" placeholder="{{ t $.Lang "pr.variant_ph" }}"
+                       class="flex-1 min-w-0 h-8 rounded-md border border-slate-ring bg-white px-2 text-xs focus:outline-none focus:ring-2 focus:ring-brand-500/40 focus:border-brand-600" />
+                <input name="variant_price" type="number" step="1" min="0" value="{{ cents .PriceCents }}" placeholder="{{ t $.Lang "pr.price" }}"
+                       class="w-20 h-8 rounded-md border border-slate-ring bg-white px-2 text-xs focus:outline-none focus:ring-2 focus:ring-brand-500/40 focus:border-brand-600" />
+                <button type="button" onclick="this.parentElement.remove()"
+                        class="h-8 w-8 shrink-0 rounded-md border border-slate-soft text-slate-muted hover:text-state-danger hover:border-red-200 hover:bg-red-50 transition"
+                        aria-label="{{ t $.Lang "c.delete" }}">×</button>
+              </div>
+            {{ end }}
+            <template x-for="(v, idx) in vars" :key="v.k">
+              <div class="mt-1.5 flex gap-1.5 items-center">
+                <input name="variant_label" x-model="v.label" placeholder="{{ t $.Lang "pr.variant_ph" }}"
+                       class="flex-1 min-w-0 h-8 rounded-md border border-slate-ring bg-white px-2 text-xs focus:outline-none focus:ring-2 focus:ring-brand-500/40 focus:border-brand-600" />
+                <input name="variant_price" x-model="v.price" type="number" step="1" min="0" placeholder="{{ t $.Lang "pr.price" }}"
+                       class="w-20 h-8 rounded-md border border-slate-ring bg-white px-2 text-xs focus:outline-none focus:ring-2 focus:ring-brand-500/40 focus:border-brand-600" />
+                <button type="button" @click="vars.splice(idx, 1)"
+                        class="h-8 w-8 shrink-0 rounded-md border border-slate-soft text-slate-muted hover:text-state-danger hover:border-red-200 hover:bg-red-50 transition"
+                        aria-label="{{ t $.Lang "c.delete" }}">×</button>
+              </div>
+            </template>
+            <button type="button" @click="vars.push({ k: Date.now() + Math.random(), label: '', price: '' })"
+                    class="mt-1.5 inline-flex items-center gap-1 text-[11px] font-semibold text-brand-700 hover:text-brand-800">
+              <svg class="h-3 w-3" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+              {{ t $.Lang "pr.add_variant" }}
+            </button>
+          </div>
+
+          <div class="flex gap-2 pt-1">
+            <button class="flex-1 rounded-md bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold h-8 transition">{{ t $.Lang "c.save" }}</button>
+            <button type="button" @click="edit = false"
+                    class="flex-1 rounded-md border border-slate-soft bg-white text-slate-muted hover:text-slate-ink text-xs font-semibold h-8 transition">{{ t $.Lang "c.cancel" }}</button>
+          </div>
+        </form>
+      </div>
+    {{ end }}
+  </div>
+  {{ else }}
+  <div class="rounded-lg border border-dashed border-slate-ring bg-white p-10 text-center">
+    <svg class="mx-auto h-8 w-8 text-slate-ring" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path d="m7.5 4.27 9 5.15M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="M3.3 7 12 12l8.7-5M12 22V12"/></svg>
+    <div class="font-bold text-slate-ink mt-3">{{ t .Lang "pr.none" }}</div>
+    <p class="text-slate-muted text-sm mt-1">{{ t .Lang "pr.none_sub" }}</p>
+  </div>
+  {{ end }}
+</section>
+{{ end }}

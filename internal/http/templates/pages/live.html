@@ -1,0 +1,14 @@
+{{ define "content" }}
+<section class="space-y-5" data-a-view="live_view">
+  <div>
+    <div class="text-[11px] uppercase tracking-widest text-slate-muted font-bold">{{ t .Lang "live.kicker" }}</div>
+    <h1 class="mt-1 text-2xl font-black tracking-tight text-slate-ink">{{ t .Lang "live.h" }}</h1>
+    <p class="text-sm text-slate-muted mt-0.5">{{ t .Lang "live.sub" }}</p>
+  </div>
+
+  <div id="live-body"
+       hx-get="/live" hx-trigger="every 30s" hx-swap="innerHTML">
+    {{ template "live_body" . }}
+  </div>
+</section>
+{{ end }}

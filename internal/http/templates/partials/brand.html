@@ -1,0 +1,31 @@
+{{/* RITF flat mark — imigongo-inspired nested diamonds. Pass sizing classes as dot, e.g. {{ template "ritf_mark" "h-9 w-9" }} */}}
+{{ define "ritf_mark" }}
+<svg class="{{ . }}" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <rect width="40" height="40" rx="8" fill="#b5502a"/>
+  <path d="M20 6.5 33.5 20 20 33.5 6.5 20Z" fill="#d96e34"/>
+  <path d="M20 12.5 27.5 20 20 27.5 12.5 20Z" fill="#fdf8ee"/>
+  <path d="M20 17 23 20 20 23 17 20Z" fill="#3b2a1c"/>
+</svg>
+{{ end }}
+
+{{/* Organiser + partner lockups using the official logos in /static/img. For light backgrounds. */}}
+{{ define "partner_strip" }}
+<div class="flex flex-wrap items-center gap-x-10 gap-y-5">
+  <div class="flex items-center gap-3">
+    <img src="/static/img/psf-logo.png" onerror="this.onerror=null;this.src='/static/img/psf-logo.svg'" alt="Private Sector Federation (PSF) Rwanda" class="h-11 w-auto object-contain" loading="lazy" />
+    <div class="leading-tight">
+      <div class="text-[10px] uppercase tracking-widest text-slate-muted font-bold">{{ t .Lang "org.by" }}</div>
+      <div class="text-sm font-extrabold text-slate-ink">{{ t .Lang "org.psf" }}</div>
+      <div class="text-[11px] text-slate-muted">{{ t .Lang "org.psf_sub" }}</div>
+    </div>
+  </div>
+  <div class="flex items-center gap-3">
+    <img src="/static/img/minicom-logo.svg" alt="Republic of Rwanda — Ministry of Trade and Industry" class="h-11 w-auto object-contain" loading="lazy" />
+    <div class="leading-tight">
+      <div class="text-[10px] uppercase tracking-widest text-slate-muted font-bold">{{ t .Lang "org.with" }}</div>
+      <div class="text-sm font-extrabold text-slate-ink">{{ t .Lang "org.minicom" }}</div>
+      <div class="text-[11px] text-slate-muted">{{ t .Lang "org.minicom_sub" }}</div>
+    </div>
+  </div>
+</div>
+{{ end }}

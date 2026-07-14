@@ -1,0 +1,10 @@
+bin/
+tmp/
+*.log
+.env
+.env.local
+web/static/uploads/*
+!web/static/uploads/.gitkeep
+node_modules/
+web/static/css/tailwind.css
+.DS_Store

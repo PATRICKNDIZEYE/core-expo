@@ -1,0 +1,32 @@
+// Package view is the shared data envelope every template receives.
+// Handlers build a *Data and pass it to Server.Render — this guarantees
+// every page has consistent access to the current user, CSRF token, flash,
+// and other cross-cutting values.
+package view
+
+import (
+	"github.com/patrickndizeye/expo-hub/internal/domain"
+)
+
+// Crumb is one segment of the top-bar breadcrumb.
+type Crumb struct {
+	Label string
+	URL   string // empty = final segment (no link)
+}
+
+type Data struct {
+	Title  string
+	Flash  string
+	CSRF   string
+	User   *domain.Session // nil when anonymous
+	Layout string          // "" for public base, "app" for sidebar shell
+	Path   string          // current request path (drives sidebar active state)
+	Lang    string          // resolved UI language: "rw" (default), "fr", "en"
+	Consent string          // "" until the visitor answers the cookie banner ("all"/"essential")
+	Crumbs  []Crumb         // optional topbar breadcrumbs
+	Page   any             // page-specific payload; templates access it via `.Page`
+}
+
+func New(title string, page any) *Data {
+	return &Data{Title: title, Page: page}
+}

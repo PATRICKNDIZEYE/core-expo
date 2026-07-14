@@ -1,0 +1,544 @@
+package handlers
+
+import (
+	"crypto/rand"
+	"encoding/hex"
+	"errors"
+	"io"
+	"mime/multipart"
+	"net/http"
+	"os"
+	"path/filepath"
+	"strconv"
+	"strings"
+
+	"github.com/go-chi/chi/v5"
+
+	"github.com/patrickndizeye/expo-hub/internal/db"
+	"github.com/patrickndizeye/expo-hub/internal/domain"
+)
+
+// myDashboardData is a small envelope for the exhibitor dashboard.
+type myDashboardData struct {
+	E     domain.Exhibitor
+	Stats db.ExhibitorStats
+	Booth *domain.Booth
+
+	NumProducts int
+	NumOffers   int
+	NumImages   int
+	Done, Total int
+	Pct         int
+}
+
+func (d *Deps) currentExhibitor(r *http.Request) (domain.Exhibitor, error) {
+	sess := d.Session(r)
+	if sess == nil {
+		return domain.Exhibitor{}, errors.New("no session")
+	}
+	return d.DB.Exhibitors.ByUser(r.Context(), sess.UserID)
+}
+
+func hasSocials(e domain.Exhibitor) bool {
+	return e.Instagram != "" || e.Facebook != "" || e.X != "" || e.TikTok != "" || e.WhatsApp != ""
+}
+
+func (d *Deps) MyDashboard(w http.ResponseWriter, r *http.Request) {
+	e, err := d.currentExhibitor(r)
+	if err != nil {
+		http.Redirect(w, r, "/my/profile?flash=Please+complete+your+profile", http.StatusSeeOther)
+		return
+	}
+	stats, _ := d.DB.Analytics.ExhibitorStats(r.Context(), e.ID)
+	products, _ := d.DB.Exhibitors.ListProducts(r.Context(), e.ID)
+	offers, _ := d.DB.Exhibitors.ListOffers(r.Context(), e.ID)
+	images, _ := d.DB.Exhibitors.ListImages(r.Context(), e.ID)
+
+	data := myDashboardData{
+		E: e, Stats: stats,
+		NumProducts: len(products), NumOffers: len(offers), NumImages: len(images),
+	}
+	steps := []bool{
+		e.Tagline != "", e.Description != "", e.Phone != "", e.LogoURL != "",
+		hasSocials(e), len(products) > 0, len(offers) > 0, len(images) > 0,
+	}
+	data.Total = len(steps)
+	for _, ok := range steps {
+		if ok {
+			data.Done++
+		}
+	}
+	if data.Total > 0 {
+		data.Pct = data.Done * 100 / data.Total
+	}
+	d.RenderApp(w, r, "my_dashboard", "My stand", data)
+}
+
+// ---------- Uploads (shared by profile logo, product photos, gallery) ----------
+
+// allowedMime maps the file's content-type header to a safe extension.
+var allowedMime = map[string]string{
+	"image/jpeg": ".jpg",
+	"image/png":  ".png",
+	"image/webp": ".webp",
+}
+
+var errBadImageType = errors.New("unsupported image type")
+
+// saveUpload stores the multipart file under UploadDir/<exhibitor>/ and returns
+// its public /uploads/... URL. Returns ("", nil) when the field was left empty.
+func (d *Deps) saveUpload(r *http.Request, exhibitorID string, field string) (string, error) {
+	_, hdr, err := r.FormFile(field)
+	if errors.Is(err, http.ErrMissingFile) {
+		return "", nil
+	}
+	if err != nil {
+		return "", err
+	}
+	return d.saveUploadHeader(hdr, exhibitorID)
+}
+
+// saveUploads stores every file submitted under a multi-file field and
+// returns their public URLs. An empty field yields (nil, nil).
+func (d *Deps) saveUploads(r *http.Request, exhibitorID string, field string) ([]string, error) {
+	if r.MultipartForm == nil {
+		return nil, nil
+	}
+	var urls []string
+	for _, hdr := range r.MultipartForm.File[field] {
+		u, err := d.saveUploadHeader(hdr, exhibitorID)
+		if err != nil {
+			return urls, err
+		}
+		urls = append(urls, u)
+	}
+	return urls, nil
+}
+
+func (d *Deps) saveUploadHeader(hdr *multipart.FileHeader, exhibitorID string) (string, error) {
+	file, err := hdr.Open()
+	if err != nil {
+		return "", err
+	}
+	defer file.Close()
+	ext, ok := allowedMime[hdr.Header.Get("Content-Type")]
+	if !ok {
+		return "", errBadImageType
+	}
+	dir := filepath.Join(d.Cfg.UploadDir, exhibitorID)
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		return "", err
+	}
+	nameBytes := make([]byte, 8)
+	_, _ = rand.Read(nameBytes)
+	filename := hex.EncodeToString(nameBytes) + ext
+	full := filepath.Join(dir, filename)
+	out, err := os.Create(full)
+	if err != nil {
+		return "", err
+	}
+	if _, err := io.Copy(out, file); err != nil {
+		_ = out.Close()
+		_ = os.Remove(full)
+		return "", err
+	}
+	if err := out.Close(); err != nil {
+		return "", err
+	}
+	return "/uploads/" + exhibitorID + "/" + filename, nil
+}
+
+// parseVariants reads the parallel variant_label / variant_price form arrays.
+func parseVariants(r *http.Request) []domain.ProductVariant {
+	labels := r.PostForm["variant_label"]
+	prices := r.PostForm["variant_price"]
+	var out []domain.ProductVariant
+	for i, l := range labels {
+		l = strings.TrimSpace(l)
+		if l == "" {
+			continue
+		}
+		v := domain.ProductVariant{Label: l}
+		if i < len(prices) {
+			if p := strings.TrimSpace(prices[i]); p != "" {
+				if f, err := strconv.ParseFloat(p, 64); err == nil {
+					c := int64(f * 100)
+					v.PriceCents = &c
+				}
+			}
+		}
+		out = append(out, v)
+	}
+	return out
+}
+
+// ---------- Profile (identity, contact, logo, socials, photos) ----------
+
+type myProfileData struct {
+	E             domain.Exhibitor
+	Subcategories []domain.Subcategory
+	Images        []domain.ExhibitorImage
+}
+
+func (d *Deps) MyProfileForm(w http.ResponseWriter, r *http.Request) {
+	e, err := d.currentExhibitor(r)
+	if err != nil {
+		http.Error(w, "profile not found", 500)
+		return
+	}
+	subs, _ := d.DB.Venue.ListSubcategories(r.Context())
+	images, _ := d.DB.Exhibitors.ListImages(r.Context(), e.ID)
+	d.RenderApp(w, r, "my_profile", "Profile", myProfileData{E: e, Subcategories: subs, Images: images})
+}
+
+func (d *Deps) MyProfileSubmit(w http.ResponseWriter, r *http.Request) {
+	e, err := d.currentExhibitor(r)
+	if err != nil {
+		http.Error(w, "profile not found", 500)
+		return
+	}
+	if err := r.ParseMultipartForm(int64(d.Cfg.UploadMaxMB) << 20); err != nil {
+		http.Error(w, "upload too large", http.StatusRequestEntityTooLarge)
+		return
+	}
+	name := strings.TrimSpace(r.PostFormValue("name"))
+	if name == "" {
+		name = e.Name
+	}
+	upd := db.ProfileUpdate{
+		Name:        name,
+		Tagline:     strings.TrimSpace(r.PostFormValue("tagline")),
+		Description: strings.TrimSpace(r.PostFormValue("description")),
+		Phone:       strings.TrimSpace(r.PostFormValue("phone")),
+		Hours:       strings.TrimSpace(r.PostFormValue("hours")),
+		Website:     strings.TrimSpace(r.PostFormValue("website")),
+		Instagram:   strings.TrimSpace(r.PostFormValue("instagram")),
+		Facebook:    strings.TrimSpace(r.PostFormValue("facebook")),
+		X:           strings.TrimSpace(r.PostFormValue("x")),
+		TikTok:      strings.TrimSpace(r.PostFormValue("tiktok")),
+		WhatsApp:    strings.TrimSpace(r.PostFormValue("whatsapp")),
+		LogoURL:     e.LogoURL,
+	}
+	if v := r.PostFormValue("subcategory_id"); v != "" {
+		if n, err := strconv.Atoi(v); err == nil && n > 0 {
+			upd.SubcategoryID = &n
+		}
+	}
+	if url, err := d.saveUpload(r, e.ID.String(), "logo"); err != nil {
+		if errors.Is(err, errBadImageType) {
+			d.RedirectFlash(w, r, "/my/profile", "Only JPG, PNG or WebP images")
+			return
+		}
+		d.Log.Error("logo upload", "err", err)
+		http.Error(w, "storage error", 500)
+		return
+	} else if url != "" {
+		upd.LogoURL = url
+	}
+	if err := d.DB.Exhibitors.UpdateProfile(r.Context(), e.ID, upd); err != nil {
+		d.Log.Error("update profile", "err", err)
+		http.Error(w, "server error", 500)
+		return
+	}
+	d.RedirectFlash(w, r, "/my/profile", "Profile saved")
+}
+
+// ---------- Products ----------
+
+type myProductsData struct {
+	E        domain.Exhibitor
+	Products []domain.Product
+}
+
+func (d *Deps) MyProducts(w http.ResponseWriter, r *http.Request) {
+	e, err := d.currentExhibitor(r)
+	if err != nil {
+		http.Error(w, "profile not found", 500)
+		return
+	}
+	products, err := d.DB.Exhibitors.ListProducts(r.Context(), e.ID)
+	if err != nil {
+		d.Log.Error("list products", "err", err)
+	}
+	d.RenderApp(w, r, "my_products", "Products", myProductsData{E: e, Products: products})
+}
+
+func (d *Deps) MyProductCreate(w http.ResponseWriter, r *http.Request) {
+	e, err := d.currentExhibitor(r)
+	if err != nil {
+		http.Error(w, "profile not found", 500)
+		return
+	}
+	if err := r.ParseMultipartForm(int64(d.Cfg.UploadMaxMB) << 20); err != nil {
+		http.Error(w, "upload too large", http.StatusRequestEntityTooLarge)
+		return
+	}
+	name := strings.TrimSpace(r.PostFormValue("name"))
+	if name == "" {
+		d.RedirectFlash(w, r, "/my/products", "Product name required")
+		return
+	}
+	currency := strings.TrimSpace(r.PostFormValue("currency"))
+	if currency == "" {
+		currency = "RWF"
+	}
+	var priceCents *int64
+	if v := strings.TrimSpace(r.PostFormValue("price")); v != "" {
+		if f, err := strconv.ParseFloat(v, 64); err == nil {
+			p := int64(f * 100)
+			priceCents = &p
+		}
+	}
+	urls, err := d.saveUploads(r, e.ID.String(), "images")
+	if err != nil {
+		if errors.Is(err, errBadImageType) {
+			d.RedirectFlash(w, r, "/my/products", "Only JPG, PNG or WebP images")
+			return
+		}
+		d.Log.Error("product image upload", "err", err)
+		http.Error(w, "storage error", 500)
+		return
+	}
+	sortOrder, _ := strconv.Atoi(r.PostFormValue("sort_order"))
+
+	p, err := d.DB.Exhibitors.CreateProduct(r.Context(), domain.Product{
+		ExhibitorID: e.ID, Name: name, Description: strings.TrimSpace(r.PostFormValue("description")),
+		PriceCents: priceCents, Currency: currency, SortOrder: sortOrder,
+	})
+	if err != nil {
+		d.Log.Error("create product", "err", err)
+		http.Error(w, "server error", 500)
+		return
+	}
+	if err := d.DB.Exhibitors.AddProductImages(r.Context(), p.ID, e.ID, urls); err != nil {
+		d.Log.Error("add product images", "err", err)
+	}
+	if vs := parseVariants(r); len(vs) > 0 {
+		if err := d.DB.Exhibitors.ReplaceVariants(r.Context(), p.ID, e.ID, vs); err != nil {
+			d.Log.Error("save variants", "err", err)
+		}
+	}
+	http.Redirect(w, r, "/my/products", http.StatusSeeOther)
+}
+
+func (d *Deps) MyProductUpdate(w http.ResponseWriter, r *http.Request) {
+	e, err := d.currentExhibitor(r)
+	if err != nil {
+		http.Error(w, "profile not found", 500)
+		return
+	}
+	if err := r.ParseMultipartForm(int64(d.Cfg.UploadMaxMB) << 20); err != nil {
+		http.Error(w, "upload too large", http.StatusRequestEntityTooLarge)
+		return
+	}
+	id, _ := strconv.Atoi(chi.URLParam(r, "id"))
+	name := strings.TrimSpace(r.PostFormValue("name"))
+	if name == "" {
+		d.RedirectFlash(w, r, "/my/products", "Product name required")
+		return
+	}
+	currency := strings.TrimSpace(r.PostFormValue("currency"))
+	if currency == "" {
+		currency = "RWF"
+	}
+	var priceCents *int64
+	if v := strings.TrimSpace(r.PostFormValue("price")); v != "" {
+		if f, err := strconv.ParseFloat(v, 64); err == nil {
+			p := int64(f * 100)
+			priceCents = &p
+		}
+	}
+	err = d.DB.Exhibitors.UpdateProduct(r.Context(), domain.Product{
+		ID: id, ExhibitorID: e.ID, Name: name,
+		Description: strings.TrimSpace(r.PostFormValue("description")),
+		PriceCents:  priceCents, Currency: currency,
+	})
+	if err != nil {
+		d.Log.Error("update product", "err", err)
+		http.Error(w, "server error", 500)
+		return
+	}
+
+	// New photos appended, checked ones removed.
+	urls, err := d.saveUploads(r, e.ID.String(), "images")
+	if err != nil {
+		if errors.Is(err, errBadImageType) {
+			d.RedirectFlash(w, r, "/my/products", "Only JPG, PNG or WebP images")
+			return
+		}
+		d.Log.Error("product image upload", "err", err)
+		http.Error(w, "storage error", 500)
+		return
+	}
+	if err := d.DB.Exhibitors.AddProductImages(r.Context(), id, e.ID, urls); err != nil {
+		d.Log.Error("add product images", "err", err)
+	}
+	var removeIDs []int
+	for _, v := range r.PostForm["del_image"] {
+		if n, err := strconv.Atoi(v); err == nil {
+			removeIDs = append(removeIDs, n)
+		}
+	}
+	if err := d.DB.Exhibitors.DeleteProductImages(r.Context(), e.ID, removeIDs); err != nil {
+		d.Log.Error("delete product images", "err", err)
+	}
+
+	if err := d.DB.Exhibitors.ReplaceVariants(r.Context(), id, e.ID, parseVariants(r)); err != nil {
+		d.Log.Error("save variants", "err", err)
+	}
+	d.RedirectFlash(w, r, "/my/products", "Saved")
+}
+
+func (d *Deps) MyProductDelete(w http.ResponseWriter, r *http.Request) {
+	e, err := d.currentExhibitor(r)
+	if err != nil {
+		http.Error(w, "profile not found", 500)
+		return
+	}
+	id, _ := strconv.Atoi(chi.URLParam(r, "id"))
+	_ = d.DB.Exhibitors.DeleteProduct(r.Context(), id, e.ID)
+	http.Redirect(w, r, "/my/products", http.StatusSeeOther)
+}
+
+// ---------- Offers ----------
+
+type myOffersData struct {
+	E      domain.Exhibitor
+	Offers []domain.Offer
+}
+
+func (d *Deps) MyOffers(w http.ResponseWriter, r *http.Request) {
+	e, err := d.currentExhibitor(r)
+	if err != nil {
+		http.Error(w, "profile not found", 500)
+		return
+	}
+	offers, err := d.DB.Exhibitors.ListOffers(r.Context(), e.ID)
+	if err != nil {
+		d.Log.Error("list offers", "err", err)
+	}
+	d.RenderApp(w, r, "my_offers", "Offers", myOffersData{E: e, Offers: offers})
+}
+
+func (d *Deps) MyOfferCreate(w http.ResponseWriter, r *http.Request) {
+	e, err := d.currentExhibitor(r)
+	if err != nil {
+		http.Error(w, "profile not found", 500)
+		return
+	}
+	if err := r.ParseForm(); err != nil {
+		http.Error(w, "bad form", 400)
+		return
+	}
+	body := strings.TrimSpace(r.PostFormValue("body"))
+	if body == "" {
+		http.Redirect(w, r, "/my/offers", http.StatusSeeOther)
+		return
+	}
+	sortOrder, _ := strconv.Atoi(r.PostFormValue("sort_order"))
+	details := strings.TrimSpace(r.PostFormValue("details"))
+	if _, err := d.DB.Exhibitors.CreateOffer(r.Context(), e.ID, body, details, sortOrder); err != nil {
+		d.Log.Error("create offer", "err", err)
+		http.Error(w, "server error", 500)
+		return
+	}
+	http.Redirect(w, r, "/my/offers", http.StatusSeeOther)
+}
+
+func (d *Deps) MyOfferUpdate(w http.ResponseWriter, r *http.Request) {
+	e, err := d.currentExhibitor(r)
+	if err != nil {
+		http.Error(w, "profile not found", 500)
+		return
+	}
+	if err := r.ParseForm(); err != nil {
+		http.Error(w, "bad form", 400)
+		return
+	}
+	id, _ := strconv.Atoi(chi.URLParam(r, "id"))
+	body := strings.TrimSpace(r.PostFormValue("body"))
+	if body == "" {
+		http.Redirect(w, r, "/my/offers", http.StatusSeeOther)
+		return
+	}
+	details := strings.TrimSpace(r.PostFormValue("details"))
+	if err := d.DB.Exhibitors.UpdateOffer(r.Context(), id, e.ID, body, details); err != nil {
+		d.Log.Error("update offer", "err", err)
+	}
+	d.RedirectFlash(w, r, "/my/offers", "Saved")
+}
+
+func (d *Deps) MyOfferDelete(w http.ResponseWriter, r *http.Request) {
+	e, err := d.currentExhibitor(r)
+	if err != nil {
+		http.Error(w, "profile not found", 500)
+		return
+	}
+	id, _ := strconv.Atoi(chi.URLParam(r, "id"))
+	_ = d.DB.Exhibitors.DeleteOffer(r.Context(), id, e.ID)
+	http.Redirect(w, r, "/my/offers", http.StatusSeeOther)
+}
+
+// ---------- Gallery photos (managed inside the Profile page) ----------
+
+func (d *Deps) MyImageUpload(w http.ResponseWriter, r *http.Request) {
+	e, err := d.currentExhibitor(r)
+	if err != nil {
+		http.Error(w, "profile not found", 500)
+		return
+	}
+	if err := r.ParseMultipartForm(int64(d.Cfg.UploadMaxMB) << 20); err != nil {
+		http.Error(w, "upload too large", http.StatusRequestEntityTooLarge)
+		return
+	}
+	url, err := d.saveUpload(r, e.ID.String(), "file")
+	if err != nil {
+		if errors.Is(err, errBadImageType) {
+			http.Redirect(w, r, "/my/profile?flash=Only+JPG,+PNG+or+WebP+images#photos", http.StatusSeeOther)
+			return
+		}
+		d.Log.Error("image upload", "err", err)
+		http.Error(w, "storage error", 500)
+		return
+	}
+	if url == "" {
+		http.Redirect(w, r, "/my/profile?flash=Please+choose+a+file#photos", http.StatusSeeOther)
+		return
+	}
+	alt := strings.TrimSpace(r.PostFormValue("alt"))
+	sort, _ := strconv.Atoi(r.PostFormValue("sort_order"))
+	_, _ = d.DB.Exhibitors.AddImage(r.Context(), e.ID, url, alt, sort)
+	http.Redirect(w, r, "/my/profile?flash=Uploaded#photos", http.StatusSeeOther)
+}
+
+func (d *Deps) MyImageDelete(w http.ResponseWriter, r *http.Request) {
+	e, err := d.currentExhibitor(r)
+	if err != nil {
+		http.Error(w, "profile not found", 500)
+		return
+	}
+	id, _ := strconv.Atoi(chi.URLParam(r, "id"))
+	_ = d.DB.Exhibitors.DeleteImage(r.Context(), id, e.ID)
+	http.Redirect(w, r, "/my/profile#photos", http.StatusSeeOther)
+}
+
+// ---------- Analytics (own only) ----------
+
+type myAnalyticsData struct {
+	E     domain.Exhibitor
+	Stats db.ExhibitorStats
+	Daily []db.DayBucket
+}
+
+func (d *Deps) MyAnalytics(w http.ResponseWriter, r *http.Request) {
+	e, err := d.currentExhibitor(r)
+	if err != nil {
+		http.Error(w, "profile not found", 500)
+		return
+	}
+	stats, _ := d.DB.Analytics.ExhibitorStats(r.Context(), e.ID)
+	daily, _ := d.DB.Analytics.ExhibitorDaily(r.Context(), e.ID)
+	d.RenderApp(w, r, "my_analytics", "Analytics", myAnalyticsData{
+		E: e, Stats: stats, Daily: daily,
+	})
+}

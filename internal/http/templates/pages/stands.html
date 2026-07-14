@@ -1,0 +1,39 @@
+{{ define "content" }}
+<section class="space-y-5" data-a-view="view_stands"
+         {{ if .Page.Query }}data-a-q="{{ .Page.Query }}"{{ end }}
+         {{ if .Page.CategoryID }}data-a-category="{{ .Page.CategoryID }}"{{ end }}>
+  <div>
+    <div class="text-[11px] uppercase tracking-widest text-slate-muted font-bold">{{ t .Lang "stands.kicker" }}</div>
+    <h1 class="mt-1 text-2xl font-black tracking-tight text-slate-ink">{{ t .Lang "stands.h" }}</h1>
+    <p class="text-sm text-slate-muted mt-0.5">{{ t .Lang "stands.sub" }}</p>
+  </div>
+
+  <form class="rounded-lg bg-white border border-slate-soft shadow-card p-4 flex flex-wrap gap-2"
+        method="get" action="/stands"
+        hx-get="/stands"
+        hx-trigger="input from:input[name=q] delay:200ms, change from:select[name=cat]"
+        hx-target="#results" hx-swap="innerHTML" hx-push-url="true"
+        hx-include="closest form">
+    <div class="relative flex-1 min-w-[220px]">
+      <svg class="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-muted" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input name="q" value="{{ .Page.Query }}" placeholder="{{ t .Lang "stands.ph" }}"
+             class="w-full h-10 rounded-md border border-slate-ring bg-white pl-10 pr-3 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/40 focus:border-brand-600" />
+    </div>
+    <select name="cat"
+            class="h-10 rounded-md border border-slate-ring bg-white px-3 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/40">
+      <option value="0">{{ t .Lang "stands.allcats" }}</option>
+      {{ $cur := .Page.CategoryID }}
+      {{ range .Page.Categories }}
+        <option value="{{ .ID }}" {{ if eq .ID $cur }}selected{{ end }}>{{ .Name }}</option>
+      {{ end }}
+    </select>
+    <button type="submit" class="h-10 rounded-md bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold px-5 shadow-card transition">
+      {{ t .Lang "stands.go" }}
+    </button>
+  </form>
+
+  <div id="results">
+    {{ template "stands_results" . }}
+  </div>
+</section>
+{{ end }}

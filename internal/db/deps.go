@@ -1,0 +1,30 @@
+package db
+
+import "github.com/jackc/pgx/v5/pgxpool"
+
+// Deps aggregates every repository so the HTTP layer takes a single dependency.
+// This keeps handler function signatures small and testing straightforward.
+type Deps struct {
+	Pool       *pgxpool.Pool
+	Users      *UserRepo
+	Sessions   *SessionRepo
+	Venue      *VenueRepo
+	Exhibitors *ExhibitorRepo
+	Analytics  *AnalyticsRepo
+	OTP        *OTPRepo
+}
+
+func NewDeps(pool *pgxpool.Pool) *Deps {
+	return &Deps{
+		Pool:       pool,
+		Users:      NewUserRepo(pool),
+		Sessions:   NewSessionRepo(pool),
+		Venue:      NewVenueRepo(pool),
+		Exhibitors: NewExhibitorRepo(pool),
+		Analytics:  NewAnalyticsRepo(pool),
+		OTP:        NewOTPRepo(pool),
+	}
+}
+
+// Close terminates the connection pool.
+func (d *Deps) Close() { d.Pool.Close() }

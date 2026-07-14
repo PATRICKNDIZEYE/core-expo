@@ -1,0 +1,44 @@
+{{ define "content" }}
+<section class="space-y-5">
+  <div>
+    <div class="text-[11px] uppercase tracking-widest text-slate-muted font-bold">{{ t .Lang "an.kicker" }}</div>
+    <h1 class="mt-1 text-xl font-black tracking-tight text-slate-ink">{{ t .Lang "an.h" }}</h1>
+    <p class="text-sm text-slate-muted mt-0.5">{{ t .Lang "an.sub" }}</p>
+  </div>
+
+  <div class="grid gap-3 grid-cols-2 md:grid-cols-4">
+    {{ template "kpi_serious" (dict "label" (t .Lang "dash.views")      "val" .Page.Stats.Views30d      "sub" (t .Lang "an.views_sub")) }}
+    {{ template "kpi_serious" (dict "label" (t .Lang "dash.sessions")   "val" .Page.Stats.Sessions30d   "sub" (t .Lang "an.sessions_sub")) }}
+    {{ template "kpi_serious" (dict "label" (t .Lang "dash.directions") "val" .Page.Stats.Directions30d "sub" (t .Lang "an.dir_sub")) }}
+    {{ template "kpi_serious" (dict "label" (t .Lang "dash.events")     "val" .Page.Stats.Events30d     "sub" (t .Lang "an.events_sub")) }}
+  </div>
+
+  <div class="rounded-lg bg-white border border-slate-soft shadow-card">
+    <div class="px-5 py-4 border-b border-slate-soft">
+      <div class="text-xs uppercase tracking-widest text-slate-muted font-bold">{{ t .Lang "an.daily" }}</div>
+    </div>
+    {{ if .Page.Daily }}
+    <table class="w-full text-sm">
+      <thead>
+        <tr class="text-[11px] uppercase tracking-widest text-slate-muted">
+          <th class="text-left px-5 py-2 font-bold">{{ t .Lang "an.day" }}</th>
+          <th class="text-right px-5 py-2 font-bold">{{ t .Lang "an.events" }}</th>
+          <th class="text-right px-5 py-2 font-bold">{{ t .Lang "an.sessions" }}</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-slate-soft">
+        {{ range .Page.Daily }}
+        <tr class="hover:bg-slate-bg/60">
+          <td class="px-5 py-2 font-mono text-xs text-slate-ink">{{ .Day.Format "2006-01-02" }}</td>
+          <td class="text-right px-5 py-2 font-semibold">{{ .Events }}</td>
+          <td class="text-right px-5 py-2 text-slate-muted">{{ .Sessions }}</td>
+        </tr>
+        {{ end }}
+      </tbody>
+    </table>
+    {{ else }}
+    <div class="px-5 py-8 text-center text-sm text-slate-muted">{{ t .Lang "an.none" }}</div>
+    {{ end }}
+  </div>
+</section>
+{{ end }}

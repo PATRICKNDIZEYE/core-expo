@@ -1,0 +1,37 @@
+{{ define "cookie_consent" }}
+{{ if not .Consent }}
+<div x-data="ritfConsent()" x-init="init()"
+     x-show="!choice" x-cloak x-transition.opacity.duration.200ms
+     class="fixed bottom-4 inset-x-4 sm:inset-x-auto sm:left-6 sm:bottom-6 sm:w-96 z-50 rounded-lg bg-white border border-slate-soft shadow-elev p-5">
+  <div class="flex items-center gap-2">
+    <svg class="h-5 w-5 text-brand-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 10 10 4 4 0 0 1-5-5 4 4 0 0 1-5-5Z"/><path d="M8.5 8.5v.01M16 15.5v.01M12 12v.01M11 17v.01M7 14v.01"/></svg>
+    <span class="font-extrabold text-slate-ink">{{ t .Lang "cookie.title" }}</span>
+  </div>
+  <p class="text-sm text-slate-muted mt-2 leading-relaxed">{{ t .Lang "cookie.body" }}</p>
+  <div class="mt-4 flex gap-2">
+    <button @click="pick('all')"
+            class="flex-1 rounded-md bg-brand-600 hover:bg-brand-700 text-white text-sm font-bold px-4 py-2.5 transition">{{ t .Lang "cookie.accept" }}</button>
+    <button @click="pick('essential')"
+            class="flex-1 rounded-md border border-slate-soft hover:bg-slate-bg text-slate-ink text-sm font-semibold px-4 py-2.5 transition">{{ t .Lang "cookie.essential" }}</button>
+  </div>
+</div>
+<script>
+  function ritfConsent() {
+    return {
+      choice: null,
+      save(v) {
+        document.cookie = 'ritf_consent=' + v + '; max-age=31536000; path=/; SameSite=Lax';
+        try { localStorage.setItem('ritfConsent', v); } catch (e) {}
+      },
+      pick(v) { this.save(v); this.choice = v; },
+      init() {
+        // Migrate visitors who answered before the cookie-based storage existed.
+        var v = null;
+        try { v = localStorage.getItem('ritfConsent'); } catch (e) {}
+        if (v === 'all' || v === 'essential') { this.save(v); this.choice = v; }
+      },
+    };
+  }
+</script>
+{{ end }}
+{{ end }}

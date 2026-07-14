@@ -1,0 +1,197 @@
+// Package http wires the entire HTTP surface: middleware, routes, and handlers.
+package http
+
+import (
+	"log/slog"
+	"net/http"
+	"strings"
+	"time"
+
+	"github.com/go-chi/chi/v5"
+
+	"github.com/patrickndizeye/expo-hub/internal/analytics"
+	"github.com/patrickndizeye/expo-hub/internal/config"
+	"github.com/patrickndizeye/expo-hub/internal/db"
+	"github.com/patrickndizeye/expo-hub/internal/http/handlers"
+	"github.com/patrickndizeye/expo-hub/internal/http/templates"
+	"github.com/patrickndizeye/expo-hub/internal/notify"
+)
+
+// StaticDir is the on-disk location of the static asset tree relative to the
+// binary's CWD. Override via Server.StaticDir if you deploy the tree elsewhere.
+const defaultStaticDir = "web/static"
+
+// Server owns the process-wide dependencies. Instantiate once, then call
+// Handler() to get the http.Handler.
+type Server struct {
+	Cfg       config.Config
+	Log       *slog.Logger
+	DB        *db.Deps
+	Tpl       *templates.Registry
+	Ing       *analytics.Ingestor
+	Live      *analytics.LiveBus
+	StaticDir string // optional; defaults to "web/static"
+}
+
+// Handler assembles chi with the full middleware chain and returns a ready
+// http.Handler. Splitting the middleware wiring makes tests easy.
+func (s *Server) Handler() http.Handler {
+	r := chi.NewRouter()
+
+	// Global chain (order matters).
+	r.Use(recoverMW(s.Log))
+	r.Use(loggerMW(s.Log))
+	r.Use(secureHeadersMW)
+	r.Use(gzipMW)
+	r.Use(sessionLoaderMW(s.DB.Sessions))
+	r.Use(visitorMW(!s.Cfg.IsDev()))
+
+	// Static files: immutable cache, served via embedded FS in prod / disk in dev.
+	static := s.staticHandler()
+	r.Handle("/static/*", http.StripPrefix("/static/", static))
+
+	// Exhibitor uploads live OUTSIDE the static tree (UploadDir) and are served
+	// read-only here. Filenames are server-generated hex, so no traversal risk
+	// beyond what FileServer already rejects.
+	r.Handle("/uploads/*", http.StripPrefix("/uploads/", uploadsHandler(s.Cfg.UploadDir)))
+
+	// Handler groups
+	h := &handlers.Deps{
+		Cfg:    s.Cfg,
+		Log:    s.Log,
+		Tpl:    s.Tpl,
+		DB:     s.DB,
+		Ing:    s.Ing,
+		Live:   s.Live,
+		Ctx:    handlerCtxAdapter{},
+		Notify: notify.New(s.Cfg, s.Log),
+	}
+
+	// Public site
+	r.Group(func(r chi.Router) {
+		r.Use(publicCacheMW)
+		r.Get("/", h.Home)
+		r.Get("/stands", h.StandsList)
+		r.Get("/stands/{code}", h.StandsShow)
+		r.Get("/e/{slug}", h.StandBySlug)
+		r.Get("/search", h.Search)
+		r.Get("/sponsors", h.Sponsors)
+		r.Get("/live", h.LivePage)
+		r.Get("/qr/{code}", h.QRSign)
+	})
+
+	// Auth (state-changing, so csrf applied inside per-handler where relevant)
+	r.Get("/login", h.LoginForm)
+	r.Post("/login", h.LoginSubmit)
+	r.Get("/register", h.RegisterForm)
+	r.Post("/register", h.RegisterSubmit)
+	r.Get("/verify", h.VerifyForm)
+	r.Post("/verify", h.VerifySubmit)
+	r.Post("/verify/resend", h.VerifyResend)
+	r.Post("/logout", h.Logout)
+
+	// Exhibitor self-service
+	r.Route("/my", func(r chi.Router) {
+		r.Use(requireRoleMW("exhibitor"))
+		r.Use(csrfMW)
+		r.Get("/", h.MyDashboard)
+		r.Get("/profile", h.MyProfileForm)
+		r.Post("/profile", h.MyProfileSubmit)
+		r.Get("/products", h.MyProducts)
+		r.Post("/products", h.MyProductCreate)
+		r.Post("/products/{id}", h.MyProductUpdate)
+		r.Post("/products/{id}/delete", h.MyProductDelete)
+		r.Get("/offers", h.MyOffers)
+		r.Post("/offers", h.MyOfferCreate)
+		r.Post("/offers/{id}", h.MyOfferUpdate)
+		r.Post("/offers/{id}/delete", h.MyOfferDelete)
+		r.Post("/images", h.MyImageUpload)
+		r.Post("/images/{id}/delete", h.MyImageDelete)
+		r.Get("/analytics", h.MyAnalytics)
+		r.Get("/account", h.MyAccount)
+		r.Post("/account/password", h.MyPasswordChange)
+		r.Post("/account/delete", h.MyAccountDeleteStart)
+		r.Post("/account/delete/confirm", h.MyAccountDeleteConfirm)
+	})
+
+	// Admin
+	r.Route("/admin", func(r chi.Router) {
+		r.Use(requireRoleMW("admin"))
+		r.Use(csrfMW)
+		r.Get("/", h.AdminDashboard)
+		r.Get("/exhibitors", h.AdminExhibitors)
+		r.Post("/exhibitors/{id}/approve", h.AdminApprove)
+		r.Post("/exhibitors/{id}/revoke", h.AdminRevoke)
+		r.Post("/exhibitors/{id}/assign", h.AdminAssignBooth)
+		r.Get("/booths", h.AdminBooths)
+		r.Get("/booths/plan", h.AdminBoothsPlan)
+		r.Get("/booths/{code}/panel", h.AdminBoothPanel)
+		r.Post("/booths/{code}/status", h.AdminBoothStatusFromPlan)
+		r.Post("/booths/{code}/assign", h.AdminBoothAssign)
+		r.Get("/analytics", h.AdminAnalytics)
+	})
+
+	// Analytics
+	r.Post("/a/e", h.AnalyticsIngest)
+	r.Get("/a/live", h.AnalyticsSSE)
+
+	// Health
+	r.Get("/healthz", func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(200)
+		_, _ = w.Write([]byte("ok"))
+	})
+
+	// Styled 404 fallback (chi's default is plain text).
+	r.NotFound(h.NotFound)
+
+	return r
+}
+
+// handlerCtxAdapter maps our unexported context keys to helpers the handlers
+// package can call. This avoids leaking contextKey outside this package.
+type handlerCtxAdapter struct{}
+
+func (handlerCtxAdapter) Session(ctx *http.Request) any    { return SessionFromCtx(ctx.Context()) }
+func (handlerCtxAdapter) VisitorID(ctx *http.Request) string { return VisitorIDFromCtx(ctx.Context()) }
+
+func (s *Server) staticHandler() http.Handler {
+	dir := s.StaticDir
+	if dir == "" {
+		dir = defaultStaticDir
+	}
+	return withStaticHeaders(http.FileServer(http.Dir(dir)))
+}
+
+func uploadsHandler(dir string) http.Handler {
+	fs := http.FileServer(http.Dir(dir))
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodGet && r.Method != http.MethodHead {
+			http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+			return
+		}
+		w.Header().Set("Cache-Control", "public, max-age=604800")
+		w.Header().Set("X-Content-Type-Options", "nosniff")
+		fs.ServeHTTP(w, r)
+	})
+}
+
+func withStaticHeaders(h http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		// Fingerprinted assets should live under /static/... with content-hashed
+		// filenames. For now we ship a long browser cache with revalidation to
+		// keep first-paint snappy without stale JS/CSS.
+		if strings.HasSuffix(r.URL.Path, ".css") || strings.HasSuffix(r.URL.Path, ".js") {
+			w.Header().Set("Cache-Control", "public, max-age=3600, stale-while-revalidate=86400")
+		} else if strings.HasPrefix(r.URL.Path, "uploads/") {
+			w.Header().Set("Cache-Control", "public, max-age=604800")
+		} else {
+			w.Header().Set("Cache-Control", "public, max-age=86400")
+		}
+		h.ServeHTTP(w, r)
+	})
+}
+
+// ReadTimeouts returns a slice of sensible defaults used by main to configure http.Server.
+func ReadTimeouts() (read, write, idle time.Duration) {
+	return 10 * time.Second, 20 * time.Second, 90 * time.Second
+}

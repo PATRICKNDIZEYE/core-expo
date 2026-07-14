@@ -1,0 +1,31 @@
+{{ define "pagination" }}
+{{ if gt (int64 .P.Total) (int64 .P.PageSize) }}
+<nav class="mt-5 flex flex-col sm:flex-row items-center justify-between gap-3 text-sm">
+  <span class="text-slate-muted text-xs">
+    {{ t .Lang "sr.showing" }} <strong class="text-slate-ink font-semibold">{{ .P.From }}–{{ .P.To }}</strong> {{ t .Lang "sr.of" }} <strong class="text-slate-ink font-semibold">{{ .P.Total }}</strong>
+  </span>
+  <div class="flex items-center gap-1">
+    {{ if .P.HasPrev }}
+      <a href="{{ .P.PrevURL }}"
+         class="px-3 py-1.5 rounded-md border border-slate-soft bg-white hover:bg-slate-bg text-slate-ink font-medium transition">{{ t .Lang "pg.prev" }}</a>
+    {{ else }}
+      <span class="px-3 py-1.5 rounded-md border border-slate-soft bg-slate-bg text-slate-ring font-medium cursor-not-allowed">{{ t .Lang "pg.prev" }}</span>
+    {{ end }}
+    {{ range .P.Pages }}
+      {{ if eq . $.P.Page }}
+        <span class="min-w-[34px] text-center px-2 py-1.5 rounded-md bg-slate-ink text-white font-semibold shadow-card">{{ . }}</span>
+      {{ else }}
+        <a href="{{ $.P.BaseURL }}{{ . }}"
+           class="min-w-[34px] text-center px-2 py-1.5 rounded-md border border-slate-soft bg-white hover:bg-slate-bg text-slate-ink font-medium transition">{{ . }}</a>
+      {{ end }}
+    {{ end }}
+    {{ if .P.HasNext }}
+      <a href="{{ .P.NextURL }}"
+         class="px-3 py-1.5 rounded-md border border-slate-soft bg-white hover:bg-slate-bg text-slate-ink font-medium transition">{{ t .Lang "pg.next" }}</a>
+    {{ else }}
+      <span class="px-3 py-1.5 rounded-md border border-slate-soft bg-slate-bg text-slate-ring font-medium cursor-not-allowed">{{ t .Lang "pg.next" }}</span>
+    {{ end }}
+  </div>
+</nav>
+{{ end }}
+{{ end }}

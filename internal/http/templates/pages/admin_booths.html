@@ -1,0 +1,98 @@
+{{ define "content" }}
+<section class="space-y-5">
+  <div class="flex flex-wrap items-end justify-between gap-4">
+    <div>
+      <div class="text-[11px] uppercase tracking-widest text-slate-muted font-bold">Venue</div>
+      <h1 class="mt-1 text-xl font-black tracking-tight text-slate-ink">Booths</h1>
+      <p class="text-sm text-slate-muted mt-0.5">
+        <strong class="text-slate-ink font-semibold">{{ .Page.Counts.Total }}</strong> total ·
+        <strong class="text-state-success font-semibold">{{ .Page.Counts.Assigned }}</strong> assigned ·
+        <strong class="text-brand-700 font-semibold">{{ .Page.Counts.Available }}</strong> available
+      </p>
+    </div>
+    <div class="inline-flex rounded-md border border-slate-soft bg-white shadow-card overflow-hidden text-sm font-semibold">
+      <a href="/admin/booths" class="px-3.5 py-2 bg-slate-ink text-white">List</a>
+      <a href="/admin/booths/plan" class="px-3.5 py-2 text-slate-muted hover:text-slate-ink hover:bg-slate-bg transition">Floor plan</a>
+    </div>
+  </div>
+
+  <form method="get" action="/admin/booths" class="rounded-lg bg-white border border-slate-soft shadow-card p-4 flex flex-wrap items-end gap-3">
+    <label class="block">
+      <span class="text-xs font-semibold text-slate-ink">Zone</span>
+      <select name="zone" class="mt-1 h-10 rounded-md border border-slate-ring bg-white px-3 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/40">
+        <option value="">All zones</option>
+        {{ $zc := .Page.ZoneID }}
+        {{ range .Page.Zones }}<option value="{{ .ID }}" {{ if eq .ID $zc }}selected{{ end }}>{{ .ID }} — {{ .Name }}</option>{{ end }}
+      </select>
+    </label>
+    <label class="block">
+      <span class="text-xs font-semibold text-slate-ink">Status</span>
+      <select name="status" class="mt-1 h-10 rounded-md border border-slate-ring bg-white px-3 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/40">
+        <option value="">All statuses</option>
+        {{ $sc := .Page.Status }}
+        {{ range .Page.Statuses }}<option value="{{ . }}" {{ if eq . $sc }}selected{{ end }}>{{ . }}</option>{{ end }}
+      </select>
+    </label>
+    <button class="h-10 rounded-md bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold px-4 shadow-card transition">Filter</button>
+    {{ if or .Page.ZoneID .Page.Status }}
+      <a href="/admin/booths" class="h-10 rounded-md border border-slate-soft bg-white px-3.5 flex items-center text-sm font-semibold text-slate-muted hover:text-slate-ink hover:bg-slate-bg transition">Clear</a>
+    {{ end }}
+    {{ if .Page.Rows }}
+    <span class="ml-auto text-xs text-slate-muted self-center">Showing <strong class="text-slate-ink font-semibold">{{ .Page.Pager.From }}–{{ .Page.Pager.To }}</strong> of <strong class="text-slate-ink font-semibold">{{ .Page.Pager.Total }}</strong></span>
+    {{ end }}
+  </form>
+
+  {{ if .Page.Rows }}
+  <div class="rounded-lg bg-white border border-slate-soft shadow-card overflow-hidden">
+    <div class="overflow-x-auto">
+    <table class="w-full text-sm">
+      <thead class="bg-slate-bg/80 border-b border-slate-soft">
+        <tr class="text-[11px] uppercase tracking-widest text-slate-muted">
+          <th class="text-left px-5 py-3 font-bold">Code</th>
+          <th class="text-left px-5 py-3 font-bold">Zone</th>
+          <th class="text-left px-5 py-3 font-bold">Status</th>
+          <th class="text-left px-5 py-3 font-bold">Exhibitor</th>
+          <th class="text-right px-5 py-3 font-bold">Actions</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-slate-soft">
+        {{ range .Page.Rows }}
+          {{ $b := . }}
+          <tr class="hover:bg-slate-bg/60 transition">
+            <td class="px-5 py-2.5 font-mono font-semibold text-brand-700">{{ $b.Code }}</td>
+            <td class="px-5 py-2.5 font-medium">{{ $b.ZoneID }}</td>
+            <td class="px-5 py-2.5">
+              {{ if eq $b.Status "assigned" }}<span class="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 text-state-success text-[11px] font-bold px-2 py-0.5"><span class="h-1.5 w-1.5 rounded-full bg-state-success"></span>assigned</span>
+              {{ else if eq $b.Status "available" }}<span class="inline-flex items-center gap-1.5 rounded-full bg-slate-bg text-slate-muted border border-slate-soft text-[11px] font-bold px-2 py-0.5"><span class="h-1.5 w-1.5 rounded-full bg-slate-ring"></span>available</span>
+              {{ else if eq $b.Status "reserved" }}<span class="inline-flex items-center gap-1.5 rounded-full bg-amber-50 text-state-warning text-[11px] font-bold px-2 py-0.5"><span class="h-1.5 w-1.5 rounded-full bg-state-warning"></span>reserved</span>
+              {{ else }}<span class="inline-flex items-center gap-1.5 rounded-full bg-red-50 text-state-danger text-[11px] font-bold px-2 py-0.5"><span class="h-1.5 w-1.5 rounded-full bg-state-danger"></span>{{ $b.Status }}</span>{{ end }}
+            </td>
+            <td class="px-5 py-2.5 text-xs text-slate-muted font-mono">{{ if $b.ExhibitorID }}{{ $b.ExhibitorID }}{{ else }}—{{ end }}</td>
+            <td class="px-5 py-2.5">
+              <div class="flex flex-wrap justify-end items-center gap-1.5">
+                <a class="rounded-md border border-slate-soft bg-white hover:bg-slate-bg text-slate-ink text-xs font-semibold px-2.5 py-1 transition" href="/qr/{{ $b.Code }}" target="_blank">QR</a>
+                <form method="post" action="/admin/booths/{{ $b.Code }}/status" class="flex gap-1.5 items-center">
+                  <input type="hidden" name="csrf" value="{{ $.CSRF }}" />
+                  <select name="status" class="rounded-md border border-slate-ring bg-white text-xs px-2 py-1 focus:outline-none focus:ring-2 focus:ring-brand-500/40">
+                    {{ range $.Page.Statuses }}<option value="{{ . }}" {{ if eq . $b.Status }}selected{{ end }}>{{ . }}</option>{{ end }}
+                  </select>
+                  <button class="rounded-md bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold px-2.5 py-1 shadow-card transition">Update</button>
+                </form>
+              </div>
+            </td>
+          </tr>
+        {{ end }}
+      </tbody>
+    </table>
+    </div>
+  </div>
+  {{ template "pagination" (dict "P" .Page.Pager "Lang" "en") }}
+  {{ else }}
+  <div class="rounded-lg border border-dashed border-slate-ring bg-white p-10 text-center">
+    <svg class="mx-auto h-8 w-8 text-slate-ring" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+    <div class="font-bold text-slate-ink mt-3">No booths match this filter</div>
+    <p class="text-slate-muted text-sm mt-1">Try clearing the zone or status filter.</p>
+  </div>
+  {{ end }}
+</section>
+{{ end }}

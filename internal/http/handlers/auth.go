@@ -1,0 +1,481 @@
+package handlers
+
+import (
+	"crypto/rand"
+	"crypto/subtle"
+	"errors"
+	"fmt"
+	"math/big"
+	"net"
+	"net/http"
+	"net/url"
+	"regexp"
+	"strings"
+	"time"
+	"unicode"
+
+	"github.com/patrickndizeye/expo-hub/internal/auth"
+	"github.com/patrickndizeye/expo-hub/internal/db"
+	"github.com/patrickndizeye/expo-hub/internal/domain"
+	"github.com/patrickndizeye/expo-hub/internal/notify"
+)
+
+// --- forms shape ---
+
+type loginPage struct {
+	Email string
+	Error string
+	Next  string
+}
+
+type registerPage struct {
+	Email       string
+	DisplayName string
+	Business    string
+	Phone       string
+	Channel     string // "email" | "whatsapp"
+	Error       string
+}
+
+type verifyPage struct {
+	Email   string
+	Channel string
+	Masked  string // masked destination shown to the user
+	Error   string
+	Info    string
+}
+
+// --- helpers ---
+
+var slugRe = regexp.MustCompile(`[^a-z0-9]+`)
+
+func slugify(s string) string {
+	s = strings.ToLower(strings.TrimSpace(s))
+	s = slugRe.ReplaceAllString(s, "-")
+	return strings.Trim(s, "-")
+}
+
+var emailRe = regexp.MustCompile(`^[^\s@]+@[^\s@]+\.[^\s@]+$`)
+
+var phoneStripRe = regexp.MustCompile(`[\s\-().]`)
+
+// normalizePhone returns digits in international form (e.g. 2507xxxxxxxx) or
+// "" when it doesn't look like a usable number. Local 07xxxxxxxx numbers are
+// assumed to be Rwandan.
+func normalizePhone(p string) string {
+	p = phoneStripRe.ReplaceAllString(strings.TrimSpace(p), "")
+	p = strings.TrimPrefix(p, "+")
+	if strings.HasPrefix(p, "07") && len(p) == 10 {
+		p = "250" + p[1:]
+	}
+	if len(p) < 10 || len(p) > 15 {
+		return ""
+	}
+	for _, r := range p {
+		if r < '0' || r > '9' {
+			return ""
+		}
+	}
+	return p
+}
+
+func maskDestination(channel, dest string) string {
+	if channel == "whatsapp" {
+		if len(dest) > 3 {
+			return "+" + strings.Repeat("•", len(dest)-3) + dest[len(dest)-3:]
+		}
+		return dest
+	}
+	at := strings.IndexByte(dest, '@')
+	if at <= 1 {
+		return dest
+	}
+	return dest[:1] + "•••" + dest[at:]
+}
+
+func validPassword(pw string) bool {
+	if len(pw) < 8 {
+		return false
+	}
+	var hasLetter, hasDigit bool
+	for _, r := range pw {
+		if unicode.IsLetter(r) {
+			hasLetter = true
+		}
+		if unicode.IsDigit(r) {
+			hasDigit = true
+		}
+	}
+	return hasLetter && hasDigit
+}
+
+// ---------- OTP ----------
+
+const (
+	otpTTL         = 10 * time.Minute
+	otpMaxAttempts = 5
+	otpResendAfter = 60 * time.Second
+)
+
+// newOTPCode returns a random 6-digit code.
+func newOTPCode() (string, error) {
+	n, err := rand.Int(rand.Reader, big.NewInt(1_000_000))
+	if err != nil {
+		return "", err
+	}
+	return fmt.Sprintf("%06d", n.Int64()), nil
+}
+
+// startVerification issues a fresh code for the user over the given channel
+// and returns the destination it was sent to.
+func (d *Deps) startVerification(r *http.Request, u domain.User, channel string) (string, error) {
+	dest := u.Email
+	if channel == notify.ChannelWhatsApp {
+		if u.Phone == nil || *u.Phone == "" {
+			channel, dest = notify.ChannelEmail, u.Email
+		} else {
+			dest = *u.Phone
+		}
+	}
+	code, err := newOTPCode()
+	if err != nil {
+		return "", err
+	}
+	if err := d.DB.OTP.Create(r.Context(), u.ID, auth.HashToken(code), channel, dest, otpTTL); err != nil {
+		return "", err
+	}
+	if err := d.Notify.SendOTP(r.Context(), channel, dest, code); err != nil {
+		d.Log.Error("send otp", "channel", channel, "err", err)
+		// The code is stored; the user can hit "resend" if delivery failed.
+	}
+	return dest, nil
+}
+
+func verifyRedirect(w http.ResponseWriter, r *http.Request, email string) {
+	http.Redirect(w, r, "/verify?e="+url.QueryEscape(email), http.StatusSeeOther)
+}
+
+// requestSecure reports whether the client reached us over HTTPS (directly or
+// via a proxy). Using this instead of env mode means the session cookie is
+// never marked Secure on plain-HTTP deployments, where browsers would drop it
+// and silently log users out on every visit.
+func requestSecure(r *http.Request) bool {
+	return r.TLS != nil || strings.EqualFold(r.Header.Get("X-Forwarded-Proto"), "https")
+}
+
+// issueSession creates a session row, sets the cookie, and stamps user login.
+func (d *Deps) issueSession(w http.ResponseWriter, r *http.Request, u domain.User) error {
+	cookieVal, hash, err := auth.NewSessionToken()
+	if err != nil {
+		return err
+	}
+	csrf, err := auth.NewCSRFToken()
+	if err != nil {
+		return err
+	}
+	exp := time.Now().Add(auth.SessionDuration)
+	ip := clientIP(r)
+	ua := r.UserAgent()
+	if err := d.DB.Sessions.Create(r.Context(), hash, u.ID, csrf, exp, ua, ip); err != nil {
+		return err
+	}
+	auth.SetSessionCookie(w, cookieVal, requestSecure(r))
+	_ = d.DB.Users.TouchLogin(r.Context(), u.ID)
+	return nil
+}
+
+func clientIP(r *http.Request) string {
+	if v := r.Header.Get("X-Forwarded-For"); v != "" {
+		if i := strings.IndexByte(v, ','); i >= 0 {
+			return strings.TrimSpace(v[:i])
+		}
+		return strings.TrimSpace(v)
+	}
+	// net.SplitHostPort handles IPv6 (`[::1]:65432`) correctly. Fall back to
+	// RemoteAddr as-is if it's not a valid host:port pair (unlikely from Go's
+	// net/http, but defensive).
+	if host, _, err := net.SplitHostPort(r.RemoteAddr); err == nil {
+		return host
+	}
+	return r.RemoteAddr
+}
+
+// ---------- Login ----------
+
+func (d *Deps) LoginForm(w http.ResponseWriter, r *http.Request) {
+	if d.Session(r) != nil {
+		http.Redirect(w, r, roleHome(d.Session(r).Role), http.StatusSeeOther)
+		return
+	}
+	d.RenderWith(w, r, "login", "Log in", loginPage{
+		Next: r.URL.Query().Get("next"),
+	}, "auth", nil)
+}
+
+func (d *Deps) LoginSubmit(w http.ResponseWriter, r *http.Request) {
+	if err := r.ParseForm(); err != nil {
+		http.Error(w, "bad form", 400)
+		return
+	}
+	email := strings.ToLower(strings.TrimSpace(r.PostFormValue("email")))
+	pw := r.PostFormValue("password")
+	next := r.PostFormValue("next")
+
+	fail := func(msg string) {
+		d.RenderWith(w, r, "login", "Log in", loginPage{Email: email, Error: msg, Next: next}, "auth", nil)
+	}
+
+	u, err := d.DB.Users.ByEmail(r.Context(), email)
+	if err != nil {
+		fail("Email or password is incorrect.")
+		return
+	}
+	if err := auth.VerifyPassword(pw, u.PasswordHash); err != nil {
+		fail("Email or password is incorrect.")
+		return
+	}
+	// Exhibitors must finish OTP verification before their first session.
+	if u.Role == domain.RoleExhibitor && u.VerifiedAt == nil {
+		channel := notify.ChannelEmail
+		if c, err := d.DB.OTP.Latest(r.Context(), u.ID); err == nil && time.Since(c.CreatedAt) < otpResendAfter {
+			// A fresh code is already out — don't burn another one.
+		} else {
+			if u.Phone != nil && *u.Phone != "" {
+				channel = notify.ChannelWhatsApp
+			}
+			if _, err := d.startVerification(r, u, channel); err != nil {
+				d.Log.Error("start verification at login", "err", err)
+			}
+		}
+		verifyRedirect(w, r, u.Email)
+		return
+	}
+	if err := d.issueSession(w, r, u); err != nil {
+		d.Log.Error("issueSession", "err", err)
+		fail("Something went wrong. Please try again.")
+		return
+	}
+	if next != "" && strings.HasPrefix(next, "/") {
+		http.Redirect(w, r, next, http.StatusSeeOther)
+		return
+	}
+	http.Redirect(w, r, roleHome(u.Role), http.StatusSeeOther)
+}
+
+// ---------- Register (exhibitor self-service) ----------
+
+func (d *Deps) RegisterForm(w http.ResponseWriter, r *http.Request) {
+	if d.Session(r) != nil {
+		http.Redirect(w, r, roleHome(d.Session(r).Role), http.StatusSeeOther)
+		return
+	}
+	d.RenderWith(w, r, "register", "Register", registerPage{}, "auth", nil)
+}
+
+func (d *Deps) RegisterSubmit(w http.ResponseWriter, r *http.Request) {
+	if err := r.ParseForm(); err != nil {
+		http.Error(w, "bad form", 400)
+		return
+	}
+	email := strings.ToLower(strings.TrimSpace(r.PostFormValue("email")))
+	displayName := strings.TrimSpace(r.PostFormValue("display_name"))
+	business := strings.TrimSpace(r.PostFormValue("business"))
+	phoneRaw := strings.TrimSpace(r.PostFormValue("phone"))
+	channel := r.PostFormValue("channel")
+	pw := r.PostFormValue("password")
+
+	if channel != notify.ChannelWhatsApp {
+		channel = notify.ChannelEmail
+	}
+
+	fail := func(msg string) {
+		d.RenderWith(w, r, "register", "Register", registerPage{
+			Email: email, DisplayName: displayName, Business: business,
+			Phone: phoneRaw, Channel: channel, Error: msg,
+		}, "auth", nil)
+	}
+
+	if !emailRe.MatchString(email) {
+		fail("Please enter a valid email.")
+		return
+	}
+	if displayName == "" || business == "" {
+		fail("Contact name and business name are required.")
+		return
+	}
+	phone := normalizePhone(phoneRaw)
+	if channel == notify.ChannelWhatsApp && phone == "" {
+		fail("A valid WhatsApp phone number is required to receive your code there (e.g. 078xxxxxxx).")
+		return
+	}
+	if !validPassword(pw) {
+		fail("Password must be at least 8 characters and include a letter and a digit.")
+		return
+	}
+	// Refuse duplicate emails early with a clean message.
+	if _, err := d.DB.Users.ByEmail(r.Context(), email); err == nil {
+		fail("An account with this email already exists.")
+		return
+	} else if !errors.Is(err, db.ErrNotFound) {
+		d.Log.Error("check email", "err", err)
+		fail("Something went wrong. Please try again.")
+		return
+	}
+
+	hash, err := auth.HashPassword(pw)
+	if err != nil {
+		fail("Please try a different password.")
+		return
+	}
+	u, err := d.DB.Users.Create(r.Context(), email, hash, domain.RoleExhibitor, displayName, phone)
+	if err != nil {
+		d.Log.Error("create user", "err", err)
+		fail("Could not create account. Please try again.")
+		return
+	}
+	slug := slugify(business)
+	if slug == "" {
+		slug = slugify(u.ID.String()[:8])
+	}
+	if _, err := d.DB.Exhibitors.Create(r.Context(), u.ID, business, slug); err != nil {
+		d.Log.Error("create exhibitor", "err", err)
+		// Best-effort: user account exists but exhibitor row failed. /my will
+		// prompt to complete setup once they verify and log in.
+	}
+
+	// No session yet — the account must be verified with the one-time code first.
+	if _, err := d.startVerification(r, u, channel); err != nil {
+		d.Log.Error("start verification", "err", err)
+	}
+	verifyRedirect(w, r, email)
+}
+
+// ---------- Verify (OTP) ----------
+
+// verifyPageFor loads the pending code so the page can show where it was sent.
+func (d *Deps) verifyPageFor(r *http.Request, email string) verifyPage {
+	p := verifyPage{Email: email}
+	u, err := d.DB.Users.ByEmail(r.Context(), email)
+	if err != nil {
+		return p
+	}
+	if c, err := d.DB.OTP.Latest(r.Context(), u.ID); err == nil {
+		p.Channel = c.Channel
+		p.Masked = maskDestination(c.Channel, c.Destination)
+	}
+	return p
+}
+
+func (d *Deps) VerifyForm(w http.ResponseWriter, r *http.Request) {
+	email := strings.ToLower(strings.TrimSpace(r.URL.Query().Get("e")))
+	if email == "" {
+		http.Redirect(w, r, "/login", http.StatusSeeOther)
+		return
+	}
+	d.RenderWith(w, r, "verify", "Verify your account", d.verifyPageFor(r, email), "auth", nil)
+}
+
+func (d *Deps) VerifySubmit(w http.ResponseWriter, r *http.Request) {
+	if err := r.ParseForm(); err != nil {
+		http.Error(w, "bad form", 400)
+		return
+	}
+	email := strings.ToLower(strings.TrimSpace(r.PostFormValue("email")))
+	code := strings.TrimSpace(r.PostFormValue("code"))
+
+	fail := func(msg string) {
+		p := d.verifyPageFor(r, email)
+		p.Error = msg
+		d.RenderWith(w, r, "verify", "Verify your account", p, "auth", nil)
+	}
+
+	u, err := d.DB.Users.ByEmail(r.Context(), email)
+	if err != nil {
+		fail("We could not find that account. Please register again.")
+		return
+	}
+	if u.VerifiedAt != nil {
+		http.Redirect(w, r, "/login?flash=Already+verified.+Please+log+in.", http.StatusSeeOther)
+		return
+	}
+	c, err := d.DB.OTP.Latest(r.Context(), u.ID)
+	if err != nil {
+		fail("No pending code. Use “Resend code” to get a new one.")
+		return
+	}
+	if time.Now().After(c.ExpiresAt) {
+		fail("That code has expired. Use “Resend code” to get a new one.")
+		return
+	}
+	if c.Attempts >= otpMaxAttempts {
+		fail("Too many attempts. Use “Resend code” to get a new one.")
+		return
+	}
+	if len(code) != 6 || subtle.ConstantTimeCompare(auth.HashToken(code), c.CodeHash) != 1 {
+		_, _ = d.DB.OTP.BumpAttempts(r.Context(), c.ID)
+		fail("That code is not correct. Check the message and try again.")
+		return
+	}
+
+	if err := d.DB.Users.MarkVerified(r.Context(), u.ID); err != nil {
+		d.Log.Error("mark verified", "err", err)
+		fail("Something went wrong. Please try again.")
+		return
+	}
+	_ = d.DB.OTP.DeleteForUser(r.Context(), u.ID)
+
+	if err := d.issueSession(w, r, u); err != nil {
+		d.Log.Error("issueSession", "err", err)
+		http.Redirect(w, r, "/login?flash=Verified!+Please+log+in.", http.StatusSeeOther)
+		return
+	}
+	http.Redirect(w, r, "/my?flash=Welcome!+Complete+your+profile+to+get+listed.", http.StatusSeeOther)
+}
+
+func (d *Deps) VerifyResend(w http.ResponseWriter, r *http.Request) {
+	if err := r.ParseForm(); err != nil {
+		http.Error(w, "bad form", 400)
+		return
+	}
+	email := strings.ToLower(strings.TrimSpace(r.PostFormValue("email")))
+	channel := r.PostFormValue("channel")
+	if channel != notify.ChannelWhatsApp {
+		channel = notify.ChannelEmail
+	}
+
+	u, err := d.DB.Users.ByEmail(r.Context(), email)
+	if err != nil || u.VerifiedAt != nil {
+		verifyRedirect(w, r, email)
+		return
+	}
+	// Basic rate limit: one code per minute.
+	if c, err := d.DB.OTP.Latest(r.Context(), u.ID); err == nil && time.Since(c.CreatedAt) < otpResendAfter {
+		p := d.verifyPageFor(r, email)
+		p.Error = "Please wait a minute before requesting another code."
+		d.RenderWith(w, r, "verify", "Verify your account", p, "auth", nil)
+		return
+	}
+	if _, err := d.startVerification(r, u, channel); err != nil {
+		d.Log.Error("resend otp", "err", err)
+	}
+	p := d.verifyPageFor(r, email)
+	p.Info = "A new code is on its way."
+	d.RenderWith(w, r, "verify", "Verify your account", p, "auth", nil)
+}
+
+// ---------- Logout ----------
+
+func (d *Deps) Logout(w http.ResponseWriter, r *http.Request) {
+	if raw, err := auth.ReadSessionCookie(r); err == nil {
+		_ = d.DB.Sessions.Delete(r.Context(), auth.HashToken(raw))
+	}
+	auth.ClearSessionCookie(w, requestSecure(r))
+	http.Redirect(w, r, "/", http.StatusSeeOther)
+}
+
+func roleHome(role string) string {
+	if role == domain.RoleAdmin {
+		return "/admin"
+	}
+	return "/my"
+}

@@ -1,0 +1,23 @@
+{{ define "content" }}
+<style>
+  @media print {
+    header, footer, .no-print { display: none !important; }
+    body, main { background: #fff !important; }
+    .qr-sheet { border: 0 !important; box-shadow: none !important; page-break-inside: avoid; }
+  }
+</style>
+
+<section class="qr-sheet max-w-md mx-auto text-center rounded-lg bg-white border border-slate-soft shadow-card p-8">
+  <div class="text-[11px] uppercase tracking-widest text-slate-muted font-bold">RITF 2026 · Scan for stand info</div>
+  <div class="mt-2 font-mono text-4xl font-black tracking-widest text-slate-ink">{{ .Page.Code }}</div>
+  {{ if .Page.Name }}<div class="mt-1 font-bold text-slate-ink">{{ .Page.Name }}</div>{{ end }}
+  {{ if .Page.Zone }}<div class="text-sm text-slate-muted">Zone {{ .Page.Zone }}</div>{{ end }}
+  <div class="inline-block mt-4 p-4 bg-white rounded-md border border-slate-soft">{{ safeHTML .Page.SVG }}</div>
+  <div class="mt-3 text-xs text-slate-muted font-mono break-all">{{ .Page.Target }}</div>
+</section>
+
+<div class="no-print text-center mt-5 flex justify-center gap-2">
+  <button class="rounded-md bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold px-4 py-2 shadow-card transition" onclick="window.print()">Print</button>
+  <a class="rounded-md border border-slate-soft bg-white hover:bg-slate-bg text-slate-ink text-sm font-semibold px-4 py-2 transition" href="/admin/booths">Back to booths</a>
+</div>
+{{ end }}

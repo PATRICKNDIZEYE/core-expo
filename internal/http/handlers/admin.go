@@ -1,0 +1,202 @@
+package handlers
+
+import (
+	"net/http"
+	"strconv"
+	"strings"
+
+	"github.com/go-chi/chi/v5"
+	"github.com/google/uuid"
+
+	"github.com/patrickndizeye/expo-hub/internal/db"
+	"github.com/patrickndizeye/expo-hub/internal/domain"
+)
+
+// ---------- Dashboard ----------
+
+type adminDashboardData struct {
+	KPIs      db.KPIs
+	Booths    db.BoothCounts
+	Exhibs    db.ExhibitorCounts
+	TopBooths []db.BoothRank
+	TopCats   []db.CategoryRank
+	Terms     []db.SearchTerm
+}
+
+func (d *Deps) AdminDashboard(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+	kpis, _ := d.DB.Analytics.KPIs(ctx)
+	booths, _ := d.DB.Venue.CountBooths(ctx)
+	exhibs, _ := d.DB.Exhibitors.Counts(ctx)
+	top, _ := d.DB.Analytics.TopBooths24h(ctx, 10)
+	cats, _ := d.DB.Analytics.TopCategories24h(ctx, 8)
+	terms, _ := d.DB.Analytics.TopSearchTerms24h(ctx, 10)
+	d.RenderApp(w, r, "admin_dashboard", "Admin", adminDashboardData{
+		KPIs: kpis, Booths: booths, Exhibs: exhibs,
+		TopBooths: top, TopCats: cats, Terms: terms,
+	})
+}
+
+// ---------- Exhibitors ----------
+
+type adminExhibitorsData struct {
+	Rows      []db.AdminListRow
+	Available []domain.Booth // for quick assign dropdown
+	Pager     PageMeta
+}
+
+func (d *Deps) AdminExhibitors(w http.ResponseWriter, r *http.Request) {
+	page, _ := strconv.Atoi(r.URL.Query().Get("p"))
+	if page < 1 {
+		page = 1
+	}
+	const size = 30
+
+	counts, _ := d.DB.Exhibitors.Counts(r.Context())
+	pager := BuildPageMeta(r, page, size, counts.Total)
+
+	rows, err := d.DB.Exhibitors.ListAdmin(r.Context(), size, (pager.Page-1)*size)
+	if err != nil {
+		d.Log.Error("admin list", "err", err)
+		http.Error(w, "server error", 500)
+		return
+	}
+	avail, _ := d.DB.Venue.ListAvailableBooths(r.Context())
+	d.RenderApp(w, r, "admin_exhibitors", "Exhibitors", adminExhibitorsData{
+		Rows: rows, Available: avail, Pager: pager,
+	})
+}
+
+// renderExhibitorRow returns either the single-row partial (HTMX) or a
+// list redirect (classic form submit). Used by approve/revoke/assign.
+func (d *Deps) renderExhibitorRow(w http.ResponseWriter, r *http.Request, id uuid.UUID, redirectFlash string) {
+	if r.Header.Get("HX-Request") == "true" {
+		row, err := d.DB.Exhibitors.AdminOne(r.Context(), id)
+		if err != nil {
+			http.Error(w, "not found", 404)
+			return
+		}
+		avail, _ := d.DB.Venue.ListAvailableBooths(r.Context())
+		sess := d.Session(r)
+		csrf := ""
+		if sess != nil {
+			csrf = sess.CSRF
+		}
+		d.Render(w, r, "admin_exhibitor_row", "row",
+			map[string]any{"Row": row, "CSRF": csrf, "Available": avail})
+		return
+	}
+	http.Redirect(w, r, "/admin/exhibitors?flash="+redirectFlash, http.StatusSeeOther)
+}
+
+func (d *Deps) AdminApprove(w http.ResponseWriter, r *http.Request) {
+	id, err := uuid.Parse(chi.URLParam(r, "id"))
+	if err != nil {
+		http.Error(w, "bad id", 400)
+		return
+	}
+	if err := d.DB.Exhibitors.Approve(r.Context(), id); err != nil {
+		d.Log.Error("approve", "err", err)
+	}
+	d.renderExhibitorRow(w, r, id, "Approved")
+}
+
+func (d *Deps) AdminRevoke(w http.ResponseWriter, r *http.Request) {
+	id, err := uuid.Parse(chi.URLParam(r, "id"))
+	if err != nil {
+		http.Error(w, "bad id", 400)
+		return
+	}
+	if err := d.DB.Exhibitors.Revoke(r.Context(), id); err != nil {
+		d.Log.Error("revoke", "err", err)
+	}
+	d.renderExhibitorRow(w, r, id, "Revoked")
+}
+
+func (d *Deps) AdminAssignBooth(w http.ResponseWriter, r *http.Request) {
+	id, err := uuid.Parse(chi.URLParam(r, "id"))
+	if err != nil {
+		http.Error(w, "bad id", 400)
+		return
+	}
+	if err := r.ParseForm(); err != nil {
+		http.Error(w, "bad form", 400)
+		return
+	}
+	code := strings.ToUpper(strings.TrimSpace(r.PostFormValue("booth_code")))
+	if code == "" {
+		d.renderExhibitorRow(w, r, id, "Pick+a+booth")
+		return
+	}
+	b, err := d.DB.Venue.BoothByCode(r.Context(), code)
+	if err != nil {
+		d.renderExhibitorRow(w, r, id, "Unknown+booth")
+		return
+	}
+	if err := d.DB.Exhibitors.AssignBooth(r.Context(), id, b.ID); err != nil {
+		d.Log.Error("assign booth", "err", err)
+		d.renderExhibitorRow(w, r, id, "Assignment+failed")
+		return
+	}
+	// Mark the booth as assigned in the status column too.
+	_ = d.DB.Venue.SetBoothStatus(r.Context(), code, "assigned")
+	d.renderExhibitorRow(w, r, id, "Booth+assigned")
+}
+
+// ---------- Booths ----------
+
+type adminBoothsData struct {
+	Rows     []domain.Booth
+	Counts   db.BoothCounts
+	Zones    []domain.Zone
+	Statuses []string
+	ZoneID   string
+	Status   string
+	Pager    PageMeta
+}
+
+func (d *Deps) AdminBooths(w http.ResponseWriter, r *http.Request) {
+	zoneID := strings.ToUpper(strings.TrimSpace(r.URL.Query().Get("zone")))
+	status := strings.ToLower(strings.TrimSpace(r.URL.Query().Get("status")))
+	page, _ := strconv.Atoi(r.URL.Query().Get("p"))
+	if page < 1 {
+		page = 1
+	}
+	const size = 40
+
+	filter := db.ListBoothsFilter{ZoneID: zoneID, Status: status, Limit: size}
+	total, _ := d.DB.Venue.CountBoothsFiltered(r.Context(), filter)
+	pager := BuildPageMeta(r, page, size, total, "zone", "status")
+	filter.Offset = (pager.Page - 1) * size
+
+	rows, _ := d.DB.Venue.ListBoothsAdmin(r.Context(), filter)
+	counts, _ := d.DB.Venue.CountBooths(r.Context())
+	zones, _ := d.DB.Venue.ListZones(r.Context())
+	d.RenderApp(w, r, "admin_booths", "Booths", adminBoothsData{
+		Rows: rows, Counts: counts, Zones: zones,
+		Statuses: []string{"available", "reserved", "assigned", "blocked"},
+		ZoneID:   zoneID, Status: status,
+		Pager: pager,
+	})
+}
+
+// ---------- Analytics ----------
+
+type adminAnalyticsData struct {
+	KPIs        db.KPIs
+	TopBooths   []db.BoothRank
+	TopCats     []db.CategoryRank
+	Terms       []db.SearchTerm
+	Hourly      []db.HourBucket
+}
+
+func (d *Deps) AdminAnalytics(w http.ResponseWriter, r *http.Request) {
+	kpis, _ := d.DB.Analytics.KPIs(r.Context())
+	top, _ := d.DB.Analytics.TopBooths24h(r.Context(), 25)
+	cats, _ := d.DB.Analytics.TopCategories24h(r.Context(), 12)
+	terms, _ := d.DB.Analytics.TopSearchTerms24h(r.Context(), 25)
+	hourly, _ := d.DB.Analytics.TrafficByHour(r.Context())
+	d.RenderApp(w, r, "admin_analytics", "Analytics", adminAnalyticsData{
+		KPIs: kpis, TopBooths: top, TopCats: cats, Terms: terms, Hourly: hourly,
+	})
+}

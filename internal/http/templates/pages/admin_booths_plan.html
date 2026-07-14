@@ -1,0 +1,118 @@
+{{ define "content" }}
+<section class="space-y-5">
+  <div class="flex flex-wrap items-end justify-between gap-4">
+    <div>
+      <div class="text-[11px] uppercase tracking-widest text-slate-muted font-bold">Venue</div>
+      <h1 class="mt-1 text-xl font-black tracking-tight text-slate-ink">Floor plan</h1>
+      <p class="text-sm text-slate-muted mt-0.5">Click a booth to inspect it, change its status, or assign an exhibitor.</p>
+    </div>
+    <div class="inline-flex rounded-md border border-slate-soft bg-white shadow-card overflow-hidden text-sm font-semibold">
+      <a href="/admin/booths" class="px-3.5 py-2 text-slate-muted hover:text-slate-ink hover:bg-slate-bg transition">List</a>
+      <a href="/admin/booths/plan" class="px-3.5 py-2 bg-slate-ink text-white">Floor plan</a>
+    </div>
+  </div>
+
+  <div class="grid gap-4 lg:grid-cols-[minmax(0,1fr),340px]">
+    <div class="rounded-lg bg-white border border-slate-soft shadow-card overflow-hidden">
+      <div class="px-4 py-2.5 border-b border-slate-soft flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-3 text-[11px] font-semibold text-slate-muted">
+          {{ range .Page.Statuses2 }}
+            <span class="inline-flex items-center gap-1.5">
+              <span class="h-2.5 w-2.5 rounded-[3px] border border-slate-ring" style="background: {{ .Fill }}"></span>
+              {{ .Label }}
+            </span>
+          {{ end }}
+          <span class="text-slate-ring">|</span>
+          <span>{{ .Page.Counts.Total }} booths · {{ .Page.Counts.Assigned }} assigned</span>
+        </div>
+        <div class="flex items-center gap-1">
+          <button id="plan-zoom-in" type="button" title="Zoom in"
+                  class="h-7 w-7 rounded-md border border-slate-soft bg-white hover:bg-slate-bg text-slate-ink font-bold text-sm leading-none transition">+</button>
+          <button id="plan-zoom-out" type="button" title="Zoom out"
+                  class="h-7 w-7 rounded-md border border-slate-soft bg-white hover:bg-slate-bg text-slate-ink font-bold text-sm leading-none transition">−</button>
+          <button id="plan-reset" type="button" title="Reset view"
+                  class="h-7 rounded-md border border-slate-soft bg-white hover:bg-slate-bg text-slate-muted hover:text-slate-ink text-xs font-semibold px-2.5 transition">Reset</button>
+        </div>
+      </div>
+      <div style="aspect-ratio: {{ .Page.AspectRatio }}; max-height: 72vh">
+        <svg id="floor-svg"
+             viewBox="{{ .Page.ViewBox }}"
+             preserveAspectRatio="xMidYMid meet"
+             class="w-full h-full bg-slate-bg select-none touch-none">
+          {{ range .Page.SVGTiles }}{{ safeHTML . }}{{ end }}
+        </svg>
+      </div>
+      <div class="border-t border-slate-soft px-4 py-2 text-[11px] text-slate-muted flex flex-wrap items-center justify-between gap-2">
+        <span>Scroll to zoom · drag to pan · click a tile to open it.</span>
+        <span>Origin = main gate · north is up · metres.</span>
+      </div>
+    </div>
+
+    <aside id="booth-panel" class="rounded-lg bg-white border border-slate-soft shadow-card p-5 min-h-[320px] lg:sticky lg:top-20 self-start">
+      <div class="text-[11px] uppercase tracking-widest text-slate-muted font-bold">Booth details</div>
+      <div class="mt-2 font-bold text-slate-ink">Select a booth on the plan</div>
+      <p class="text-slate-muted text-sm mt-1">Its status, current exhibitor, and assignment controls appear here.</p>
+      <div class="mt-4 rounded-md border border-dashed border-slate-ring bg-slate-bg/60 p-3 text-xs text-slate-muted">
+        Hover any tile to see its code and exhibitor. Changes recolour the plan instantly — no reload.
+      </div>
+    </aside>
+  </div>
+</section>
+
+<script>
+(function () {
+  var svg = document.getElementById('floor-svg');
+  if (!svg) return;
+  var init = svg.viewBox.baseVal;
+  var orig = { x: init.x, y: init.y, w: init.width, h: init.height };
+  var vb = { x: orig.x, y: orig.y, w: orig.w, h: orig.h };
+  function apply() { svg.setAttribute('viewBox', vb.x + ' ' + vb.y + ' ' + vb.w + ' ' + vb.h); }
+
+  function zoomAt(cx, cy, factor) {
+    var nw = Math.min(Math.max(vb.w * factor, orig.w / 25), orig.w * 2);
+    var nh = nw * (orig.h / orig.w);
+    vb.x = cx - (cx - vb.x) * (nw / vb.w);
+    vb.y = cy - (cy - vb.y) * (nh / vb.h);
+    vb.w = nw; vb.h = nh;
+    apply();
+  }
+  function center() { return { x: vb.x + vb.w / 2, y: vb.y + vb.h / 2 }; }
+
+  svg.addEventListener('wheel', function (e) {
+    e.preventDefault();
+    var r = svg.getBoundingClientRect();
+    var mx = vb.x + (e.clientX - r.left) / r.width * vb.w;
+    var my = vb.y + (e.clientY - r.top) / r.height * vb.h;
+    zoomAt(mx, my, e.deltaY > 0 ? 1.15 : 1 / 1.15);
+  }, { passive: false });
+
+  var pan = null, moved = 0;
+  svg.addEventListener('pointerdown', function (e) {
+    pan = { sx: e.clientX, sy: e.clientY, vx: vb.x, vy: vb.y };
+    moved = 0;
+    svg.setPointerCapture(e.pointerId);
+  });
+  svg.addEventListener('pointermove', function (e) {
+    if (!pan) return;
+    var r = svg.getBoundingClientRect();
+    var dx = e.clientX - pan.sx, dy = e.clientY - pan.sy;
+    moved = Math.max(moved, Math.abs(dx) + Math.abs(dy));
+    vb.x = pan.vx - dx / r.width * vb.w;
+    vb.y = pan.vy - dy / r.height * vb.h;
+    apply();
+  });
+  function endPan(e) { pan = null; try { svg.releasePointerCapture(e.pointerId); } catch (_) {} }
+  svg.addEventListener('pointerup', endPan);
+  svg.addEventListener('pointercancel', endPan);
+
+  // A real drag should not trigger the tile's HTMX click.
+  svg.addEventListener('click', function (e) {
+    if (moved > 6) { e.stopPropagation(); e.preventDefault(); }
+  }, true);
+
+  document.getElementById('plan-zoom-in').addEventListener('click', function () { var c = center(); zoomAt(c.x, c.y, 1 / 1.3); });
+  document.getElementById('plan-zoom-out').addEventListener('click', function () { var c = center(); zoomAt(c.x, c.y, 1.3); });
+  document.getElementById('plan-reset').addEventListener('click', function () { vb = { x: orig.x, y: orig.y, w: orig.w, h: orig.h }; apply(); });
+})();
+</script>
+{{ end }}
