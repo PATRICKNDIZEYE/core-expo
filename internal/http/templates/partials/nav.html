@@ -10,6 +10,7 @@
     </a>
     <nav class="hidden md:flex items-center gap-1 text-sm font-semibold text-slate-muted">
       <a class="px-3 py-1.5 rounded-md hover:bg-slate-bg hover:text-slate-ink transition" href="/stands">{{ t .Lang "nav.exhibitors" }}</a>
+      <a class="px-3 py-1.5 rounded-md hover:bg-slate-bg hover:text-slate-ink transition" href="/map">{{ t .Lang "nav.map" }}</a>
       <a class="px-3 py-1.5 rounded-md hover:bg-slate-bg hover:text-slate-ink transition" href="/sponsors">{{ t .Lang "nav.sponsors" }}</a>
       <a class="px-3 py-1.5 rounded-md hover:bg-slate-bg hover:text-slate-ink transition" href="/live">{{ t .Lang "nav.live" }}</a>
     </nav>
@@ -47,6 +48,7 @@
   <div x-show="mnav" x-cloak x-transition.opacity.duration.150ms @click.outside="mnav = false"
        class="md:hidden border-t border-slate-soft bg-white px-4 py-3 space-y-1 shadow-card">
     <a class="block px-3 py-2.5 rounded-md font-semibold text-slate-ink hover:bg-slate-bg transition" href="/stands">{{ t .Lang "nav.exhibitors" }}</a>
+    <a class="block px-3 py-2.5 rounded-md font-semibold text-slate-ink hover:bg-slate-bg transition" href="/map">{{ t .Lang "nav.map" }}</a>
     <a class="block px-3 py-2.5 rounded-md font-semibold text-slate-ink hover:bg-slate-bg transition" href="/sponsors">{{ t .Lang "nav.sponsors" }}</a>
     <a class="block px-3 py-2.5 rounded-md font-semibold text-slate-ink hover:bg-slate-bg transition" href="/live">{{ t .Lang "nav.live" }}</a>
     <div class="flex items-center gap-2 px-3 pt-2">

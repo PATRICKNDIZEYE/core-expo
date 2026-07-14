@@ -74,6 +74,8 @@ func (s *Server) Handler() http.Handler {
 		r.Get("/stands", h.StandsList)
 		r.Get("/stands/{code}", h.StandsShow)
 		r.Get("/e/{slug}", h.StandBySlug)
+		r.Get("/map", h.MapPage)
+		r.Get("/map/{code}/card", h.MapBoothCard)
 		r.Get("/search", h.Search)
 		r.Get("/sponsors", h.Sponsors)
 		r.Get("/live", h.LivePage)
@@ -128,6 +130,7 @@ func (s *Server) Handler() http.Handler {
 		r.Get("/booths/{code}/panel", h.AdminBoothPanel)
 		r.Post("/booths/{code}/status", h.AdminBoothStatusFromPlan)
 		r.Post("/booths/{code}/assign", h.AdminBoothAssign)
+		r.Post("/booths/{code}/geometry", h.AdminBoothGeometry)
 		r.Get("/analytics", h.AdminAnalytics)
 	})
 

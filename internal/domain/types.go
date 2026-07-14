@@ -168,6 +168,62 @@ type ExhibitorImage struct {
 	CreatedAt   time.Time
 }
 
+// Sponsor is an organisation backing the fair (tiered). Independent of the
+// exhibitor lifecycle — ExhibitorID links to a stand when the sponsor also
+// exhibits.
+type Sponsor struct {
+	ID           uuid.UUID
+	Name         string
+	Tier         string // title | platinum | gold | silver | partner | institutional
+	LogoURL      string
+	Website      string
+	Blurb        string
+	ExhibitorID  *uuid.UUID
+	DisplayOrder int
+	IsActive     bool
+	CreatedAt    time.Time
+
+	// ExhibitorSlug is joined in for linking to the stand, when assigned.
+	ExhibitorSlug *string
+}
+
+// Promotion is a time-boxed placement bought by an approved exhibitor
+// ("promoted shop"). Visibility ends with the window.
+type Promotion struct {
+	ID          uuid.UUID
+	ExhibitorID uuid.UUID
+	Slot        string // home_hero | featured | category_top
+	StartsAt    time.Time
+	EndsAt      time.Time
+	CreatedAt   time.Time
+
+	// Joined for the admin list.
+	ExhibitorName string
+	ExhibitorSlug string
+}
+
+// ProgramEvent is an entry in the fair programme (forums, launches, B2B…).
+// Capacity 0 means unlimited; EntryFeeCents nil means free with gate entry.
+type ProgramEvent struct {
+	ID              uuid.UUID
+	Slug            string
+	Title           string
+	Kind            string // ceremony | forum | workshop | launch | b2b | entertainment
+	Description     string
+	Venue           string
+	StartsAt        time.Time
+	EndsAt          time.Time
+	Capacity        int
+	Audience        string // all | trade | vip | youth
+	EntryFeeCents   *int64
+	HostExhibitorID *uuid.UUID
+	IsPublished     bool
+	CreatedAt       time.Time
+
+	// Registered is the current registration count (joined in list queries).
+	Registered int
+}
+
 // Event is the analytics firehose row.
 type Event struct {
 	ID          int64

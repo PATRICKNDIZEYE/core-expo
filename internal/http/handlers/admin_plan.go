@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"strconv"
 	"strings"
 
 	"github.com/go-chi/chi/v5"
@@ -56,34 +57,9 @@ func (d *Deps) AdminBoothsPlan(w http.ResponseWriter, r *http.Request) {
 	zones, _ := d.DB.Venue.ListZones(ctx)
 	counts, _ := d.DB.Venue.CountBooths(ctx)
 
-	// Compute a viewBox that fits every booth, with a small margin.
-	minX, minY := 1e9, 1e9
-	maxX, maxY := -1e9, -1e9
-	for _, b := range booths {
-		if b.X0 < minX {
-			minX = b.X0
-		}
-		if b.Y0 < minY {
-			minY = b.Y0
-		}
-		if b.X1 > maxX {
-			maxX = b.X1
-		}
-		if b.Y1 > maxY {
-			maxY = b.Y1
-		}
-	}
-	if len(booths) == 0 {
-		minX, minY, maxX, maxY = 0, 0, 100, 60
-	}
-	pad := 6.0
-	w0 := (maxX + pad) - (minX - pad)
-	h0 := (maxY + pad) - (minY - pad)
-	// SVG y increases downward; world y increases north. Render y-flipped so
-	// north points up on screen. The viewBox is expressed in flipped coords.
-	vbX, vbY, vbW, vbH := minX-pad, -(maxY + pad), w0, h0
+	vbX, vbY, vbW, vbH := fitPlanViewBox(booths)
 	viewBox := fmt.Sprintf("%.1f %.1f %.1f %.1f", vbX, vbY, vbW, vbH)
-	aspect := fmt.Sprintf("%.1f / %.1f", w0, h0)
+	aspect := fmt.Sprintf("%.1f / %.1f", vbW, vbH)
 
 	tiles := make([]string, 0, len(booths))
 	for _, b := range booths {
@@ -234,6 +210,45 @@ func (d *Deps) AdminBoothAssign(w http.ResponseWriter, r *http.Request) {
 	d.renderPanel(w, r, code, "Assigned", "")
 }
 
+// ---------- POST /admin/booths/{code}/geometry ----------
+
+// AdminBoothGeometry persists a move/resize from the plan editor. Values are
+// venue metres (y up); the door is recomputed as the middle of the south edge.
+func (d *Deps) AdminBoothGeometry(w http.ResponseWriter, r *http.Request) {
+	code := strings.ToUpper(chi.URLParam(r, "code"))
+	if err := r.ParseForm(); err != nil {
+		http.Error(w, "bad form", 400)
+		return
+	}
+	parse := func(k string) (float64, error) {
+		return strconv.ParseFloat(strings.TrimSpace(r.PostFormValue(k)), 64)
+	}
+	x0, e1 := parse("x0")
+	y0, e2 := parse("y0")
+	x1, e3 := parse("x1")
+	y1, e4 := parse("y1")
+	if e1 != nil || e2 != nil || e3 != nil || e4 != nil {
+		http.Error(w, "bad coords", 400)
+		return
+	}
+	wm, hm := x1-x0, y1-y0
+	if wm < 1 || hm < 1 || wm > 60 || hm > 60 ||
+		x0 < -500 || y0 < -500 || x1 > 2000 || y1 > 2000 {
+		http.Error(w, "out of range", 400)
+		return
+	}
+	if err := d.DB.Venue.UpdateBoothGeometry(r.Context(), code, x0, y0, x1, y1); err != nil {
+		if errors.Is(err, db.ErrNotFound) {
+			http.Error(w, "booth not found", 404)
+			return
+		}
+		d.Log.Error("booth geometry", "err", err)
+		http.Error(w, "server error", 500)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
 // ---------- SVG helpers ----------
 
 type planRect struct {
@@ -293,6 +308,14 @@ func renderPlanRect(p planRect, oob bool) string {
 	}
 	// Convert world (y-up) to SVG (y-down): top edge is -Y1.
 	svgY := -(p.Y0 + p.H)
+	label := ""
+	if p.W >= 2.4 && p.H >= 1.6 {
+		label = fmt.Sprintf(
+			`<text x="%.2f" y="%.2f" font-size="0.7" font-weight="700" fill="%s"
+			       text-anchor="middle" dominant-baseline="central" pointer-events="none">%s</text>`,
+			p.X0+p.W/2, svgY+p.H/2, c.Ink, escapeSVG(p.Code),
+		)
+	}
 	return fmt.Sprintf(
 		`<g id="tile-%s" class="tile" data-code="%s"%s
 		    hx-get="/admin/booths/%s/panel" hx-target="#booth-panel" hx-swap="innerHTML"
@@ -300,13 +323,13 @@ func renderPlanRect(p planRect, oob bool) string {
 		  <rect x="%.2f" y="%.2f" width="%.2f" height="%.2f" rx="0.4"
 		        fill="%s" stroke="%s" stroke-width="0.15">
 		    <title>%s · %s (%s)</title>
-		  </rect>
+		  </rect>%s
 		</g>`,
 		p.Code, p.Code, oobAttr,
 		p.Code,
 		p.X0, svgY, p.W, p.H,
 		c.Fill, c.Stroke,
-		p.Code, escapeSVG(p.Label), p.Status,
+		p.Code, escapeSVG(p.Label), p.Status, label,
 	)
 }
 

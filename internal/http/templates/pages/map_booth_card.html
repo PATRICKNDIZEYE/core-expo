@@ -1,0 +1,59 @@
+{{ define "partial" }}
+<div class="rounded-lg bg-white/95 backdrop-blur border border-slate-soft shadow-elev p-4">
+  <div class="flex items-start justify-between gap-2">
+    <span class="inline-flex items-center rounded-md bg-slate-bg border border-slate-soft text-slate-ink font-mono text-[11px] font-semibold px-2 py-0.5">
+      {{ .Page.B.Code }}
+    </span>
+    <button type="button" aria-label="Close"
+            onclick="document.getElementById('map-card').innerHTML = ''"
+            class="-mt-1 -mr-1 p-1.5 rounded-md text-slate-muted hover:text-slate-ink hover:bg-slate-bg transition">
+      <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+  </div>
+
+  {{ if .Page.E }}
+    <div class="mt-2.5 flex items-start gap-3">
+      {{ if .Page.E.LogoURL }}
+        <img src="{{ .Page.E.LogoURL }}" alt="" loading="lazy"
+             class="h-11 w-11 rounded-md object-cover bg-slate-bg border border-slate-soft" />
+      {{ else }}
+        <div class="h-11 w-11 rounded-md bg-brand-50 border border-brand-100 flex items-center justify-center text-brand-700 font-black text-base">
+          {{ upper (slice .Page.E.Name 0 1) }}
+        </div>
+      {{ end }}
+      <div class="min-w-0 flex-1">
+        {{ if .Page.E.CategoryName }}
+          <div class="text-[10px] uppercase tracking-widest text-slate-muted font-bold truncate">{{ .Page.E.CategoryName }}</div>
+        {{ end }}
+        <div class="font-bold text-sm text-slate-ink leading-tight">{{ .Page.E.Name }}</div>
+        {{ if .Page.E.SubcategoryLabel }}
+          <div class="text-xs text-slate-muted truncate mt-0.5">{{ .Page.E.SubcategoryLabel }}</div>
+        {{ end }}
+      </div>
+    </div>
+    <div class="mt-3 flex items-center justify-between gap-2 text-[11px] font-semibold text-slate-muted">
+      <span>{{ t .Lang "sf.zone" }} {{ .Page.B.ZoneID }} · {{ t .Lang "map.size" }} {{ .Page.SizeLabel }}</span>
+    </div>
+    <a href="/stands/{{ .Page.B.Code }}"
+       class="mt-3 flex items-center justify-center rounded-md bg-brand-600 hover:bg-brand-700 text-white text-sm font-bold px-4 py-2.5 transition">
+      {{ t .Lang "map.visit" }}
+    </a>
+  {{ else if or (eq .Page.B.Status "reserved") (eq .Page.B.Status "blocked") }}
+    <div class="mt-2.5 font-bold text-sm text-slate-ink">{{ t .Lang "map.reserved_title" }}</div>
+    <p class="text-xs text-slate-muted mt-1">{{ t .Lang "map.reserved_body" }}</p>
+    <div class="mt-3 text-[11px] font-semibold text-slate-muted">
+      {{ t .Lang "sf.zone" }} {{ .Page.B.ZoneID }} · {{ t .Lang "map.size" }} {{ .Page.SizeLabel }}
+    </div>
+  {{ else }}
+    <div class="mt-2.5 font-bold text-sm text-slate-ink">{{ t .Lang "map.free_title" }}</div>
+    <p class="text-xs text-slate-muted mt-1">{{ t .Lang "map.free_body" }}</p>
+    <div class="mt-3 text-[11px] font-semibold text-slate-muted">
+      {{ t .Lang "sf.zone" }} {{ .Page.B.ZoneID }} · {{ t .Lang "map.size" }} {{ .Page.SizeLabel }}
+    </div>
+    <a href="/register"
+       class="mt-3 flex items-center justify-center rounded-md bg-brand-600 hover:bg-brand-700 text-white text-sm font-bold px-4 py-2.5 transition">
+      {{ t .Lang "nav.book" }}
+    </a>
+  {{ end }}
+</div>
+{{ end }}

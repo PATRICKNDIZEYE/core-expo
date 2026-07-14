@@ -1,0 +1,188 @@
+{{ define "content" }}
+<section class="space-y-5" data-a-view="view_map">
+  <div class="flex flex-wrap items-end justify-between gap-4">
+    <div>
+      <div class="text-[11px] uppercase tracking-widest text-slate-muted font-bold">{{ t .Lang "map.kicker" }}</div>
+      <h1 class="mt-1 text-xl sm:text-2xl font-black tracking-tight text-slate-ink">{{ t .Lang "map.title" }}</h1>
+      <p class="text-sm text-slate-muted mt-0.5">{{ t .Lang "map.sub" }}</p>
+    </div>
+    <div class="text-xs text-slate-muted font-semibold">
+      {{ .Page.Counts.Total }} {{ t .Lang "map.stat" }} · {{ .Page.Counts.Assigned }} {{ t .Lang "map.stat_taken" }}
+    </div>
+  </div>
+
+  <!-- Search + zone chips -->
+  <div class="space-y-3">
+    <div class="relative max-w-xl">
+      <svg class="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-muted" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input id="map-q" type="search" autocomplete="off"
+             placeholder="{{ t .Lang "map.search_ph" }}"
+             class="w-full rounded-md border-slate-soft bg-white pl-9 pr-24 py-2.5 text-sm shadow-card focus:border-brand-500 focus:ring-brand-500" />
+      <span id="map-count" class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-[11px] font-bold text-brand-700"></span>
+    </div>
+    <div class="flex items-center gap-1.5 overflow-x-auto pb-1 -mx-1 px-1" id="map-zones-row">
+      <button type="button" data-zone=""
+              class="zone-chip shrink-0 rounded-md border px-3 py-1.5 text-xs font-bold transition bg-slate-ink text-white border-slate-ink">
+        {{ t .Lang "map.all_zones" }}
+      </button>
+      {{ range .Page.Zones }}
+        <button type="button" data-zone="{{ .ID }}"
+                class="zone-chip shrink-0 inline-flex items-center gap-1.5 rounded-md border border-slate-soft bg-white px-3 py-1.5 text-xs font-bold text-slate-muted hover:text-slate-ink hover:bg-slate-bg transition">
+          <span class="h-2 w-2 rounded-full" style="background: {{ .Color }}"></span>
+          {{ .ID }} · {{ .Name }}
+        </button>
+      {{ end }}
+    </div>
+  </div>
+
+  <!-- Map -->
+  <div id="map-wrap" class="rounded-lg bg-white border border-slate-soft shadow-card overflow-hidden">
+    <div class="relative">
+      <div class="map-stage" style="aspect-ratio: {{ .Page.AspectRatio }}; max-height: 74vh; min-height: 340px">
+        <svg id="floor-svg"
+             viewBox="{{ .Page.ViewBox }}"
+             preserveAspectRatio="xMidYMid meet"
+             class="w-full h-full bg-slate-bg select-none touch-none">
+          {{ range .Page.ZoneLabels }}{{ safeHTML . }}{{ end }}
+          {{ range .Page.SVGTiles }}{{ safeHTML . }}{{ end }}
+        </svg>
+      </div>
+
+      <!-- Controls -->
+      <div class="absolute top-2.5 right-2.5 flex flex-col gap-1.5">
+        <button id="map-zi" type="button" aria-label="Zoom in"
+                class="h-9 w-9 rounded-md border border-slate-soft bg-white/95 shadow-card hover:bg-slate-bg text-slate-ink font-black text-base leading-none transition">+</button>
+        <button id="map-zo" type="button" aria-label="Zoom out"
+                class="h-9 w-9 rounded-md border border-slate-soft bg-white/95 shadow-card hover:bg-slate-bg text-slate-ink font-black text-base leading-none transition">−</button>
+        <button id="map-rst" type="button" aria-label="Reset view"
+                class="h-9 w-9 rounded-md border border-slate-soft bg-white/95 shadow-card hover:bg-slate-bg text-slate-muted hover:text-slate-ink transition flex items-center justify-center">
+          <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg>
+        </button>
+        <button id="map-fsb" type="button" aria-label="Fullscreen"
+                class="h-9 w-9 rounded-md border border-slate-soft bg-white/95 shadow-card hover:bg-slate-bg text-slate-muted hover:text-slate-ink transition flex items-center justify-center">
+          <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>
+        </button>
+      </div>
+
+      <!-- Booth card (bottom sheet) -->
+      <div id="map-card" class="absolute inset-x-2 bottom-2 sm:left-auto sm:right-2.5 sm:w-80 max-h-[45%] overflow-y-auto">
+        <div class="rounded-lg bg-white/95 backdrop-blur border border-slate-soft shadow-elev p-4">
+          <div class="text-[11px] uppercase tracking-widest text-slate-muted font-bold">{{ t .Lang "map.hint_title" }}</div>
+          <p class="text-sm text-slate-muted mt-1">{{ t .Lang "map.hint_body" }}</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Legend -->
+    <div class="map-legend border-t border-slate-soft px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-[11px] font-semibold text-slate-muted">
+      <div class="flex flex-wrap items-center gap-3">
+        <span class="inline-flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-[3px] border border-brand-600" style="background:#f6ddc9"></span>{{ t .Lang "map.occupied" }}</span>
+        <span class="inline-flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-[3px] border border-slate-ring bg-white"></span>{{ t .Lang "map.available" }}</span>
+        <span class="inline-flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-[3px] border border-dashed border-slate-ring" style="background:#efe6d2"></span>{{ t .Lang "map.reserved" }}</span>
+      </div>
+      <span class="hidden sm:inline">{{ t .Lang "map.legend_hint" }}</span>
+    </div>
+  </div>
+</section>
+
+<style>
+  #floor-svg .tile { transition: opacity .2s; }
+  #floor-svg .tile.dim { opacity: .18; }
+  #floor-svg .tile.hl rect { stroke: #b5502a; stroke-width: .4; }
+  #map-wrap:fullscreen { background: #fff; }
+  #map-wrap:fullscreen .map-stage,
+  #map-wrap.map-fs .map-stage { aspect-ratio: auto !important; max-height: none !important; height: 100dvh; }
+  #map-wrap:fullscreen .map-legend,
+  #map-wrap.map-fs .map-legend { display: none; }
+  #map-wrap.map-fs { position: fixed; inset: 0; z-index: 70; border-radius: 0; border: 0; }
+</style>
+
+<script src="/static/js/map.js" defer></script>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  var svg = document.getElementById('floor-svg');
+  if (!svg || !window.ExpoMap) return;
+  var map = ExpoMap(svg);
+  var wrap = document.getElementById('map-wrap');
+  var card = document.getElementById('map-card');
+  var idx = {{ safeJS .Page.SearchJSON }};
+  var zoneCodes = {{ safeJS .Page.ZoneJSON }};
+
+  document.getElementById('map-zi').addEventListener('click', map.zoomIn);
+  document.getElementById('map-zo').addEventListener('click', map.zoomOut);
+  document.getElementById('map-rst').addEventListener('click', function () {
+    map.reset(); map.clearHighlight(); setActiveChip('');
+    input.value = ''; count.classList.add('hidden');
+  });
+  document.getElementById('map-fsb').addEventListener('click', function () {
+    map.toggleFullscreen(wrap);
+  });
+
+  function openCard(code) {
+    fetch('/map/' + encodeURIComponent(code) + '/card')
+      .then(function (r) { return r.ok ? r.text() : Promise.reject(); })
+      .then(function (html) { card.innerHTML = html; })
+      .catch(function () {});
+  }
+
+  // ---- search ----
+  var input = document.getElementById('map-q');
+  var count = document.getElementById('map-count');
+  var lastMatches = [];
+  function runSearch() {
+    var q = input.value.trim().toLowerCase();
+    setActiveChip(null);
+    if (q.length < 2) {
+      map.clearHighlight(); count.classList.add('hidden'); lastMatches = [];
+      return;
+    }
+    lastMatches = idx.filter(function (i) {
+      return (i.n && i.n.indexOf(q) >= 0) || i.c.toLowerCase().indexOf(q) === 0;
+    }).map(function (i) { return i.c; });
+    map.highlight(lastMatches);
+    count.textContent = lastMatches.length
+      ? lastMatches.length + ' {{ t .Lang "map.results" }}'
+      : '{{ t .Lang "map.no_results" }}';
+    count.classList.remove('hidden');
+  }
+  input.addEventListener('input', runSearch);
+  input.addEventListener('keydown', function (e) {
+    if (e.key !== 'Enter' || !lastMatches.length) return;
+    e.preventDefault();
+    if (lastMatches.length === 1) { map.focus(lastMatches[0]); openCard(lastMatches[0]); }
+    else map.focusCodes(lastMatches);
+  });
+
+  // ---- zone chips ----
+  var chips = document.querySelectorAll('#map-zones-row .zone-chip');
+  function setActiveChip(zone) {
+    chips.forEach(function (c) {
+      var on = zone !== null && c.getAttribute('data-zone') === zone;
+      c.classList.toggle('bg-slate-ink', on);
+      c.classList.toggle('text-white', on);
+      c.classList.toggle('border-slate-ink', on);
+      c.classList.toggle('bg-white', !on);
+      c.classList.toggle('text-slate-muted', !on);
+      c.classList.toggle('border-slate-soft', !on);
+    });
+  }
+  chips.forEach(function (c) {
+    c.addEventListener('click', function () {
+      var z = c.getAttribute('data-zone');
+      input.value = ''; count.classList.add('hidden'); lastMatches = [];
+      setActiveChip(z);
+      if (!z) { map.clearHighlight(); map.reset(); return; }
+      var codes = zoneCodes[z] || [];
+      map.highlight(codes);
+      map.focusCodes(codes);
+    });
+  });
+
+  // ---- ?b=CODE deep link ----
+  var focusCode = "{{ .Page.FocusCode }}";
+  if (focusCode) {
+    setTimeout(function () { map.focus(focusCode); openCard(focusCode); }, 150);
+  }
+});
+</script>
+{{ end }}

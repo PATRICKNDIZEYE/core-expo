@@ -57,6 +57,7 @@ var messages = map[string]map[string]string{
 
 	// ---- nav ----
 	"nav.exhibitors": {"en": "Exhibitors", "rw": "Abamurikabikorwa", "fr": "Exposants"},
+	"nav.map":        {"en": "Floor map", "rw": "Ikarita", "fr": "Plan"},
 	"nav.sponsors":   {"en": "Sponsors", "rw": "Abaterankunga", "fr": "Sponsors"},
 	"nav.live":       {"en": "Happening now", "rw": "Ibiri kuba", "fr": "En ce moment"},
 	"nav.login":      {"en": "Log in", "rw": "Injira", "fr": "Connexion"},
@@ -261,7 +262,31 @@ var messages = map[string]map[string]string{
 	"sf.gallery":  {"en": "Gallery", "rw": "Amafoto", "fr": "Galerie"},
 	"sf.follow":   {"en": "Follow us", "rw": "Dukurikire", "fr": "Suivez-nous"},
 	"sf.tbd":      {"en": "Stand coming soon", "rw": "Sitandi iraza vuba", "fr": "Stand bientôt annoncé"},
+	"sf.on_map":   {"en": "View on map", "rw": "Reba ku ikarita", "fr": "Voir sur le plan"},
 	"card.view":   {"en": "View stand →", "rw": "Reba sitandi →", "fr": "Voir le stand →"},
+
+	// ---- floor map ----
+	"map.title":     {"en": "Floor map", "rw": "Ikarita y'ikibuga", "fr": "Plan du site"},
+	"map.kicker":    {"en": "Gikondo Expo Grounds", "rw": "Ikibuga cy'imurikagurisha — Gikondo", "fr": "Site de l'expo — Gikondo"},
+	"map.sub":       {"en": "Find any stand, zoom in, and tap a booth to see who's there.", "rw": "Shakisha sitandi iyo ari yo yose, wegereze, ukande kuri sitandi urebe uwariho.", "fr": "Trouvez chaque stand, zoomez et touchez un stand pour voir qui s'y trouve."},
+	"map.search_ph": {"en": "Search exhibitor or booth code…", "rw": "Shakisha umumurikabikorwa cyangwa kode ya sitandi…", "fr": "Chercher un exposant ou un code de stand…"},
+	"map.results":   {"en": "stands match", "rw": "sitandi zibonetse", "fr": "stands trouvés"},
+	"map.no_results": {"en": "No stand matches", "rw": "Nta sitandi ibonetse", "fr": "Aucun stand trouvé"},
+	"map.all_zones": {"en": "All zones", "rw": "Uduce twose", "fr": "Toutes les zones"},
+	"map.occupied":  {"en": "Exhibitor", "rw": "Umumurikabikorwa", "fr": "Exposant"},
+	"map.available": {"en": "Free", "rw": "Irahari", "fr": "Libre"},
+	"map.reserved":  {"en": "Reserved", "rw": "Yafashwe", "fr": "Réservé"},
+	"map.hint_title": {"en": "Tap a booth", "rw": "Kanda kuri sitandi", "fr": "Touchez un stand"},
+	"map.hint_body": {"en": "Its exhibitor, size, and zone appear here. Pinch or scroll to zoom.", "rw": "Umumurikabikorwa wayo, ingano n'agace bizagaragara hano. Fyonda cyangwa uzunguze urebe hafi.", "fr": "L'exposant, la taille et la zone s'affichent ici. Pincez ou faites défiler pour zoomer."},
+	"map.free_title": {"en": "This stand is free", "rw": "Iyi sitandi irahari", "fr": "Ce stand est libre"},
+	"map.free_body": {"en": "Exhibiting at RITF 2026? Book your stand today.", "rw": "Urashaka kumurika muri RITF 2026? Fata sitandi yawe uyu munsi.", "fr": "Vous exposez à la RITF 2026 ? Réservez votre stand dès aujourd'hui."},
+	"map.reserved_title": {"en": "Reserved", "rw": "Yarafashwe", "fr": "Réservé"},
+	"map.reserved_body":  {"en": "This stand is being finalised. The exhibitor appears here soon.", "rw": "Iyi sitandi iri gusozwa. Umumurikabikorwa azagaragara hano vuba.", "fr": "Ce stand est en cours d'attribution. L'exposant apparaîtra ici bientôt."},
+	"map.visit":     {"en": "Visit stand →", "rw": "Sura sitandi →", "fr": "Voir le stand →"},
+	"map.size":      {"en": "Size", "rw": "Ingano", "fr": "Taille"},
+	"map.legend_hint": {"en": "Scroll or pinch to zoom · drag to pan · tap a booth for details.", "rw": "Zunguza cyangwa ufyonde wegereze · kurura wimuke · kanda kuri sitandi urebe ibisobanuro.", "fr": "Défilez ou pincez pour zoomer · glissez pour déplacer · touchez un stand pour les détails."},
+	"map.stat":       {"en": "stands on the grounds", "rw": "sitandi mu kibuga", "fr": "stands sur le site"},
+	"map.stat_taken": {"en": "taken", "rw": "zafashwe", "fr": "occupés"},
 
 	// ---- console: page titles (keys match what handlers pass) ----
 	"My stand":       {"en": "My stand", "rw": "Sitandi yanjye", "fr": "Mon stand"},

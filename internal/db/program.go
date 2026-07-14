@@ -1,0 +1,316 @@
+package db
+
+import (
+	"context"
+	"errors"
+	"time"
+
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
+	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/patrickndizeye/expo-hub/internal/domain"
+)
+
+var (
+	ErrEventFull         = errors.New("event is at capacity")
+	ErrAlreadyRegistered = errors.New("already registered")
+)
+
+// ProgramRepo covers sponsors, promotions and the fair programme.
+type ProgramRepo struct{ Pool *pgxpool.Pool }
+
+func NewProgramRepo(p *pgxpool.Pool) *ProgramRepo { return &ProgramRepo{Pool: p} }
+
+// tierRank orders sponsor tiers on the public page: paying tiers by weight,
+// institutional partners last (they anchor the page footer section).
+const tierRank = `array_position(ARRAY['title','platinum','gold','silver','partner','institutional'], s.tier)`
+
+const sponsorCols = `s.id, s.name, s.tier, s.logo_url, s.website, s.blurb,
+	s.exhibitor_id, s.display_order, s.is_active, s.created_at, e.slug`
+
+func scanSponsor(rows pgx.Rows, s *domain.Sponsor) error {
+	return rows.Scan(
+		&s.ID, &s.Name, &s.Tier, &s.LogoURL, &s.Website, &s.Blurb,
+		&s.ExhibitorID, &s.DisplayOrder, &s.IsActive, &s.CreatedAt, &s.ExhibitorSlug,
+	)
+}
+
+func (r *ProgramRepo) listSponsors(ctx context.Context, where string) ([]domain.Sponsor, error) {
+	rows, err := r.Pool.Query(ctx,
+		`SELECT `+sponsorCols+`
+		 FROM sponsors s
+		 LEFT JOIN exhibitors e ON e.id = s.exhibitor_id AND e.approved_at IS NOT NULL
+		 `+where+`
+		 ORDER BY `+tierRank+`, s.display_order, s.name`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []domain.Sponsor
+	for rows.Next() {
+		var s domain.Sponsor
+		if err := scanSponsor(rows, &s); err != nil {
+			return nil, err
+		}
+		out = append(out, s)
+	}
+	return out, rows.Err()
+}
+
+func (r *ProgramRepo) ListActiveSponsors(ctx context.Context) ([]domain.Sponsor, error) {
+	return r.listSponsors(ctx, `WHERE s.is_active`)
+}
+
+func (r *ProgramRepo) ListSponsorsAdmin(ctx context.Context) ([]domain.Sponsor, error) {
+	return r.listSponsors(ctx, ``)
+}
+
+func (r *ProgramRepo) CreateSponsor(ctx context.Context, s domain.Sponsor) error {
+	_, err := r.Pool.Exec(ctx,
+		`INSERT INTO sponsors (name, tier, logo_url, website, blurb, exhibitor_id, display_order, is_active)
+		 VALUES ($1,$2,$3,$4,$5,$6,$7,$8)`,
+		s.Name, s.Tier, s.LogoURL, s.Website, s.Blurb, s.ExhibitorID, s.DisplayOrder, s.IsActive)
+	return err
+}
+
+func (r *ProgramRepo) UpdateSponsor(ctx context.Context, s domain.Sponsor) error {
+	ct, err := r.Pool.Exec(ctx,
+		`UPDATE sponsors SET name=$2, tier=$3, logo_url=$4, website=$5, blurb=$6,
+		        exhibitor_id=$7, display_order=$8, is_active=$9
+		 WHERE id=$1`,
+		s.ID, s.Name, s.Tier, s.LogoURL, s.Website, s.Blurb, s.ExhibitorID, s.DisplayOrder, s.IsActive)
+	if err != nil {
+		return err
+	}
+	if ct.RowsAffected() == 0 {
+		return ErrNotFound
+	}
+	return nil
+}
+
+func (r *ProgramRepo) DeleteSponsor(ctx context.Context, id uuid.UUID) error {
+	ct, err := r.Pool.Exec(ctx, `DELETE FROM sponsors WHERE id=$1`, id)
+	if err != nil {
+		return err
+	}
+	if ct.RowsAffected() == 0 {
+		return ErrNotFound
+	}
+	return nil
+}
+
+// ---- promotions ------------------------------------------------------------
+
+func (r *ProgramRepo) ListPromotionsAdmin(ctx context.Context) ([]domain.Promotion, error) {
+	rows, err := r.Pool.Query(ctx,
+		`SELECT p.id, p.exhibitor_id, p.slot, p.starts_at, p.ends_at, p.created_at, e.name, e.slug
+		 FROM promotions p
+		 JOIN exhibitors e ON e.id = p.exhibitor_id
+		 ORDER BY p.ends_at DESC, e.name`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []domain.Promotion
+	for rows.Next() {
+		var p domain.Promotion
+		if err := rows.Scan(&p.ID, &p.ExhibitorID, &p.Slot, &p.StartsAt, &p.EndsAt, &p.CreatedAt,
+			&p.ExhibitorName, &p.ExhibitorSlug); err != nil {
+			return nil, err
+		}
+		out = append(out, p)
+	}
+	return out, rows.Err()
+}
+
+func (r *ProgramRepo) CreatePromotion(ctx context.Context, exhibitorID uuid.UUID, slot string, startsAt, endsAt time.Time) error {
+	_, err := r.Pool.Exec(ctx,
+		`INSERT INTO promotions (exhibitor_id, slot, starts_at, ends_at) VALUES ($1,$2,$3,$4)`,
+		exhibitorID, slot, startsAt, endsAt)
+	return err
+}
+
+func (r *ProgramRepo) DeletePromotion(ctx context.Context, id uuid.UUID) error {
+	ct, err := r.Pool.Exec(ctx, `DELETE FROM promotions WHERE id=$1`, id)
+	if err != nil {
+		return err
+	}
+	if ct.RowsAffected() == 0 {
+		return ErrNotFound
+	}
+	return nil
+}
+
+// PromotedExhibitors returns approved exhibitors with a live promotion in the
+// given slot ("" = any slot), shaped like ListPublic rows for reuse of the
+// storefront card partial.
+func (r *ProgramRepo) PromotedExhibitors(ctx context.Context, slot string, limit int) ([]domain.PublicExhibitor, error) {
+	sl := any(nil)
+	if slot != "" {
+		sl = slot
+	}
+	rows, err := r.Pool.Query(ctx,
+		`SELECT DISTINCT ON (e.id) `+exhibitorCols+`,
+		        COALESCE(b.code,'')    AS code,
+		        COALESCE(b.zone_id,'') AS zone_id,
+		        COALESCE(sc.label,'') AS sublabel,
+		        COALESCE(c.name,'')   AS catname,
+		        COALESCE(c.id,0)      AS catid
+		 FROM promotions p
+		 JOIN exhibitors e ON e.id = p.exhibitor_id AND e.approved_at IS NOT NULL
+		 LEFT JOIN exhibitor_booths eb ON eb.exhibitor_id = e.id
+		 LEFT JOIN booths b ON b.id = eb.booth_id
+		 LEFT JOIN subcategories sc ON sc.id = e.subcategory_id
+		 LEFT JOIN categories c ON c.id = sc.category_id
+		 WHERE now() BETWEEN p.starts_at AND p.ends_at
+		   AND ($1::text IS NULL OR p.slot = $1)
+		 ORDER BY e.id, p.ends_at
+		 LIMIT $2`, sl, limit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []domain.PublicExhibitor
+	for rows.Next() {
+		var pe domain.PublicExhibitor
+		if err := rows.Scan(
+			&pe.ID, &pe.UserID, &pe.Name, &pe.Slug, &pe.SubcategoryID, &pe.Tagline, &pe.Description,
+			&pe.LogoURL, &pe.Phone, &pe.Hours, &pe.Website,
+			&pe.Instagram, &pe.Facebook, &pe.X, &pe.TikTok, &pe.WhatsApp,
+			&pe.ApprovedAt, &pe.SubmittedAt, &pe.CreatedAt, &pe.UpdatedAt,
+			&pe.BoothCode, &pe.ZoneID, &pe.SubcategoryLabel, &pe.CategoryName, &pe.CategoryID,
+		); err != nil {
+			return nil, err
+		}
+		out = append(out, pe)
+	}
+	return out, rows.Err()
+}
+
+// ---- programme -------------------------------------------------------------
+
+const eventCols = `ev.id, ev.slug, ev.title, ev.kind, ev.description, ev.venue,
+	ev.starts_at, ev.ends_at, ev.capacity, ev.audience, ev.entry_fee_cents,
+	ev.host_exhibitor_id, ev.is_published, ev.created_at,
+	(SELECT count(*) FROM program_registrations pr WHERE pr.event_id = ev.id) AS registered`
+
+func scanEvent(row pgx.Row, ev *domain.ProgramEvent) error {
+	return row.Scan(
+		&ev.ID, &ev.Slug, &ev.Title, &ev.Kind, &ev.Description, &ev.Venue,
+		&ev.StartsAt, &ev.EndsAt, &ev.Capacity, &ev.Audience, &ev.EntryFeeCents,
+		&ev.HostExhibitorID, &ev.IsPublished, &ev.CreatedAt, &ev.Registered,
+	)
+}
+
+func (r *ProgramRepo) listEvents(ctx context.Context, where string) ([]domain.ProgramEvent, error) {
+	rows, err := r.Pool.Query(ctx,
+		`SELECT `+eventCols+` FROM program_events ev `+where+` ORDER BY ev.starts_at`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []domain.ProgramEvent
+	for rows.Next() {
+		var ev domain.ProgramEvent
+		if err := scanEvent(rows, &ev); err != nil {
+			return nil, err
+		}
+		out = append(out, ev)
+	}
+	return out, rows.Err()
+}
+
+func (r *ProgramRepo) ListPublishedEvents(ctx context.Context) ([]domain.ProgramEvent, error) {
+	return r.listEvents(ctx, `WHERE ev.is_published`)
+}
+
+func (r *ProgramRepo) ListEventsAdmin(ctx context.Context) ([]domain.ProgramEvent, error) {
+	return r.listEvents(ctx, ``)
+}
+
+func (r *ProgramRepo) EventBySlug(ctx context.Context, slug string) (domain.ProgramEvent, error) {
+	var ev domain.ProgramEvent
+	err := scanEvent(r.Pool.QueryRow(ctx,
+		`SELECT `+eventCols+` FROM program_events ev WHERE ev.slug = $1 AND ev.is_published`, slug), &ev)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return ev, ErrNotFound
+	}
+	return ev, err
+}
+
+func (r *ProgramRepo) CreateEvent(ctx context.Context, ev domain.ProgramEvent) error {
+	_, err := r.Pool.Exec(ctx,
+		`INSERT INTO program_events
+		   (slug, title, kind, description, venue, starts_at, ends_at, capacity, audience, entry_fee_cents, is_published)
+		 VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)`,
+		ev.Slug, ev.Title, ev.Kind, ev.Description, ev.Venue,
+		ev.StartsAt, ev.EndsAt, ev.Capacity, ev.Audience, ev.EntryFeeCents, ev.IsPublished)
+	return err
+}
+
+func (r *ProgramRepo) UpdateEvent(ctx context.Context, ev domain.ProgramEvent) error {
+	ct, err := r.Pool.Exec(ctx,
+		`UPDATE program_events SET slug=$2, title=$3, kind=$4, description=$5, venue=$6,
+		        starts_at=$7, ends_at=$8, capacity=$9, audience=$10, entry_fee_cents=$11, is_published=$12
+		 WHERE id=$1`,
+		ev.ID, ev.Slug, ev.Title, ev.Kind, ev.Description, ev.Venue,
+		ev.StartsAt, ev.EndsAt, ev.Capacity, ev.Audience, ev.EntryFeeCents, ev.IsPublished)
+	if err != nil {
+		return err
+	}
+	if ct.RowsAffected() == 0 {
+		return ErrNotFound
+	}
+	return nil
+}
+
+func (r *ProgramRepo) DeleteEvent(ctx context.Context, id uuid.UUID) error {
+	ct, err := r.Pool.Exec(ctx, `DELETE FROM program_events WHERE id=$1`, id)
+	if err != nil {
+		return err
+	}
+	if ct.RowsAffected() == 0 {
+		return ErrNotFound
+	}
+	return nil
+}
+
+// RegisterForEvent adds a registration, enforcing capacity under a row lock so
+// concurrent sign-ups cannot oversell a session.
+func (r *ProgramRepo) RegisterForEvent(ctx context.Context, eventID uuid.UUID, name, email string) error {
+	tx, err := r.Pool.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback(ctx)
+
+	var capacity, registered int
+	err = tx.QueryRow(ctx,
+		`SELECT ev.capacity,
+		        (SELECT count(*) FROM program_registrations pr WHERE pr.event_id = ev.id)
+		 FROM program_events ev
+		 WHERE ev.id = $1 AND ev.is_published
+		 FOR UPDATE OF ev`, eventID).Scan(&capacity, &registered)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return ErrNotFound
+	}
+	if err != nil {
+		return err
+	}
+	if capacity > 0 && registered >= capacity {
+		return ErrEventFull
+	}
+	_, err = tx.Exec(ctx,
+		`INSERT INTO program_registrations (event_id, name, email) VALUES ($1,$2,$3)`,
+		eventID, name, email)
+	var pgErr *pgconn.PgError
+	if errors.As(err, &pgErr) && pgErr.Code == "23505" {
+		return ErrAlreadyRegistered
+	}
+	if err != nil {
+		return err
+	}
+	return tx.Commit(ctx)
+}

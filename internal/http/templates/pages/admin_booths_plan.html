@@ -4,7 +4,7 @@
     <div>
       <div class="text-[11px] uppercase tracking-widest text-slate-muted font-bold">Venue</div>
       <h1 class="mt-1 text-xl font-black tracking-tight text-slate-ink">Floor plan</h1>
-      <p class="text-sm text-slate-muted mt-0.5">Click a booth to inspect it, change its status, or assign an exhibitor.</p>
+      <p class="text-sm text-slate-muted mt-0.5">Click a booth to inspect it, change its status, or assign an exhibitor. Toggle <b>Edit layout</b> to move and resize booths.</p>
     </div>
     <div class="inline-flex rounded-md border border-slate-soft bg-white shadow-card overflow-hidden text-sm font-semibold">
       <a href="/admin/booths" class="px-3.5 py-2 text-slate-muted hover:text-slate-ink hover:bg-slate-bg transition">List</a>
@@ -13,7 +13,7 @@
   </div>
 
   <div class="grid gap-4 lg:grid-cols-[minmax(0,1fr),340px]">
-    <div class="rounded-lg bg-white border border-slate-soft shadow-card overflow-hidden">
+    <div id="plan-wrap" class="rounded-lg bg-white border border-slate-soft shadow-card overflow-hidden">
       <div class="px-4 py-2.5 border-b border-slate-soft flex flex-wrap items-center justify-between gap-3">
         <div class="flex flex-wrap items-center gap-3 text-[11px] font-semibold text-slate-muted">
           {{ range .Page.Statuses2 }}
@@ -26,15 +26,21 @@
           <span>{{ .Page.Counts.Total }} booths · {{ .Page.Counts.Assigned }} assigned</span>
         </div>
         <div class="flex items-center gap-1">
+          <button id="plan-edit" type="button" title="Move / resize booths"
+                  class="h-7 rounded-md border border-slate-soft bg-white hover:bg-slate-bg text-slate-muted hover:text-slate-ink text-xs font-bold px-2.5 transition">Edit layout</button>
           <button id="plan-zoom-in" type="button" title="Zoom in"
                   class="h-7 w-7 rounded-md border border-slate-soft bg-white hover:bg-slate-bg text-slate-ink font-bold text-sm leading-none transition">+</button>
           <button id="plan-zoom-out" type="button" title="Zoom out"
                   class="h-7 w-7 rounded-md border border-slate-soft bg-white hover:bg-slate-bg text-slate-ink font-bold text-sm leading-none transition">−</button>
           <button id="plan-reset" type="button" title="Reset view"
                   class="h-7 rounded-md border border-slate-soft bg-white hover:bg-slate-bg text-slate-muted hover:text-slate-ink text-xs font-semibold px-2.5 transition">Reset</button>
+          <button id="plan-fs" type="button" title="Fullscreen"
+                  class="h-7 w-7 rounded-md border border-slate-soft bg-white hover:bg-slate-bg text-slate-muted hover:text-slate-ink transition inline-flex items-center justify-center">
+            <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>
+          </button>
         </div>
       </div>
-      <div style="aspect-ratio: {{ .Page.AspectRatio }}; max-height: 72vh">
+      <div class="map-stage" style="aspect-ratio: {{ .Page.AspectRatio }}; max-height: 72vh">
         <svg id="floor-svg"
              viewBox="{{ .Page.ViewBox }}"
              preserveAspectRatio="xMidYMid meet"
@@ -42,8 +48,8 @@
           {{ range .Page.SVGTiles }}{{ safeHTML . }}{{ end }}
         </svg>
       </div>
-      <div class="border-t border-slate-soft px-4 py-2 text-[11px] text-slate-muted flex flex-wrap items-center justify-between gap-2">
-        <span>Scroll to zoom · drag to pan · click a tile to open it.</span>
+      <div class="map-legend border-t border-slate-soft px-4 py-2 text-[11px] text-slate-muted flex flex-wrap items-center justify-between gap-2">
+        <span id="plan-hint">Scroll or pinch to zoom · drag to pan · click a tile to open it.</span>
         <span>Origin = main gate · north is up · metres.</span>
       </div>
     </div>
@@ -59,60 +65,64 @@
   </div>
 </section>
 
+<style>
+  #floor-svg.editing .tile rect { cursor: move; }
+  #floor-svg .tile.sel rect { stroke: #0284c7; stroke-width: .3; }
+  #floor-svg .edit-handle { fill: #0284c7; stroke: #ffffff; stroke-width: .12; cursor: nwse-resize; }
+  #plan-wrap:fullscreen { background: #fff; }
+  #plan-wrap:fullscreen .map-stage,
+  #plan-wrap.map-fs .map-stage { aspect-ratio: auto !important; max-height: none !important; height: calc(100dvh - 90px); }
+  #plan-wrap.map-fs { position: fixed; inset: 0; z-index: 70; border-radius: 0; border: 0; }
+</style>
+
+<script src="/static/js/map.js" defer></script>
 <script>
-(function () {
+document.addEventListener('DOMContentLoaded', function () {
   var svg = document.getElementById('floor-svg');
-  if (!svg) return;
-  var init = svg.viewBox.baseVal;
-  var orig = { x: init.x, y: init.y, w: init.width, h: init.height };
-  var vb = { x: orig.x, y: orig.y, w: orig.w, h: orig.h };
-  function apply() { svg.setAttribute('viewBox', vb.x + ' ' + vb.y + ' ' + vb.w + ' ' + vb.h); }
+  if (!svg || !window.ExpoMap) return;
+  var map = ExpoMap(svg);
+  var wrap = document.getElementById('plan-wrap');
+  var hint = document.getElementById('plan-hint');
 
-  function zoomAt(cx, cy, factor) {
-    var nw = Math.min(Math.max(vb.w * factor, orig.w / 25), orig.w * 2);
-    var nh = nw * (orig.h / orig.w);
-    vb.x = cx - (cx - vb.x) * (nw / vb.w);
-    vb.y = cy - (cy - vb.y) * (nh / vb.h);
-    vb.w = nw; vb.h = nh;
-    apply();
-  }
-  function center() { return { x: vb.x + vb.w / 2, y: vb.y + vb.h / 2 }; }
+  document.getElementById('plan-zoom-in').addEventListener('click', map.zoomIn);
+  document.getElementById('plan-zoom-out').addEventListener('click', map.zoomOut);
+  document.getElementById('plan-reset').addEventListener('click', map.reset);
+  document.getElementById('plan-fs').addEventListener('click', function () { map.toggleFullscreen(wrap); });
 
-  svg.addEventListener('wheel', function (e) {
-    e.preventDefault();
-    var r = svg.getBoundingClientRect();
-    var mx = vb.x + (e.clientX - r.left) / r.width * vb.w;
-    var my = vb.y + (e.clientY - r.top) / r.height * vb.h;
-    zoomAt(mx, my, e.deltaY > 0 ? 1.15 : 1 / 1.15);
-  }, { passive: false });
-
-  var pan = null, moved = 0;
-  svg.addEventListener('pointerdown', function (e) {
-    pan = { sx: e.clientX, sy: e.clientY, vx: vb.x, vy: vb.y };
-    moved = 0;
-    svg.setPointerCapture(e.pointerId);
+  var csrf = "{{ .CSRF }}";
+  var editor = ExpoMapEditor(svg, map, {
+    snap: 0.5,
+    onSave: function (code, wld) {
+      var body = new URLSearchParams({
+        csrf: csrf,
+        x0: wld.x0.toFixed(2), y0: wld.y0.toFixed(2),
+        x1: wld.x1.toFixed(2), y1: wld.y1.toFixed(2),
+      });
+      return fetch('/admin/booths/' + encodeURIComponent(code) + '/geometry', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: body.toString(),
+        credentials: 'same-origin',
+      }).then(function (r) {
+        if (!r.ok) throw new Error('save failed');
+        hint.textContent = code + ' saved (' +
+          (wld.x1 - wld.x0).toFixed(1) + ' × ' + (wld.y1 - wld.y0).toFixed(1) + ' m).';
+      });
+    },
   });
-  svg.addEventListener('pointermove', function (e) {
-    if (!pan) return;
-    var r = svg.getBoundingClientRect();
-    var dx = e.clientX - pan.sx, dy = e.clientY - pan.sy;
-    moved = Math.max(moved, Math.abs(dx) + Math.abs(dy));
-    vb.x = pan.vx - dx / r.width * vb.w;
-    vb.y = pan.vy - dy / r.height * vb.h;
-    apply();
+
+  var editBtn = document.getElementById('plan-edit');
+  editBtn.addEventListener('click', function () {
+    if (editor.isEnabled()) {
+      editor.disable();
+      editBtn.classList.remove('bg-slate-ink', 'text-white', 'border-slate-ink');
+      hint.textContent = 'Scroll or pinch to zoom · drag to pan · click a tile to open it.';
+    } else {
+      editor.enable();
+      editBtn.classList.add('bg-slate-ink', 'text-white', 'border-slate-ink');
+      hint.textContent = 'Edit mode: drag a booth to move it, drag the blue corner to resize. Saves automatically (0.5 m grid).';
+    }
   });
-  function endPan(e) { pan = null; try { svg.releasePointerCapture(e.pointerId); } catch (_) {} }
-  svg.addEventListener('pointerup', endPan);
-  svg.addEventListener('pointercancel', endPan);
-
-  // A real drag should not trigger the tile's HTMX click.
-  svg.addEventListener('click', function (e) {
-    if (moved > 6) { e.stopPropagation(); e.preventDefault(); }
-  }, true);
-
-  document.getElementById('plan-zoom-in').addEventListener('click', function () { var c = center(); zoomAt(c.x, c.y, 1 / 1.3); });
-  document.getElementById('plan-zoom-out').addEventListener('click', function () { var c = center(); zoomAt(c.x, c.y, 1.3); });
-  document.getElementById('plan-reset').addEventListener('click', function () { vb = { x: orig.x, y: orig.y, w: orig.w, h: orig.h }; apply(); });
-})();
+});
 </script>
 {{ end }}

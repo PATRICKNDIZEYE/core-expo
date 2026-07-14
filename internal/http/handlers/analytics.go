@@ -18,6 +18,7 @@ var allowedEventKinds = map[string]struct{}{
 	"view_home":        {},
 	"view_storefront":  {},
 	"view_stands":      {},
+	"view_map":         {},
 	"search":           {},
 	"directions":       {},
 	"journey_step":     {},

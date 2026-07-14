@@ -259,6 +259,23 @@ func (r *VenueRepo) SetBoothStatus(ctx context.Context, code, status string) err
 	return err
 }
 
+// UpdateBoothGeometry moves/resizes a booth (plan editor). The door is kept
+// at the middle of the south edge, matching how the seeder places doors.
+func (r *VenueRepo) UpdateBoothGeometry(ctx context.Context, code string, x0, y0, x1, y1 float64) error {
+	ct, err := r.Pool.Exec(ctx,
+		`UPDATE booths
+		 SET x0 = $2, y0 = $3, x1 = $4, y1 = $5,
+		     door_x = ($2 + $4) / 2, door_y = $3
+		 WHERE code = $1`, code, x0, y0, x1, y1)
+	if err != nil {
+		return err
+	}
+	if ct.RowsAffected() == 0 {
+		return ErrNotFound
+	}
+	return nil
+}
+
 // BoothPlanRow is a lean projection tuned for rendering the floor plan
 // (thousands of dots) plus the sidebar panel — one query, no N+1.
 type BoothPlanRow struct {

@@ -74,6 +74,9 @@ func funcMap() template.FuncMap {
 			return fmt.Sprintf("%d m", int(m))
 		},
 		"safeHTML": func(s string) template.HTML { return template.HTML(s) },
+		// safeJS embeds server-built JSON (json.Marshal HTML-escapes <>&) as a
+		// JS value; plain strings would be re-escaped into quoted JS strings.
+		"safeJS": func(s string) template.JS { return template.JS(s) },
 		"deref": func(p *int) int {
 			if p == nil {
 				return 0
