@@ -104,6 +104,15 @@ func secureHeadersMW(next http.Handler) http.Handler {
 	})
 }
 
+// noStoreMW keeps auth pages out of browser/proxy caches, so a language
+// switch or logout is never masked by a stale cached copy.
+func noStoreMW(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Cache-Control", "no-store")
+		next.ServeHTTP(w, r)
+	})
+}
+
 // ---------- Gzip ----------
 
 type gzipWriter struct {
