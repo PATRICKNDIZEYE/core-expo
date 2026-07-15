@@ -5,6 +5,8 @@ package main
 
 import (
 	"context"
+	"encoding/json"
+	"errors"
 	"fmt"
 	"log/slog"
 	"os"
@@ -14,6 +16,7 @@ import (
 	"github.com/patrickndizeye/expo-hub/internal/config"
 	"github.com/patrickndizeye/expo-hub/internal/db"
 	"github.com/patrickndizeye/expo-hub/internal/domain"
+	"github.com/patrickndizeye/expo-hub/internal/venue"
 )
 
 // ---------- Seed data (ported from YoGuide src/layout/spec.ts) ----------
@@ -32,24 +35,6 @@ var zones = []zoneSpec{
 	{"E", "Services & Fintech", "#8a6fb3"},
 	{"F", "International Exhibitors", "#d9a03f"},
 	{"G", "Government & Institutions", "#a86b7e"},
-}
-
-// One block per zone: (rows, seats per row, booth width in metres).
-type blockSpec struct {
-	Zone    string
-	Rows    int
-	Seats   int
-	SizeM   float64
-}
-
-var blocks = []blockSpec{
-	{"A", 6, 12, 6},   // 6m country pavilions, ~72
-	{"B", 4, 30, 3},   // 3m stands in dense rows, 120
-	{"C", 4, 30, 3},   // 120
-	{"D", 4, 22, 3},   // 88
-	{"E", 4, 22, 3},   // 88
-	{"F", 2, 18, 3},   // 36 international strip
-	{"G", 8, 6, 6},    // 48 government
 }
 
 type subcatSpec struct {
@@ -161,31 +146,28 @@ func main() {
 	}
 	fmt.Printf("seed: %d subcategories\n", len(subcats))
 
-	// 4) Booths — a simple grid per zone using code Z-row-seat.
-	// Coords are nominal (row*sizeM, seat*sizeM); operators can adjust later.
-	total := 0
-	for _, blk := range blocks {
-		for row := 1; row <= blk.Rows; row++ {
-			for seat := 1; seat <= blk.Seats; seat++ {
-				code := fmt.Sprintf("%s-%d-%d", blk.Zone, row, seat)
-				x0 := float64(seat-1) * blk.SizeM
-				y0 := float64(row-1) * blk.SizeM
-				x1 := x0 + blk.SizeM
-				y1 := y0 + blk.SizeM
-				b := domain.Booth{
-					Code: code, ZoneID: blk.Zone,
-					RowNum: row, SeatNum: seat,
-					X0: x0, Y0: y0, X1: x1, Y1: y1,
-					DoorX: (x0 + x1) / 2, DoorY: y0,
-				}
-				if _, err := deps.Venue.UpsertBooth(ctx, b); err != nil {
-					fatal(log, "upsert booth", err)
-				}
-				total++
-			}
+	// 4) Floor plan + booths. The stored spec wins (operators may have edited
+	// it in /admin/floorplan); the default is only written on first run.
+	spec := venue.DefaultSpec()
+	if raw, err := deps.Venue.GetFloorplanSpec(ctx); err == nil {
+		if s, perr := venue.ParseSpec(raw); perr == nil {
+			spec = s
 		}
+	} else if errors.Is(err, db.ErrNotFound) {
+		raw, _ := json.Marshal(spec)
+		if err := deps.Venue.SaveFloorplanSpec(ctx, raw); err != nil {
+			fatal(log, "save floorplan spec", err)
+		}
+		fmt.Println("seed: stored default floor plan spec")
+	} else {
+		fatal(log, "load floorplan spec", err)
 	}
-	fmt.Printf("seed: %d booths\n", total)
+	booths := venue.GenerateBooths(spec)
+	up, del, err := deps.Venue.ApplyBooths(ctx, booths)
+	if err != nil {
+		fatal(log, "apply booths", err)
+	}
+	fmt.Printf("seed: %d booths placed, %d stale removed\n", up, del)
 
 	// 5) Demo admin user (env-controlled; default disabled).
 	if email := os.Getenv("ADMIN_EMAIL"); email != "" {

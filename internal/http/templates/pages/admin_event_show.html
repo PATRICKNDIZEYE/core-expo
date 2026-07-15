@@ -1,0 +1,141 @@
+{{ define "content" }}
+{{ $ev := .Page.E }}
+<section class="space-y-5">
+  <div>
+    <a href="/admin/events" class="text-xs font-bold text-brand-700 hover:text-brand-800">← All sessions</a>
+    <div class="mt-2 flex flex-wrap items-center gap-3">
+      <h1 class="text-xl font-black tracking-tight text-slate-ink">{{ $ev.Title }}</h1>
+      {{ if $ev.IsPublished }}
+        <span class="inline-flex items-center rounded-full bg-emerald-50 border border-emerald-100 text-emerald-700 px-2 py-0.5 text-[10px] font-bold uppercase">published</span>
+      {{ else }}
+        <span class="inline-flex items-center rounded-full bg-amber-50 border border-amber-100 text-amber-700 px-2 py-0.5 text-[10px] font-bold uppercase">draft</span>
+      {{ end }}
+      <span class="inline-flex items-center rounded-full bg-slate-bg border border-slate-soft px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-slate-muted">{{ $ev.Kind }}</span>
+    </div>
+    <p class="text-sm text-slate-muted mt-0.5">
+      {{ dtlocal $ev.StartsAt }} → {{ dtlocal $ev.EndsAt }} · {{ $ev.Venue }} ·
+      <a href="/events/{{ $ev.Slug }}" target="_blank" class="text-brand-700 font-semibold hover:underline">/events/{{ $ev.Slug }} ↗</a>
+    </p>
+  </div>
+
+  {{ if $ev.ImageURL }}
+  <img src="{{ $ev.ImageURL }}" alt="" class="w-full max-h-72 object-cover rounded-lg border border-slate-soft shadow-card" />
+  {{ end }}
+
+  <!-- Edit -->
+  <form method="post" action="/admin/events/{{ $ev.ID }}" enctype="multipart/form-data"
+        class="rounded-lg bg-white border border-slate-soft shadow-card p-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+    <input type="hidden" name="csrf" value="{{ .CSRF }}" />
+    <div class="sm:col-span-2 lg:col-span-3 text-xs uppercase tracking-widest text-slate-muted font-bold">Session details</div>
+    <label class="block text-sm lg:col-span-2">
+      <span class="font-semibold text-slate-ink">Title *</span>
+      <input name="title" required maxlength="160" value="{{ $ev.Title }}" class="mt-1 w-full rounded-md border-slate-soft text-sm" />
+    </label>
+    <label class="block text-sm">
+      <span class="font-semibold text-slate-ink">Slug</span>
+      <input name="slug" maxlength="160" value="{{ $ev.Slug }}" class="mt-1 w-full rounded-md border-slate-soft text-sm font-mono" />
+    </label>
+    <label class="block text-sm">
+      <span class="font-semibold text-slate-ink">Kind</span>
+      <select name="kind" class="mt-1 w-full rounded-md border-slate-soft text-sm">
+        {{ range $k := $.Page.Kinds }}<option value="{{ $k }}" {{ if eq $ev.Kind $k }}selected{{ end }}>{{ $k }}</option>{{ end }}
+      </select>
+    </label>
+    <label class="block text-sm">
+      <span class="font-semibold text-slate-ink">Audience</span>
+      <select name="audience" class="mt-1 w-full rounded-md border-slate-soft text-sm">
+        {{ range $a := $.Page.Audiences }}<option value="{{ $a }}" {{ if eq $ev.Audience $a }}selected{{ end }}>{{ $a }}</option>{{ end }}
+      </select>
+    </label>
+    <label class="block text-sm">
+      <span class="font-semibold text-slate-ink">Venue</span>
+      <input name="venue" maxlength="160" value="{{ $ev.Venue }}" class="mt-1 w-full rounded-md border-slate-soft text-sm" />
+    </label>
+    <label class="block text-sm">
+      <span class="font-semibold text-slate-ink">Starts * (Kigali)</span>
+      <input type="datetime-local" name="starts_at" required value="{{ dtlocal $ev.StartsAt }}" class="mt-1 w-full rounded-md border-slate-soft text-sm" />
+    </label>
+    <label class="block text-sm">
+      <span class="font-semibold text-slate-ink">Ends * (Kigali)</span>
+      <input type="datetime-local" name="ends_at" required value="{{ dtlocal $ev.EndsAt }}" class="mt-1 w-full rounded-md border-slate-soft text-sm" />
+    </label>
+    <label class="block text-sm">
+      <span class="font-semibold text-slate-ink">Capacity <span class="font-normal text-slate-muted">(0 = unlimited)</span></span>
+      <input name="capacity" type="number" min="0" value="{{ $ev.Capacity }}" class="mt-1 w-full rounded-md border-slate-soft text-sm" />
+    </label>
+    <label class="block text-sm">
+      <span class="font-semibold text-slate-ink">Entry fee RWF <span class="font-normal text-slate-muted">(blank = free)</span></span>
+      <input name="entry_fee" type="number" min="0" value="{{ cents $ev.EntryFeeCents }}" class="mt-1 w-full rounded-md border-slate-soft text-sm" />
+    </label>
+    <label class="block text-sm sm:col-span-2 lg:col-span-3">
+      <span class="font-semibold text-slate-ink">Description</span>
+      <textarea name="description" rows="4" maxlength="2000" class="mt-1 w-full rounded-md border-slate-soft text-sm">{{ $ev.Description }}</textarea>
+    </label>
+    <label class="block text-sm lg:col-span-2">
+      <span class="font-semibold text-slate-ink">Replace image <span class="font-normal text-slate-muted">(JPG/PNG/WebP)</span></span>
+      <input type="file" name="image" accept="image/jpeg,image/png,image/webp"
+             class="mt-1 w-full text-sm text-slate-muted file:mr-3 file:rounded-md file:border-0 file:bg-brand-50 file:px-3 file:py-1.5 file:text-xs file:font-bold file:text-brand-700" />
+    </label>
+    <label class="block text-sm">
+      <span class="font-semibold text-slate-ink">Image URL <span class="font-normal text-slate-muted">(kept unless a file is uploaded)</span></span>
+      <input name="image_url" value="{{ $ev.ImageURL }}" class="mt-1 w-full rounded-md border-slate-soft text-sm font-mono" />
+    </label>
+    <div class="flex items-end justify-between gap-3 sm:col-span-2 lg:col-span-3">
+      <label class="inline-flex items-center gap-2 text-sm font-semibold text-slate-ink">
+        <input type="checkbox" name="is_published" {{ if $ev.IsPublished }}checked{{ end }} class="rounded border-slate-soft text-brand-600" /> Published
+      </label>
+      <button class="rounded-md bg-slate-ink hover:bg-slate-deep text-white text-sm font-bold px-4 py-2 transition">Save changes</button>
+    </div>
+  </form>
+
+  <!-- Registrations -->
+  <div class="rounded-lg bg-white border border-slate-soft shadow-card overflow-hidden">
+    <div class="px-5 py-4 border-b border-slate-soft flex items-center justify-between">
+      <div>
+        <div class="text-xs uppercase tracking-widest text-slate-muted font-bold">Registrations</div>
+        <p class="text-[11px] text-slate-muted mt-0.5">People registered to attend this session.</p>
+      </div>
+      <span class="inline-flex items-center rounded-md bg-slate-bg border border-slate-soft px-2.5 py-1 text-sm font-bold text-slate-ink">
+        {{ $ev.Registered }}{{ if gt $ev.Capacity 0 }}/{{ $ev.Capacity }}{{ end }}
+      </span>
+    </div>
+    {{ if .Page.Regs }}
+    <table class="w-full text-sm">
+      <thead>
+        <tr class="text-left text-[11px] uppercase tracking-widest text-slate-muted border-b border-slate-soft">
+          <th class="px-5 py-2.5 font-bold">Name</th>
+          <th class="px-5 py-2.5 font-bold">Email</th>
+          <th class="px-5 py-2.5 font-bold">Registered (Kigali)</th>
+          <th class="px-5 py-2.5"></th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-slate-soft">
+        {{ range .Page.Regs }}
+        <tr class="hover:bg-slate-bg/60 transition">
+          <td class="px-5 py-3 font-semibold text-slate-ink">{{ .Name }}</td>
+          <td class="px-5 py-3 text-slate-muted">{{ .Email }}</td>
+          <td class="px-5 py-3 font-mono text-xs text-slate-muted whitespace-nowrap">{{ dtlocal .CreatedAt }}</td>
+          <td class="px-5 py-3 text-right">
+            <form method="post" action="/admin/events/{{ $ev.ID }}/registrations/{{ .ID }}/delete"
+                  onsubmit="return confirm('Remove {{ .Name }} from this session?')">
+              <input type="hidden" name="csrf" value="{{ $.CSRF }}" />
+              <button class="text-xs font-bold text-red-600 hover:text-red-700">Remove</button>
+            </form>
+          </td>
+        </tr>
+        {{ end }}
+      </tbody>
+    </table>
+    {{ else }}
+    <div class="p-8 text-center text-sm text-slate-muted">No registrations yet.</div>
+    {{ end }}
+  </div>
+
+  <!-- Danger zone -->
+  <form method="post" action="/admin/events/{{ $ev.ID }}/delete" class="text-right"
+        onsubmit="return confirm('Delete “{{ $ev.Title }}” and its {{ $ev.Registered }} registrations?')">
+    <input type="hidden" name="csrf" value="{{ .CSRF }}" />
+    <button class="text-xs font-bold text-red-600 hover:text-red-700">Delete session</button>
+  </form>
+</section>
+{{ end }}

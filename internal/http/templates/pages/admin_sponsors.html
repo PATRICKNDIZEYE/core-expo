@@ -1,0 +1,139 @@
+{{ define "content" }}
+<section class="space-y-5" x-data="{ add: false }">
+  <div class="flex flex-wrap items-end justify-between gap-4">
+    <div>
+      <div class="text-[11px] uppercase tracking-widest text-slate-muted font-bold">Programme & partners</div>
+      <h1 class="mt-1 text-xl font-black tracking-tight text-slate-ink">Sponsors</h1>
+      <p class="text-sm text-slate-muted mt-0.5">Organisations backing the fair, grouped by tier on the public <a href="/sponsors" class="text-brand-700 font-semibold hover:underline">/sponsors</a> page. Distinct from promoted stands.</p>
+    </div>
+    <button @click="add = !add"
+            class="rounded-md bg-brand-600 hover:bg-brand-700 text-white text-sm font-bold px-4 py-2 transition">
+      <span x-show="!add">+ Add sponsor</span><span x-show="add" x-cloak>Close</span>
+    </button>
+  </div>
+
+  <!-- Create -->
+  <form x-show="add" x-cloak method="post" action="/admin/sponsors" enctype="multipart/form-data"
+        class="rounded-lg bg-white border border-slate-soft shadow-card p-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+    <input type="hidden" name="csrf" value="{{ .CSRF }}" />
+    <label class="block text-sm">
+      <span class="font-semibold text-slate-ink">Name *</span>
+      <input name="name" required maxlength="120" class="mt-1 w-full rounded-md border-slate-soft text-sm" />
+    </label>
+    <label class="block text-sm">
+      <span class="font-semibold text-slate-ink">Tier</span>
+      <select name="tier" class="mt-1 w-full rounded-md border-slate-soft text-sm">
+        {{ range .Page.Tiers }}<option value="{{ . }}">{{ . }}</option>{{ end }}
+      </select>
+    </label>
+    <label class="block text-sm">
+      <span class="font-semibold text-slate-ink">Display order</span>
+      <input name="display_order" type="number" value="0" class="mt-1 w-full rounded-md border-slate-soft text-sm" />
+    </label>
+    <label class="block text-sm">
+      <span class="font-semibold text-slate-ink">Logo <span class="font-normal text-slate-muted">(JPG/PNG/WebP)</span></span>
+      <input type="file" name="logo" accept="image/jpeg,image/png,image/webp"
+             class="mt-1 w-full text-sm text-slate-muted file:mr-3 file:rounded-md file:border-0 file:bg-brand-50 file:px-3 file:py-1.5 file:text-xs file:font-bold file:text-brand-700" />
+      <input name="logo_url" maxlength="500" placeholder="…or paste an image URL" class="mt-1 w-full rounded-md border-slate-soft text-sm" />
+    </label>
+    <label class="block text-sm">
+      <span class="font-semibold text-slate-ink">Website</span>
+      <input name="website" maxlength="500" placeholder="https://…" class="mt-1 w-full rounded-md border-slate-soft text-sm" />
+    </label>
+    <label class="block text-sm">
+      <span class="font-semibold text-slate-ink">Linked stand (optional)</span>
+      {{ template "combobox" (dict "Name" "exhibitor_id" "Options" .Page.ExhibitorOpts "Selected" "" "Placeholder" "Search approved stands…" "Empty" "— none —") }}
+    </label>
+    <label class="block text-sm sm:col-span-2">
+      <span class="font-semibold text-slate-ink">Blurb</span>
+      <input name="blurb" maxlength="300" class="mt-1 w-full rounded-md border-slate-soft text-sm" />
+    </label>
+    <div class="flex items-end justify-between gap-3">
+      <label class="inline-flex items-center gap-2 text-sm font-semibold text-slate-ink pb-2">
+        <input type="checkbox" name="is_active" checked class="rounded border-slate-soft text-brand-600" /> Active
+      </label>
+      <button class="rounded-md bg-slate-ink hover:bg-slate-deep text-white text-sm font-bold px-4 py-2 transition">Save sponsor</button>
+    </div>
+  </form>
+
+  <!-- List -->
+  {{ if .Page.Rows }}
+  <div class="space-y-3">
+    {{ range $s := .Page.Rows }}
+    <details class="rounded-lg bg-white border border-slate-soft shadow-card">
+      <summary class="flex items-center gap-3 p-4 cursor-pointer select-none">
+        {{ if $s.LogoURL }}
+          <img src="{{ $s.LogoURL }}" alt="" class="h-9 w-9 rounded-md object-contain bg-slate-bg border border-slate-soft" />
+        {{ else }}
+          <div class="h-9 w-9 rounded-md bg-brand-50 border border-brand-100 flex items-center justify-center text-brand-700 font-black">{{ upper (slice $s.Name 0 1) }}</div>
+        {{ end }}
+        <div class="min-w-0 flex-1">
+          <div class="font-bold text-sm text-slate-ink truncate">{{ $s.Name }}</div>
+          <div class="text-xs text-slate-muted">order {{ $s.DisplayOrder }}{{ if $s.ExhibitorSlug }} · stand: /e/{{ deref_str $s.ExhibitorSlug }}{{ end }}</div>
+        </div>
+        <span class="inline-flex items-center rounded-full bg-slate-bg border border-slate-soft px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-slate-muted">{{ $s.Tier }}</span>
+        {{ if $s.IsActive }}
+          <span class="inline-flex items-center rounded-full bg-emerald-50 border border-emerald-100 text-emerald-700 px-2 py-0.5 text-[10px] font-bold uppercase">active</span>
+        {{ else }}
+          <span class="inline-flex items-center rounded-full bg-slate-bg border border-slate-soft text-slate-muted px-2 py-0.5 text-[10px] font-bold uppercase">hidden</span>
+        {{ end }}
+      </summary>
+      <div class="border-t border-slate-soft p-4">
+        <form method="post" action="/admin/sponsors/{{ $s.ID }}" enctype="multipart/form-data" class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <input type="hidden" name="csrf" value="{{ $.CSRF }}" />
+          <label class="block text-sm">
+            <span class="font-semibold text-slate-ink">Name *</span>
+            <input name="name" required maxlength="120" value="{{ $s.Name }}" class="mt-1 w-full rounded-md border-slate-soft text-sm" />
+          </label>
+          <label class="block text-sm">
+            <span class="font-semibold text-slate-ink">Tier</span>
+            <select name="tier" class="mt-1 w-full rounded-md border-slate-soft text-sm">
+              {{ range $t := $.Page.Tiers }}<option value="{{ $t }}" {{ if eq $s.Tier $t }}selected{{ end }}>{{ $t }}</option>{{ end }}
+            </select>
+          </label>
+          <label class="block text-sm">
+            <span class="font-semibold text-slate-ink">Display order</span>
+            <input name="display_order" type="number" value="{{ $s.DisplayOrder }}" class="mt-1 w-full rounded-md border-slate-soft text-sm" />
+          </label>
+          <label class="block text-sm">
+            <span class="font-semibold text-slate-ink">Logo <span class="font-normal text-slate-muted">(upload replaces current)</span></span>
+            <input type="file" name="logo" accept="image/jpeg,image/png,image/webp"
+                   class="mt-1 w-full text-sm text-slate-muted file:mr-3 file:rounded-md file:border-0 file:bg-brand-50 file:px-3 file:py-1.5 file:text-xs file:font-bold file:text-brand-700" />
+            <input name="logo_url" maxlength="500" value="{{ $s.LogoURL }}" placeholder="…or paste an image URL" class="mt-1 w-full rounded-md border-slate-soft text-sm" />
+          </label>
+          <label class="block text-sm">
+            <span class="font-semibold text-slate-ink">Website</span>
+            <input name="website" maxlength="500" value="{{ $s.Website }}" class="mt-1 w-full rounded-md border-slate-soft text-sm" />
+          </label>
+          <label class="block text-sm">
+            <span class="font-semibold text-slate-ink">Linked stand</span>
+            {{ $selid := "" }}{{ if $s.ExhibitorID }}{{ $selid = $s.ExhibitorID.String }}{{ end }}
+            {{ template "combobox" (dict "Name" "exhibitor_id" "Options" $.Page.ExhibitorOpts "Selected" $selid "Placeholder" "Search approved stands…" "Empty" "— none —") }}
+          </label>
+          <label class="block text-sm sm:col-span-2">
+            <span class="font-semibold text-slate-ink">Blurb</span>
+            <input name="blurb" maxlength="300" value="{{ $s.Blurb }}" class="mt-1 w-full rounded-md border-slate-soft text-sm" />
+          </label>
+          <div class="flex items-end justify-between gap-3">
+            <label class="inline-flex items-center gap-2 text-sm font-semibold text-slate-ink pb-2">
+              <input type="checkbox" name="is_active" {{ if $s.IsActive }}checked{{ end }} class="rounded border-slate-soft text-brand-600" /> Active
+            </label>
+            <button class="rounded-md bg-slate-ink hover:bg-slate-deep text-white text-sm font-bold px-4 py-2 transition">Update</button>
+          </div>
+        </form>
+        <form method="post" action="/admin/sponsors/{{ $s.ID }}/delete" class="mt-3 text-right"
+              onsubmit="return confirm('Delete sponsor “{{ $s.Name }}”?')">
+          <input type="hidden" name="csrf" value="{{ $.CSRF }}" />
+          <button class="text-xs font-bold text-red-600 hover:text-red-700">Delete sponsor</button>
+        </form>
+      </div>
+    </details>
+    {{ end }}
+  </div>
+  {{ else }}
+  <div class="rounded-lg border border-dashed border-slate-ring bg-white p-8 text-center text-sm text-slate-muted">
+    No sponsors yet — add the first one above.
+  </div>
+  {{ end }}
+</section>
+{{ end }}

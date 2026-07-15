@@ -10,6 +10,9 @@ func TestLoadParsesAllPages(t *testing.T) {
 	for _, page := range []string{
 		"my_dashboard", "my_profile", "my_products", "my_offers",
 		"my_analytics", "my_account", "my_account_delete", "storefront",
+		"map", "map_booth_card", "sponsors", "events", "event_show",
+		"admin_sponsors", "admin_promotions", "admin_events", "admin_event_show",
+		"admin_booths_plan", "admin_floorplan",
 	} {
 		if _, ok := reg.sets[page]; !ok {
 			t.Errorf("missing page template %q", page)

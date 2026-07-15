@@ -1,0 +1,86 @@
+{{ define "content" }}
+<section class="space-y-5">
+  <div>
+    <div class="text-[11px] uppercase tracking-widest text-slate-muted font-bold">Programme & partners</div>
+    <h1 class="mt-1 text-xl font-black tracking-tight text-slate-ink">Promoted stands</h1>
+    <p class="text-sm text-slate-muted mt-0.5">Time-boxed visibility boosts for approved exhibitors. A live promotion puts the stand in the home-page "Promoted" strip with a badge; it disappears when the window ends.</p>
+  </div>
+
+  <!-- Create -->
+  <form method="post" action="/admin/promotions"
+        class="rounded-lg bg-white border border-slate-soft shadow-card p-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+    <input type="hidden" name="csrf" value="{{ .CSRF }}" />
+    <label class="block text-sm lg:col-span-2">
+      <span class="font-semibold text-slate-ink">Exhibitor *</span>
+      {{ template "combobox" (dict "Name" "exhibitor_id" "Options" .Page.ExhibitorOpts "Selected" "" "Placeholder" "Search approved exhibitors…" "Empty" "") }}
+    </label>
+    <label class="block text-sm">
+      <span class="font-semibold text-slate-ink">Slot</span>
+      <select name="slot" class="mt-1 w-full rounded-md border-slate-soft text-sm">
+        {{ range .Page.Slots }}<option value="{{ . }}" {{ if eq . "featured" }}selected{{ end }}>{{ . }}</option>{{ end }}
+      </select>
+    </label>
+    <label class="block text-sm">
+      <span class="font-semibold text-slate-ink">Starts *</span>
+      <input type="datetime-local" name="starts_at" required class="mt-1 w-full rounded-md border-slate-soft text-sm" />
+    </label>
+    <label class="block text-sm">
+      <span class="font-semibold text-slate-ink">Ends *</span>
+      <input type="datetime-local" name="ends_at" required class="mt-1 w-full rounded-md border-slate-soft text-sm" />
+    </label>
+    <div class="lg:col-span-5 text-right">
+      <button class="rounded-md bg-brand-600 hover:bg-brand-700 text-white text-sm font-bold px-4 py-2 transition">Start promotion</button>
+    </div>
+  </form>
+
+  <!-- List -->
+  {{ if .Page.Rows }}
+  <div class="rounded-lg bg-white border border-slate-soft shadow-card overflow-hidden">
+    <table class="w-full text-sm">
+      <thead>
+        <tr class="text-left text-[11px] uppercase tracking-widest text-slate-muted border-b border-slate-soft">
+          <th class="px-4 py-2.5 font-bold">Exhibitor</th>
+          <th class="px-4 py-2.5 font-bold">Slot</th>
+          <th class="px-4 py-2.5 font-bold">Window (Kigali)</th>
+          <th class="px-4 py-2.5 font-bold">Status</th>
+          <th class="px-4 py-2.5"></th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-slate-soft">
+        {{ range .Page.Rows }}
+        <tr>
+          <td class="px-4 py-3 font-semibold text-slate-ink">
+            <a href="/e/{{ .ExhibitorSlug }}" class="hover:text-brand-700">{{ .ExhibitorName }}</a>
+          </td>
+          <td class="px-4 py-3">
+            <span class="inline-flex items-center rounded-full bg-slate-bg border border-slate-soft px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-slate-muted">{{ .Slot }}</span>
+          </td>
+          <td class="px-4 py-3 font-mono text-xs text-slate-muted">{{ dtlocal .StartsAt }} → {{ dtlocal .EndsAt }}</td>
+          <td class="px-4 py-3">
+            {{ if .EndsAt.Before $.Page.Now }}
+              <span class="inline-flex items-center rounded-full bg-slate-bg border border-slate-soft text-slate-muted px-2 py-0.5 text-[10px] font-bold uppercase">ended</span>
+            {{ else if .StartsAt.After $.Page.Now }}
+              <span class="inline-flex items-center rounded-full bg-amber-50 border border-amber-100 text-amber-700 px-2 py-0.5 text-[10px] font-bold uppercase">upcoming</span>
+            {{ else }}
+              <span class="inline-flex items-center rounded-full bg-emerald-50 border border-emerald-100 text-emerald-700 px-2 py-0.5 text-[10px] font-bold uppercase">live</span>
+            {{ end }}
+          </td>
+          <td class="px-4 py-3 text-right">
+            <form method="post" action="/admin/promotions/{{ .ID }}/delete"
+                  onsubmit="return confirm('End this promotion for {{ .ExhibitorName }}?')">
+              <input type="hidden" name="csrf" value="{{ $.CSRF }}" />
+              <button class="text-xs font-bold text-red-600 hover:text-red-700">Remove</button>
+            </form>
+          </td>
+        </tr>
+        {{ end }}
+      </tbody>
+    </table>
+  </div>
+  {{ else }}
+  <div class="rounded-lg border border-dashed border-slate-ring bg-white p-8 text-center text-sm text-slate-muted">
+    No promotions yet — start one above to boost a stand.
+  </div>
+  {{ end }}
+</section>
+{{ end }}

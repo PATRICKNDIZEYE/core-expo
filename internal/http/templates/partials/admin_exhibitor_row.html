@@ -39,10 +39,13 @@
             hx-post="/admin/exhibitors/{{ $row.ID }}/assign"
             hx-headers='{"X-CSRF-Token":"{{ $csrf }}"}'
             hx-target="#exh-{{ $row.ID }}" hx-swap="outerHTML">
-        <select name="booth_code" class="rounded-md border border-slate-ring bg-white text-xs px-2 py-1.5 focus:outline-none focus:ring-2 focus:ring-brand-500/40">
-          <option value="">— booth —</option>
-          {{ range $avail }}<option value="{{ .Code }}" {{ if eq .Code (deref_str $row.BoothCode) }}selected{{ end }}>{{ .Code }}</option>{{ end }}
-        </select>
+        {{/* datalist = native searchable combobox; booth codes are the value itself */}}
+        <input name="booth_code" list="booths-{{ $row.ID }}" value="{{ deref_str $row.BoothCode }}"
+               placeholder="booth…" autocomplete="off"
+               class="w-24 rounded-md border border-slate-ring bg-white text-xs px-2 py-1.5 focus:outline-none focus:ring-2 focus:ring-brand-500/40" />
+        <datalist id="booths-{{ $row.ID }}">
+          {{ range $avail }}<option value="{{ .Code }}"></option>{{ end }}
+        </datalist>
         <button class="rounded-md border border-slate-soft bg-white hover:bg-slate-bg text-slate-ink text-xs font-semibold px-3 py-1.5 transition" type="submit">Assign</button>
       </form>
     </div>

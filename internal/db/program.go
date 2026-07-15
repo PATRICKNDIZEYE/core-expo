@@ -193,14 +193,14 @@ func (r *ProgramRepo) PromotedExhibitors(ctx context.Context, slot string, limit
 
 const eventCols = `ev.id, ev.slug, ev.title, ev.kind, ev.description, ev.venue,
 	ev.starts_at, ev.ends_at, ev.capacity, ev.audience, ev.entry_fee_cents,
-	ev.host_exhibitor_id, ev.is_published, ev.created_at,
+	ev.host_exhibitor_id, ev.image_url, ev.is_published, ev.created_at,
 	(SELECT count(*) FROM program_registrations pr WHERE pr.event_id = ev.id) AS registered`
 
 func scanEvent(row pgx.Row, ev *domain.ProgramEvent) error {
 	return row.Scan(
 		&ev.ID, &ev.Slug, &ev.Title, &ev.Kind, &ev.Description, &ev.Venue,
 		&ev.StartsAt, &ev.EndsAt, &ev.Capacity, &ev.Audience, &ev.EntryFeeCents,
-		&ev.HostExhibitorID, &ev.IsPublished, &ev.CreatedAt, &ev.Registered,
+		&ev.HostExhibitorID, &ev.ImageURL, &ev.IsPublished, &ev.CreatedAt, &ev.Registered,
 	)
 }
 
@@ -240,23 +240,35 @@ func (r *ProgramRepo) EventBySlug(ctx context.Context, slug string) (domain.Prog
 	return ev, err
 }
 
+// EventByID fetches any event regardless of publish state (admin console).
+func (r *ProgramRepo) EventByID(ctx context.Context, id uuid.UUID) (domain.ProgramEvent, error) {
+	var ev domain.ProgramEvent
+	err := scanEvent(r.Pool.QueryRow(ctx,
+		`SELECT `+eventCols+` FROM program_events ev WHERE ev.id = $1`, id), &ev)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return ev, ErrNotFound
+	}
+	return ev, err
+}
+
 func (r *ProgramRepo) CreateEvent(ctx context.Context, ev domain.ProgramEvent) error {
 	_, err := r.Pool.Exec(ctx,
 		`INSERT INTO program_events
-		   (slug, title, kind, description, venue, starts_at, ends_at, capacity, audience, entry_fee_cents, is_published)
-		 VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)`,
+		   (slug, title, kind, description, venue, starts_at, ends_at, capacity, audience, entry_fee_cents, image_url, is_published)
+		 VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)`,
 		ev.Slug, ev.Title, ev.Kind, ev.Description, ev.Venue,
-		ev.StartsAt, ev.EndsAt, ev.Capacity, ev.Audience, ev.EntryFeeCents, ev.IsPublished)
+		ev.StartsAt, ev.EndsAt, ev.Capacity, ev.Audience, ev.EntryFeeCents, ev.ImageURL, ev.IsPublished)
 	return err
 }
 
 func (r *ProgramRepo) UpdateEvent(ctx context.Context, ev domain.ProgramEvent) error {
 	ct, err := r.Pool.Exec(ctx,
 		`UPDATE program_events SET slug=$2, title=$3, kind=$4, description=$5, venue=$6,
-		        starts_at=$7, ends_at=$8, capacity=$9, audience=$10, entry_fee_cents=$11, is_published=$12
+		        starts_at=$7, ends_at=$8, capacity=$9, audience=$10, entry_fee_cents=$11,
+		        image_url=$12, is_published=$13
 		 WHERE id=$1`,
 		ev.ID, ev.Slug, ev.Title, ev.Kind, ev.Description, ev.Venue,
-		ev.StartsAt, ev.EndsAt, ev.Capacity, ev.Audience, ev.EntryFeeCents, ev.IsPublished)
+		ev.StartsAt, ev.EndsAt, ev.Capacity, ev.Audience, ev.EntryFeeCents, ev.ImageURL, ev.IsPublished)
 	if err != nil {
 		return err
 	}
@@ -268,6 +280,40 @@ func (r *ProgramRepo) UpdateEvent(ctx context.Context, ev domain.ProgramEvent) e
 
 func (r *ProgramRepo) DeleteEvent(ctx context.Context, id uuid.UUID) error {
 	ct, err := r.Pool.Exec(ctx, `DELETE FROM program_events WHERE id=$1`, id)
+	if err != nil {
+		return err
+	}
+	if ct.RowsAffected() == 0 {
+		return ErrNotFound
+	}
+	return nil
+}
+
+// ListRegistrations returns everyone signed up for an event, oldest first.
+func (r *ProgramRepo) ListRegistrations(ctx context.Context, eventID uuid.UUID) ([]domain.ProgramRegistration, error) {
+	rows, err := r.Pool.Query(ctx,
+		`SELECT id, event_id, name, email, created_at
+		 FROM program_registrations WHERE event_id = $1 ORDER BY created_at`, eventID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []domain.ProgramRegistration
+	for rows.Next() {
+		var pr domain.ProgramRegistration
+		if err := rows.Scan(&pr.ID, &pr.EventID, &pr.Name, &pr.Email, &pr.CreatedAt); err != nil {
+			return nil, err
+		}
+		out = append(out, pr)
+	}
+	return out, rows.Err()
+}
+
+// DeleteRegistration frees one seat; scoped by event so a stale form cannot
+// delete a registration belonging to another session.
+func (r *ProgramRepo) DeleteRegistration(ctx context.Context, eventID, regID uuid.UUID) error {
+	ct, err := r.Pool.Exec(ctx,
+		`DELETE FROM program_registrations WHERE id = $1 AND event_id = $2`, regID, eventID)
 	if err != nil {
 		return err
 	}

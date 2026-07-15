@@ -4,6 +4,7 @@ import (
 	"crypto/rand"
 	"encoding/hex"
 	"errors"
+	"fmt"
 	"io"
 	"mime/multipart"
 	"net/http"
@@ -16,6 +17,7 @@ import (
 
 	"github.com/patrickndizeye/expo-hub/internal/db"
 	"github.com/patrickndizeye/expo-hub/internal/domain"
+	"github.com/patrickndizeye/expo-hub/internal/http/view"
 )
 
 // myDashboardData is a small envelope for the exhibitor dashboard.
@@ -175,9 +177,10 @@ func parseVariants(r *http.Request) []domain.ProductVariant {
 // ---------- Profile (identity, contact, logo, socials, photos) ----------
 
 type myProfileData struct {
-	E             domain.Exhibitor
-	Subcategories []domain.Subcategory
-	Images        []domain.ExhibitorImage
+	E          domain.Exhibitor
+	SubcatOpts []view.Option
+	SubcatSel  string // selected subcategory id as text ("" = none)
+	Images     []domain.ExhibitorImage
 }
 
 func (d *Deps) MyProfileForm(w http.ResponseWriter, r *http.Request) {
@@ -187,8 +190,19 @@ func (d *Deps) MyProfileForm(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	subs, _ := d.DB.Venue.ListSubcategories(r.Context())
+	opts := make([]view.Option, 0, len(subs))
+	for _, sc := range subs {
+		opts = append(opts, view.Option{
+			Value: strconv.Itoa(sc.ID),
+			Label: fmt.Sprintf("Zone %s · %s (%s)", sc.ZoneID, sc.Label, sc.CategoryName),
+		})
+	}
+	sel := ""
+	if e.SubcategoryID != nil {
+		sel = strconv.Itoa(*e.SubcategoryID)
+	}
 	images, _ := d.DB.Exhibitors.ListImages(r.Context(), e.ID)
-	d.RenderApp(w, r, "my_profile", "Profile", myProfileData{E: e, Subcategories: subs, Images: images})
+	d.RenderApp(w, r, "my_profile", "Profile", myProfileData{E: e, SubcatOpts: opts, SubcatSel: sel, Images: images})
 }
 
 func (d *Deps) MyProfileSubmit(w http.ResponseWriter, r *http.Request) {

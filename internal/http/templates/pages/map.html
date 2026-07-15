@@ -42,8 +42,8 @@
         <svg id="floor-svg"
              viewBox="{{ .Page.ViewBox }}"
              preserveAspectRatio="xMidYMid meet"
-             class="w-full h-full bg-slate-bg select-none touch-none">
-          {{ range .Page.ZoneLabels }}{{ safeHTML . }}{{ end }}
+             class="w-full h-full select-none touch-none" style="background:#e5e9e5">
+          {{ safeHTML .Page.Scene }}
           {{ range .Page.SVGTiles }}{{ safeHTML . }}{{ end }}
         </svg>
       </div>

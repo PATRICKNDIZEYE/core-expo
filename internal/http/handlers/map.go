@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -11,13 +12,14 @@ import (
 
 	"github.com/patrickndizeye/expo-hub/internal/db"
 	"github.com/patrickndizeye/expo-hub/internal/domain"
+	"github.com/patrickndizeye/expo-hub/internal/venue"
 )
 
 // ---------- Public floor map ----------
 
 type mapData struct {
+	Scene       string // illustrated venue backdrop (SVG markup)
 	SVGTiles    []string
-	ZoneLabels  []string
 	Zones       []domain.Zone
 	Counts      db.BoothCounts
 	ViewBox     string
@@ -25,6 +27,18 @@ type mapData struct {
 	SearchJSON  string // JSON array for the client-side search index
 	ZoneJSON    string // zone → booth codes, for the zone chips
 	FocusCode   string // ?b=CODE deep link
+}
+
+// floorplanSpec loads the saved spec, falling back to the built-in default
+// when the floor plan was never saved (or the stored JSON is corrupt).
+func (d *Deps) floorplanSpec(ctx context.Context) venue.Spec {
+	if raw, err := d.DB.Venue.GetFloorplanSpec(ctx); err == nil {
+		if s, err := venue.ParseSpec(raw); err == nil {
+			return s
+		}
+		d.Log.Error("floorplan spec unparseable, using default")
+	}
+	return venue.DefaultSpec()
 }
 
 func (d *Deps) MapPage(w http.ResponseWriter, r *http.Request) {
@@ -38,7 +52,8 @@ func (d *Deps) MapPage(w http.ResponseWriter, r *http.Request) {
 	zones, _ := d.DB.Venue.ListZones(ctx)
 	counts, _ := d.DB.Venue.CountBooths(ctx)
 
-	vbX, vbY, vbW, vbH := fitPlanViewBox(booths)
+	spec := d.floorplanSpec(ctx)
+	vbX, vbY, vbW, vbH := venue.ViewBox(spec, 10)
 	tiles := make([]string, 0, len(booths))
 	for _, b := range booths {
 		tiles = append(tiles, renderPublicRect(b))
@@ -66,8 +81,8 @@ func (d *Deps) MapPage(w http.ResponseWriter, r *http.Request) {
 	focus := strings.ToUpper(strings.TrimSpace(r.URL.Query().Get("b")))
 
 	d.Render(w, r, "map", "map.title", mapData{
+		Scene:       venue.Scene(spec, zones, "RITF 2026 · VISITOR MAP"),
 		SVGTiles:    tiles,
-		ZoneLabels:  renderZoneLabels(booths, zones),
 		Zones:       zones,
 		Counts:      counts,
 		ViewBox:     fmt.Sprintf("%.1f %.1f %.1f %.1f", vbX, vbY, vbW, vbH),
@@ -110,39 +125,12 @@ func (d *Deps) MapBoothCard(w http.ResponseWriter, r *http.Request) {
 
 // ---------- SVG helpers ----------
 
-// fitPlanViewBox computes a padded viewBox (flipped-y SVG coords) that
-// contains every booth. Shared by the public map and the admin plan.
-func fitPlanViewBox(booths []db.BoothPlanRow) (x, y, w, h float64) {
-	minX, minY := 1e9, 1e9
-	maxX, maxY := -1e9, -1e9
-	for _, b := range booths {
-		if b.X0 < minX {
-			minX = b.X0
-		}
-		if b.Y0 < minY {
-			minY = b.Y0
-		}
-		if b.X1 > maxX {
-			maxX = b.X1
-		}
-		if b.Y1 > maxY {
-			maxY = b.Y1
-		}
-	}
-	if len(booths) == 0 {
-		minX, minY, maxX, maxY = 0, 0, 100, 60
-	}
-	pad := 6.0
-	w = (maxX + pad) - (minX - pad)
-	h = (maxY + pad) - (minY - pad)
-	// World y grows north; SVG y grows down, so the viewBox top is -(maxY+pad).
-	return minX - pad, -(maxY + pad), w, h
-}
-
-// renderPublicRect draws one booth for visitors: occupied booths take their
-// zone's colour, free booths stay white, reserved/blocked go muted. Every
+// renderPublicRect draws one booth for visitors in the illustrated-scene
+// style: occupied booths take a pale wash of their zone colour, free booths
+// stay white, reserved/blocked go muted. A small dot marks the door. Every
 // tile opens the public booth card via HTMX.
 func renderPublicRect(b db.BoothPlanRow) string {
+	const inset = 0.18
 	w := b.X1 - b.X0
 	h := b.Y1 - b.Y0
 	svgY := -(b.Y0 + h)
@@ -151,12 +139,13 @@ func renderPublicRect(b db.BoothPlanRow) string {
 	if !ok {
 		zc = "#d96e34"
 	}
-	fill, fillOp, stroke := "#ffffff", "1", "#b3a184"
+	edge := venue.Mix(zc, "#000000", 0.28)
+	fill, stroke := "#ffffff", edge
 	dash := ""
 	if b.ExhibitorName != nil {
-		fill, fillOp, stroke = zc, "0.28", zc
+		fill = venue.Mix(zc, "#ffffff", 0.62)
 	} else if b.Status == "reserved" || b.Status == "blocked" {
-		fill, fillOp, stroke = "#efe6d2", "1", "#cbbb9b"
+		fill, stroke = "#efe6d2", "#cbbb9b"
 		dash = ` stroke-dasharray="0.5 0.35"`
 	}
 
@@ -167,14 +156,14 @@ func renderPublicRect(b db.BoothPlanRow) string {
 
 	label := ""
 	if w >= 2.4 && h >= 1.6 {
-		fs := 0.75
+		fs := 0.85
 		if w >= 5 {
-			fs = 1.0
+			fs = 1.1
 		}
 		label = fmt.Sprintf(
-			`<text x="%.2f" y="%.2f" font-size="%.2f" font-weight="700" fill="#5c4a33"
+			`<text x="%.2f" y="%.2f" font-size="%.2f" font-weight="700" fill="%s"
 			       text-anchor="middle" dominant-baseline="central" pointer-events="none">%s</text>`,
-			b.X0+w/2, svgY+h/2, fs, escapeSVG(b.Code),
+			b.X0+w/2, svgY+h/2, fs, venue.Mix(zc, "#000000", 0.45), escapeSVG(b.Code),
 		)
 	}
 
@@ -182,66 +171,17 @@ func renderPublicRect(b db.BoothPlanRow) string {
 		`<g id="tile-%s" class="tile" data-code="%s" data-zone="%s"
 		    hx-get="/map/%s/card" hx-target="#map-card" hx-swap="innerHTML"
 		    style="cursor:pointer">
-		  <rect x="%.2f" y="%.2f" width="%.2f" height="%.2f" rx="0.4"
-		        fill="%s" fill-opacity="%s" stroke="%s" stroke-width="0.15"%s>
+		  <rect x="%.2f" y="%.2f" width="%.2f" height="%.2f" rx="0.45"
+		        fill="%s" stroke="%s" stroke-width="0.24"%s>
 		    <title>%s</title>
-		  </rect>%s
+		  </rect>
+		  <circle cx="%.2f" cy="%.2f" r="0.28" fill="%s" opacity="0.7" pointer-events="none"/>%s
 		</g>`,
 		b.Code, b.Code, b.ZoneID,
 		b.Code,
-		b.X0, svgY, w, h,
-		fill, fillOp, stroke, dash,
-		escapeSVG(title), label,
+		b.X0+inset, svgY+inset, w-2*inset, h-2*inset,
+		fill, stroke, dash,
+		escapeSVG(title),
+		b.DoorX, -b.DoorY, edge, label,
 	)
-}
-
-// renderZoneLabels emits one large watermark letter per zone, centred on the
-// zone's bounding box, so visitors can orient themselves at any zoom level.
-func renderZoneLabels(booths []db.BoothPlanRow, zones []domain.Zone) []string {
-	type bbox struct{ x0, y0, x1, y1 float64; ok bool }
-	boxes := map[string]*bbox{}
-	for _, b := range booths {
-		bb, exists := boxes[b.ZoneID]
-		if !exists {
-			bb = &bbox{x0: 1e9, y0: 1e9, x1: -1e9, y1: -1e9}
-			boxes[b.ZoneID] = bb
-		}
-		bb.ok = true
-		if b.X0 < bb.x0 {
-			bb.x0 = b.X0
-		}
-		if b.Y0 < bb.y0 {
-			bb.y0 = b.Y0
-		}
-		if b.X1 > bb.x1 {
-			bb.x1 = b.X1
-		}
-		if b.Y1 > bb.y1 {
-			bb.y1 = b.Y1
-		}
-	}
-	out := make([]string, 0, len(boxes))
-	for _, z := range zones {
-		bb := boxes[z.ID]
-		if bb == nil || !bb.ok {
-			continue
-		}
-		fs := (bb.y1 - bb.y0) * 0.6
-		if m := (bb.x1 - bb.x0) * 0.35; m < fs {
-			fs = m
-		}
-		if fs < 4 {
-			fs = 4
-		}
-		zc, ok := zoneColors[z.ID]
-		if !ok {
-			zc = "#d96e34"
-		}
-		out = append(out, fmt.Sprintf(
-			`<text x="%.2f" y="%.2f" font-size="%.1f" font-weight="900" fill="%s" fill-opacity="0.14"
-			       text-anchor="middle" dominant-baseline="central" pointer-events="none">%s</text>`,
-			(bb.x0+bb.x1)/2, -(bb.y0+bb.y1)/2, fs, zc, escapeSVG(z.ID),
-		))
-	}
-	return out
 }

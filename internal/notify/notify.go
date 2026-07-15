@@ -11,6 +11,7 @@ import (
 	"io"
 	"log/slog"
 	"net/http"
+	"net/mail"
 	"net/smtp"
 	"time"
 
@@ -58,7 +59,12 @@ func (s *Sender) sendEmail(to, code string) error {
 	if s.Cfg.SMTPUser != "" {
 		auth = smtp.PlainAuth("", s.Cfg.SMTPUser, s.Cfg.SMTPPass, s.Cfg.SMTPHost)
 	}
-	return smtp.SendMail(addr, auth, s.Cfg.SMTPFrom, []string{to}, []byte(msg))
+	// The envelope sender must be a bare address; SMTPFrom may carry a display name.
+	envFrom := s.Cfg.SMTPFrom
+	if a, err := mail.ParseAddress(s.Cfg.SMTPFrom); err == nil {
+		envFrom = a.Address
+	}
+	return smtp.SendMail(addr, auth, envFrom, []string{to}, []byte(msg))
 }
 
 func (s *Sender) sendWhatsApp(ctx context.Context, to, code string) error {

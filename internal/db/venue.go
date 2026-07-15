@@ -339,6 +339,77 @@ func (r *VenueRepo) BoothWithExhibitorByCode(ctx context.Context, code string) (
 	return b, err
 }
 
+// -------------------- Floor plan --------------------
+
+// GetFloorplanSpec returns the stored spec JSON, or ErrNotFound when the
+// floor plan has never been saved (callers fall back to venue.DefaultSpec).
+func (r *VenueRepo) GetFloorplanSpec(ctx context.Context) ([]byte, error) {
+	var raw []byte
+	err := r.Pool.QueryRow(ctx, `SELECT spec FROM floorplan WHERE id = 1`).Scan(&raw)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, ErrNotFound
+	}
+	return raw, err
+}
+
+func (r *VenueRepo) SaveFloorplanSpec(ctx context.Context, raw []byte) error {
+	_, err := r.Pool.Exec(ctx,
+		`INSERT INTO floorplan (id, spec, updated_at) VALUES (1, $1, now())
+		 ON CONFLICT (id) DO UPDATE SET spec = EXCLUDED.spec, updated_at = now()`, raw)
+	return err
+}
+
+// ApplyBooths reconciles the booths table with a freshly generated set, in
+// one transaction. Codes are the identity: existing codes get their geometry
+// refreshed (status and assignment untouched), new codes are inserted, and
+// stale codes are deleted — but only when no exhibitor holds them.
+func (r *VenueRepo) ApplyBooths(ctx context.Context, booths []domain.Booth) (upserted, deleted int64, err error) {
+	tx, err := r.Pool.Begin(ctx)
+	if err != nil {
+		return 0, 0, err
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+
+	batch := &pgx.Batch{}
+	codes := make([]string, 0, len(booths))
+	for _, b := range booths {
+		codes = append(codes, b.Code)
+		batch.Queue(
+			`INSERT INTO booths (code, zone_id, row_num, seat_num, x0, y0, x1, y1, door_x, door_y)
+			 VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)
+			 ON CONFLICT (code) DO UPDATE SET
+			   zone_id = EXCLUDED.zone_id,
+			   row_num = EXCLUDED.row_num, seat_num = EXCLUDED.seat_num,
+			   x0 = EXCLUDED.x0, y0 = EXCLUDED.y0,
+			   x1 = EXCLUDED.x1, y1 = EXCLUDED.y1,
+			   door_x = EXCLUDED.door_x, door_y = EXCLUDED.door_y`,
+			b.Code, b.ZoneID, b.RowNum, b.SeatNum, b.X0, b.Y0, b.X1, b.Y1, b.DoorX, b.DoorY)
+	}
+	br := tx.SendBatch(ctx, batch)
+	for range booths {
+		if _, err := br.Exec(); err != nil {
+			_ = br.Close()
+			return 0, 0, err
+		}
+	}
+	if err := br.Close(); err != nil {
+		return 0, 0, err
+	}
+	upserted = int64(len(booths))
+
+	ct, err := tx.Exec(ctx,
+		`DELETE FROM booths b
+		 WHERE b.code <> ALL($1)
+		   AND NOT EXISTS (SELECT 1 FROM exhibitor_booths eb WHERE eb.booth_id = b.id)`,
+		codes)
+	if err != nil {
+		return 0, 0, err
+	}
+	deleted = ct.RowsAffected()
+
+	return upserted, deleted, tx.Commit(ctx)
+}
+
 // AssignableExhibitor is a small row for the plan's assign dropdown.
 type AssignableExhibitor struct {
 	ID       string // uuid as text

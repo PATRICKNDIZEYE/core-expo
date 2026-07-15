@@ -1,0 +1,108 @@
+{{ define "content" }}
+<section class="space-y-5" x-data="{ add: false }">
+  <div class="flex flex-wrap items-end justify-between gap-4">
+    <div>
+      <div class="text-[11px] uppercase tracking-widest text-slate-muted font-bold">Programme & partners</div>
+      <h1 class="mt-1 text-xl font-black tracking-tight text-slate-ink">Fair programme</h1>
+      <p class="text-sm text-slate-muted mt-0.5">Forums, launches, workshops and B2B sessions. Capacity 0 = unlimited; capped sessions take public registrations on <a href="/events" class="text-brand-700 font-semibold hover:underline">/events</a>.</p>
+    </div>
+    <button @click="add = !add"
+            class="rounded-md bg-brand-600 hover:bg-brand-700 text-white text-sm font-bold px-4 py-2 transition">
+      <span x-show="!add">+ Add session</span><span x-show="add" x-cloak>Close</span>
+    </button>
+  </div>
+
+  <!-- Create -->
+  <form x-show="add" x-cloak method="post" action="/admin/events" enctype="multipart/form-data"
+        class="rounded-lg bg-white border border-slate-soft shadow-card p-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+    <input type="hidden" name="csrf" value="{{ .CSRF }}" />
+    <label class="block text-sm lg:col-span-2">
+      <span class="font-semibold text-slate-ink">Title *</span>
+      <input name="title" required maxlength="160" class="mt-1 w-full rounded-md border-slate-soft text-sm" />
+    </label>
+    <label class="block text-sm">
+      <span class="font-semibold text-slate-ink">Slug <span class="font-normal text-slate-muted">(blank = from title)</span></span>
+      <input name="slug" maxlength="160" placeholder="sme-business-forum" class="mt-1 w-full rounded-md border-slate-soft text-sm font-mono" />
+    </label>
+    <label class="block text-sm">
+      <span class="font-semibold text-slate-ink">Kind</span>
+      <select name="kind" class="mt-1 w-full rounded-md border-slate-soft text-sm">
+        {{ range .Page.Kinds }}<option value="{{ . }}" {{ if eq . "forum" }}selected{{ end }}>{{ . }}</option>{{ end }}
+      </select>
+    </label>
+    <label class="block text-sm">
+      <span class="font-semibold text-slate-ink">Audience</span>
+      <select name="audience" class="mt-1 w-full rounded-md border-slate-soft text-sm">
+        {{ range .Page.Audiences }}<option value="{{ . }}">{{ . }}</option>{{ end }}
+      </select>
+    </label>
+    <label class="block text-sm">
+      <span class="font-semibold text-slate-ink">Venue</span>
+      <input name="venue" maxlength="160" value="Gikondo Expo Grounds, Kigali" class="mt-1 w-full rounded-md border-slate-soft text-sm" />
+    </label>
+    <label class="block text-sm">
+      <span class="font-semibold text-slate-ink">Starts * (Kigali)</span>
+      <input type="datetime-local" name="starts_at" required class="mt-1 w-full rounded-md border-slate-soft text-sm" />
+    </label>
+    <label class="block text-sm">
+      <span class="font-semibold text-slate-ink">Ends * (Kigali)</span>
+      <input type="datetime-local" name="ends_at" required class="mt-1 w-full rounded-md border-slate-soft text-sm" />
+    </label>
+    <label class="block text-sm">
+      <span class="font-semibold text-slate-ink">Capacity <span class="font-normal text-slate-muted">(0 = unlimited)</span></span>
+      <input name="capacity" type="number" min="0" value="0" class="mt-1 w-full rounded-md border-slate-soft text-sm" />
+    </label>
+    <label class="block text-sm">
+      <span class="font-semibold text-slate-ink">Entry fee RWF <span class="font-normal text-slate-muted">(blank = free)</span></span>
+      <input name="entry_fee" type="number" min="0" class="mt-1 w-full rounded-md border-slate-soft text-sm" />
+    </label>
+    <label class="block text-sm sm:col-span-2">
+      <span class="font-semibold text-slate-ink">Description</span>
+      <textarea name="description" rows="3" maxlength="2000" class="mt-1 w-full rounded-md border-slate-soft text-sm"></textarea>
+    </label>
+    <label class="block text-sm">
+      <span class="font-semibold text-slate-ink">Image <span class="font-normal text-slate-muted">(JPG/PNG/WebP)</span></span>
+      <input type="file" name="image" accept="image/jpeg,image/png,image/webp"
+             class="mt-1 w-full text-sm text-slate-muted file:mr-3 file:rounded-md file:border-0 file:bg-brand-50 file:px-3 file:py-1.5 file:text-xs file:font-bold file:text-brand-700" />
+    </label>
+    <div class="flex items-end justify-between gap-3 sm:col-span-2 lg:col-span-3">
+      <label class="inline-flex items-center gap-2 text-sm font-semibold text-slate-ink">
+        <input type="checkbox" name="is_published" class="rounded border-slate-soft text-brand-600" /> Publish immediately
+      </label>
+      <button class="rounded-md bg-slate-ink hover:bg-slate-deep text-white text-sm font-bold px-4 py-2 transition">Save session</button>
+    </div>
+  </form>
+
+  <!-- List -->
+  {{ if .Page.Rows }}
+  <div class="space-y-3">
+    {{ range $ev := .Page.Rows }}
+    <a href="/admin/events/{{ $ev.ID }}"
+       class="flex flex-wrap items-center gap-3 p-4 rounded-lg bg-white border border-slate-soft shadow-card hover:border-brand-200 hover:bg-brand-50/30 transition">
+      <div class="font-mono text-xs font-bold text-slate-muted w-32 shrink-0">
+        {{ dtlocal $ev.StartsAt }}
+      </div>
+      <div class="min-w-0 flex-1">
+        <div class="font-bold text-sm text-slate-ink truncate">{{ $ev.Title }}</div>
+        <div class="text-xs text-slate-muted truncate">/events/{{ $ev.Slug }} · {{ $ev.Venue }}</div>
+      </div>
+      <span class="inline-flex items-center rounded-full bg-slate-bg border border-slate-soft px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-slate-muted">{{ $ev.Kind }}</span>
+      <span class="inline-flex items-center rounded-md bg-slate-bg border border-slate-soft px-2 py-0.5 text-xs font-bold text-slate-ink">
+        {{ $ev.Registered }}{{ if gt $ev.Capacity 0 }}/{{ $ev.Capacity }}{{ end }} reg.
+      </span>
+      {{ if $ev.IsPublished }}
+        <span class="inline-flex items-center rounded-full bg-emerald-50 border border-emerald-100 text-emerald-700 px-2 py-0.5 text-[10px] font-bold uppercase">published</span>
+      {{ else }}
+        <span class="inline-flex items-center rounded-full bg-amber-50 border border-amber-100 text-amber-700 px-2 py-0.5 text-[10px] font-bold uppercase">draft</span>
+      {{ end }}
+      <span class="text-xs font-bold text-brand-700">Manage →</span>
+    </a>
+    {{ end }}
+  </div>
+  {{ else }}
+  <div class="rounded-lg border border-dashed border-slate-ring bg-white p-8 text-center text-sm text-slate-muted">
+    No sessions yet — add the first one above.
+  </div>
+  {{ end }}
+</section>
+{{ end }}

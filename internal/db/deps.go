@@ -12,6 +12,7 @@ type Deps struct {
 	Exhibitors *ExhibitorRepo
 	Analytics  *AnalyticsRepo
 	OTP        *OTPRepo
+	Program    *ProgramRepo
 }
 
 func NewDeps(pool *pgxpool.Pool) *Deps {
@@ -23,6 +24,7 @@ func NewDeps(pool *pgxpool.Pool) *Deps {
 		Exhibitors: NewExhibitorRepo(pool),
 		Analytics:  NewAnalyticsRepo(pool),
 		OTP:        NewOTPRepo(pool),
+		Program:    NewProgramRepo(pool),
 	}
 }
 

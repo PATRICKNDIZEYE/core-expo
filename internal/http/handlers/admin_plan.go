@@ -12,6 +12,8 @@ import (
 
 	"github.com/patrickndizeye/expo-hub/internal/db"
 	"github.com/patrickndizeye/expo-hub/internal/domain"
+	"github.com/patrickndizeye/expo-hub/internal/http/view"
+	"github.com/patrickndizeye/expo-hub/internal/venue"
 )
 
 // Named colours for booth status, mirrored in the SVG rects and the panel.
@@ -33,6 +35,7 @@ var zoneColors = map[string]string{
 // ---------- Plan page ----------
 
 type planData struct {
+	Scene        string   // illustrated venue backdrop (SVG markup)
 	SVGTiles     []string // pre-rendered <g> for every booth
 	Zones        []domain.Zone
 	Statuses     []string
@@ -57,7 +60,8 @@ func (d *Deps) AdminBoothsPlan(w http.ResponseWriter, r *http.Request) {
 	zones, _ := d.DB.Venue.ListZones(ctx)
 	counts, _ := d.DB.Venue.CountBooths(ctx)
 
-	vbX, vbY, vbW, vbH := fitPlanViewBox(booths)
+	spec := d.floorplanSpec(ctx)
+	vbX, vbY, vbW, vbH := venue.ViewBox(spec, 10)
 	viewBox := fmt.Sprintf("%.1f %.1f %.1f %.1f", vbX, vbY, vbW, vbH)
 	aspect := fmt.Sprintf("%.1f / %.1f", vbW, vbH)
 
@@ -73,6 +77,7 @@ func (d *Deps) AdminBoothsPlan(w http.ResponseWriter, r *http.Request) {
 		{"blocked", "Blocked", statusColor["blocked"].Fill},
 	}
 	d.RenderApp(w, r, "admin_booths_plan", "Floor plan", planData{
+		Scene:       venue.Scene(spec, zones, "RITF 2026 · FLOOR PLAN"),
 		SVGTiles:    tiles,
 		Zones:       zones,
 		Counts:      counts,
@@ -91,7 +96,8 @@ func (d *Deps) AdminBoothsPlan(w http.ResponseWriter, r *http.Request) {
 
 type boothPanelData struct {
 	B             db.BoothWithExhibitor
-	Exhibitors    []db.AssignableExhibitor
+	ExhibitorOpts []view.Option
+	SelectedExh   string // current exhibitor id as text ("" = unassigned)
 	Statuses      []string
 	StatusColor   map[string]struct{ Fill, Stroke, Ink string }
 	SVGReplace    string // pre-rendered rect for out-of-band swap
@@ -115,17 +121,31 @@ func (d *Deps) renderPanel(w http.ResponseWriter, r *http.Request, code, flashOK
 	}
 	exhibitors, _ := d.DB.Venue.ListAssignableExhibitors(r.Context())
 
+	cur := ""
+	if b.ExhibitorID != nil {
+		cur = b.ExhibitorID.String()
+	}
+	opts := make([]view.Option, 0, len(exhibitors))
+	for _, ax := range exhibitors {
+		label := ax.Name
+		if ax.Assigned && ax.ID != cur {
+			label += " · assigned elsewhere"
+		}
+		opts = append(opts, view.Option{Value: ax.ID, Label: label})
+	}
+
 	// Pre-render the SVG replacement (out-of-band swap target).
 	svgRect := renderPlanRect(planRectFromWithExhibitor(b), true /*oob*/)
 
 	d.Render(w, r, "admin_booth_panel", "Booth "+code, boothPanelData{
-		B:           b,
-		Exhibitors:  exhibitors,
-		Statuses:    []string{"available", "reserved", "assigned", "blocked"},
-		StatusColor: statusColor,
-		SVGReplace:  svgRect,
-		FlashOK:     flashOK,
-		FlashErr:    flashErr,
+		B:             b,
+		ExhibitorOpts: opts,
+		SelectedExh:   cur,
+		Statuses:      []string{"available", "reserved", "assigned", "blocked"},
+		StatusColor:   statusColor,
+		SVGReplace:    svgRect,
+		FlashOK:       flashOK,
+		FlashErr:      flashErr,
 	})
 }
 

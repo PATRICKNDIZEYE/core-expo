@@ -1,6 +1,9 @@
 {{ define "storefront_card" }}
 <a href="{{ if .E.BoothCode }}/stands/{{ .E.BoothCode }}{{ else }}/e/{{ .E.Slug }}{{ end }}"
    class="group relative flex flex-col rounded-lg bg-white border border-slate-soft hover:border-brand-200 hover:shadow-elev p-4 shadow-card transition">
+  {{ if .Badge }}
+    <span class="absolute -top-2 right-3 rounded-full bg-brand-600 text-white text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 shadow-card">{{ .Badge }}</span>
+  {{ end }}
   <div class="flex items-start gap-3">
     {{ if .E.LogoURL }}
       <img src="{{ .E.LogoURL }}" alt="" loading="lazy"

@@ -99,15 +99,7 @@
     <div class="p-5 sm:p-6 space-y-4">
       <label class="block">
         <span class="text-xs font-semibold text-slate-ink">{{ t .Lang "pf.zone" }}</span>
-        <select name="subcategory_id"
-                class="mt-1 w-full h-10 rounded-md border border-slate-ring bg-white px-3 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/40 focus:border-brand-600">
-          <option value="">{{ t .Lang "pf.none" }}</option>
-          {{ $cur := 0 }}
-          {{ if .Page.E.SubcategoryID }}{{ $cur = deref .Page.E.SubcategoryID }}{{ end }}
-          {{ range .Page.Subcategories }}
-            <option value="{{ .ID }}" {{ if eq .ID $cur }}selected{{ end }}>Zone {{ .ZoneID }} · {{ .Label }} ({{ .CategoryName }})</option>
-          {{ end }}
-        </select>
+        {{ template "combobox" (dict "Name" "subcategory_id" "Options" .Page.SubcatOpts "Selected" .Page.SubcatSel "Placeholder" (t .Lang "pf.none") "Empty" (t .Lang "pf.none")) }}
       </label>
     </div>
 

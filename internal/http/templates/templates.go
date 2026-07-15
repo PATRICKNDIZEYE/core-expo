@@ -73,6 +73,9 @@ func funcMap() template.FuncMap {
 			}
 			return fmt.Sprintf("%d m", int(m))
 		},
+		"tday":     i18n.FormatDay,
+		"tclock":   i18n.FormatClock,
+		"dtlocal":  i18n.FormatDTLocal,
 		"safeHTML": func(s string) template.HTML { return template.HTML(s) },
 		// safeJS embeds server-built JSON (json.Marshal HTML-escapes <>&) as a
 		// JS value; plain strings would be re-escaped into quoted JS strings.

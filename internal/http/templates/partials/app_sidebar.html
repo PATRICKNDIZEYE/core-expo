@@ -22,6 +22,10 @@
           {{ template "sidebar_link" (dict "path" "/admin/exhibitors"     "label" (t .Lang "nav.exhibitors") "current" .Path "icon" "users") }}
           {{ template "sidebar_link" (dict "path" "/admin/booths"         "label" (t .Lang "nav.booths")     "current" .Path "icon" "layout") }}
           {{ template "sidebar_link" (dict "path" "/admin/booths/plan"    "label" (t .Lang "nav.floorplan")  "current" .Path "icon" "map") }}
+          {{ template "sidebar_link" (dict "path" "/admin/floorplan"      "label" (t .Lang "nav.planeditor") "current" .Path "icon" "cog") }}
+          {{ template "sidebar_link" (dict "path" "/admin/sponsors"       "label" (t .Lang "nav.sponsors")   "current" .Path "icon" "star") }}
+          {{ template "sidebar_link" (dict "path" "/admin/promotions"     "label" (t .Lang "nav.promotions") "current" .Path "icon" "tag") }}
+          {{ template "sidebar_link" (dict "path" "/admin/events"         "label" (t .Lang "nav.events")     "current" .Path "icon" "clock") }}
           {{ template "sidebar_link" (dict "path" "/admin/analytics"      "label" (t .Lang "nav.analytics")  "current" .Path "icon" "bar") }}
         </div>
         <div>

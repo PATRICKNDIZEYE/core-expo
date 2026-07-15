@@ -217,11 +217,21 @@ type ProgramEvent struct {
 	Audience        string // all | trade | vip | youth
 	EntryFeeCents   *int64
 	HostExhibitorID *uuid.UUID
+	ImageURL        string
 	IsPublished     bool
 	CreatedAt       time.Time
 
 	// Registered is the current registration count (joined in list queries).
 	Registered int
+}
+
+// ProgramRegistration is one public sign-up for a capped programme session.
+type ProgramRegistration struct {
+	ID        uuid.UUID
+	EventID   uuid.UUID
+	Name      string
+	Email     string
+	CreatedAt time.Time
 }
 
 // Event is the analytics firehose row.

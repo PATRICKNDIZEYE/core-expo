@@ -35,17 +35,7 @@
       hx-target="#booth-panel" hx-swap="innerHTML">
   <label class="block">
     <span class="text-xs font-semibold text-slate-ink">Assign exhibitor</span>
-    <select name="exhibitor_id"
-            class="mt-1 w-full h-10 rounded-md border border-slate-ring bg-white px-3 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/40">
-      <option value="">— clear / unassigned —</option>
-      {{ $curID := "" }}
-      {{ if .ExhibitorID }}{{ $curID = printf "%s" .ExhibitorID }}{{ end }}
-      {{ range $.Page.Exhibitors }}
-        <option value="{{ .ID }}" {{ if eq .ID $curID }}selected{{ end }}>
-          {{ .Name }}{{ if and .Assigned (ne .ID $curID) }} · already assigned elsewhere{{ end }}
-        </option>
-      {{ end }}
-    </select>
+    {{ template "combobox" (dict "Name" "exhibitor_id" "Options" $.Page.ExhibitorOpts "Selected" $.Page.SelectedExh "Placeholder" "Search exhibitors…" "Empty" "— clear / unassigned —") }}
   </label>
   <button class="mt-2 w-full h-10 rounded-md bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold shadow-card transition">Save assignment</button>
 </form>

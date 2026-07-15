@@ -1,0 +1,299 @@
+{{ define "content" }}
+<section class="space-y-5" x-data="fpEditor()" x-init="init()">
+  <div class="flex flex-wrap items-end justify-between gap-4">
+    <div>
+      <div class="text-[11px] uppercase tracking-widest text-slate-muted font-bold">Venue</div>
+      <h1 class="mt-1 text-xl font-black tracking-tight text-slate-ink">Plan editor</h1>
+      <p class="text-sm text-slate-muted mt-0.5">Edit the venue layout — every change previews live. Saving regenerates booths: statuses and exhibitor assignments are kept, unassigned booths that no longer exist are removed.</p>
+    </div>
+    <div class="flex items-center gap-2">
+      <a href="/admin/booths/plan" class="rounded-md border border-slate-soft bg-white px-3.5 py-2 text-sm font-semibold text-slate-muted hover:text-slate-ink hover:bg-slate-bg transition">Floor plan →</a>
+      <button type="button" @click="resetDefault()"
+              class="rounded-md border border-slate-soft bg-white px-3.5 py-2 text-sm font-semibold text-slate-muted hover:text-slate-ink hover:bg-slate-bg transition">Reset to default</button>
+      <form method="post" action="/admin/floorplan" @submit="$refs.specField.value = JSON.stringify(spec)">
+        <input type="hidden" name="csrf" value="{{ .CSRF }}" />
+        <input type="hidden" name="spec" x-ref="specField" />
+        <button class="rounded-md bg-slate-ink hover:bg-slate-deep text-white px-4 py-2 text-sm font-bold transition"
+                onclick="return confirm('Save the plan and regenerate booths? Assigned booths keep their exhibitors; unassigned booths not in the new plan are deleted.')">
+          Save &amp; regenerate
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <div class="grid gap-4 lg:grid-cols-[minmax(0,1fr),400px]">
+    <!-- Preview -->
+    <div id="fp-wrap" class="rounded-lg bg-white border border-slate-soft shadow-card overflow-hidden self-start lg:sticky lg:top-20">
+      <div class="px-4 py-2.5 border-b border-slate-soft flex items-center justify-between gap-3 text-[11px] font-semibold text-slate-muted">
+        <div class="flex items-center gap-2">
+          <span class="inline-flex items-center gap-1.5">
+            <span class="h-2 w-2 rounded-full" :class="err ? 'bg-state-danger' : (busy ? 'bg-state-warning' : 'bg-state-success')"></span>
+            <span x-show="!err" x-text="busy ? 'Rendering…' : (count + ' booths')"></span>
+            <span x-show="err" x-cloak class="text-state-danger" x-text="err"></span>
+          </span>
+        </div>
+        <div class="flex items-center gap-1">
+          <button id="fp-zi" type="button" class="h-7 w-7 rounded-md border border-slate-soft bg-white hover:bg-slate-bg text-slate-ink font-bold text-sm leading-none transition">+</button>
+          <button id="fp-zo" type="button" class="h-7 w-7 rounded-md border border-slate-soft bg-white hover:bg-slate-bg text-slate-ink font-bold text-sm leading-none transition">−</button>
+          <button id="fp-rst" type="button" class="h-7 rounded-md border border-slate-soft bg-white hover:bg-slate-bg text-slate-muted hover:text-slate-ink text-xs font-semibold px-2.5 transition">Reset view</button>
+        </div>
+      </div>
+      <div class="map-stage" style="aspect-ratio: {{ .Page.AspectRatio }}; max-height: 72vh">
+        <svg id="fp-svg"
+             viewBox="{{ .Page.ViewBox }}"
+             preserveAspectRatio="xMidYMid meet"
+             class="w-full h-full select-none touch-none" style="background:#e5e9e5">
+          {{ safeHTML .Page.Scene }}
+        </svg>
+      </div>
+      <div class="border-t border-slate-soft px-4 py-2 text-[11px] text-slate-muted">
+        Preview only — nothing is stored until you save. Metres, origin at the main gate, north is up.
+      </div>
+    </div>
+
+    <!-- Editor panels -->
+    <div class="space-y-3 min-w-0">
+
+      <!-- Zone blocks -->
+      <details open class="fp-panel">
+        <summary>Zone blocks <span class="fp-hint" x-text="spec.blocks.length + ' blocks'"></span></summary>
+        <div class="p-3 space-y-3">
+          <template x-for="(b, i) in spec.blocks" :key="i">
+            <div class="rounded-md border border-slate-soft bg-slate-bg/50 p-2.5 space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2">
+                  <select x-model="b.zone" class="fp-in !w-16 font-bold">
+                    {{ range .Page.Zones }}<option value="{{ .ID }}">{{ .ID }}</option>{{ end }}
+                  </select>
+                  <select x-model="b.rows" class="fp-in !w-20">
+                    <option value="double">double</option>
+                    <option value="single">single</option>
+                  </select>
+                  <select x-model="b.orient" class="fp-in !w-14">
+                    <option value="h">h</option>
+                    <option value="v">v</option>
+                  </select>
+                </div>
+                <button type="button" @click="spec.blocks.splice(i,1)" class="fp-del" title="Remove block">✕</button>
+              </div>
+              <div class="grid grid-cols-4 gap-1.5">
+                <label class="fp-lab">x0 <input type="number" step="1" x-model.number="b.x0" class="fp-in" /></label>
+                <label class="fp-lab">y0 <input type="number" step="1" x-model.number="b.y0" class="fp-in" /></label>
+                <label class="fp-lab">x1 <input type="number" step="1" x-model.number="b.x1" class="fp-in" /></label>
+                <label class="fp-lab">y1 <input type="number" step="1" x-model.number="b.y1" class="fp-in" /></label>
+                <label class="fp-lab">w <input type="number" step="0.5" min="1" x-model.number="b.boothW" class="fp-in" /></label>
+                <label class="fp-lab">d <input type="number" step="0.5" min="1" x-model.number="b.boothD" class="fp-in" /></label>
+                <label class="fp-lab">aisle <input type="number" step="0.5" min="0" x-model.number="b.rowAisle" class="fp-in" /></label>
+                <label class="fp-lab">run <input type="number" step="1" min="1" x-model.number="b.runBooths" class="fp-in" /></label>
+                <label class="fp-lab">sub <input type="number" step="0.5" min="0" x-model.number="b.subAisle" class="fp-in" /></label>
+                <label class="fp-lab" x-show="b.rows === 'single'">face
+                  <select x-model.number="b.face" class="fp-in"><option value="-1">-1</option><option value="1">1</option></select>
+                </label>
+              </div>
+            </div>
+          </template>
+          <button type="button" @click="addBlock()" class="fp-add">+ Add block</button>
+          <p class="text-[11px] text-slate-muted">w/d = booth width &amp; depth (m) · aisle = gap between rows · run = booths before a sub-aisle · double rows are back-to-back pairs.</p>
+        </div>
+      </details>
+
+      <!-- Buildings & areas -->
+      <details class="fp-panel">
+        <summary>Buildings &amp; areas</summary>
+        <div class="p-3 space-y-3">
+          <template x-for="a in areas" :key="a.key">
+            <div class="flex items-center gap-1.5">
+              <span class="w-24 shrink-0 text-xs font-bold text-slate-ink" x-text="a.name"></span>
+              <label class="fp-lab">x0 <input type="number" step="1" x-model.number="spec[a.key].x0" class="fp-in" /></label>
+              <label class="fp-lab">y0 <input type="number" step="1" x-model.number="spec[a.key].y0" class="fp-in" /></label>
+              <label class="fp-lab">x1 <input type="number" step="1" x-model.number="spec[a.key].x1" class="fp-in" /></label>
+              <label class="fp-lab">y1 <input type="number" step="1" x-model.number="spec[a.key].y1" class="fp-in" /></label>
+            </div>
+          </template>
+          <div class="flex items-center gap-1.5 pt-1 border-t border-slate-soft">
+            <span class="w-24 shrink-0 text-xs font-bold text-slate-ink">Gate</span>
+            <label class="fp-lab">½ width <input type="number" step="1" min="4" x-model.number="spec.gate.halfWidth" class="fp-in" /></label>
+            <label class="fp-lab">lanes <input type="number" step="1" min="1" x-model.number="spec.gate.lanes" class="fp-in" /></label>
+            <label class="fp-lab">depth <input type="number" step="1" min="4" x-model.number="spec.gate.laneDepth" class="fp-in" /></label>
+          </div>
+        </div>
+      </details>
+
+      <!-- Gardens -->
+      <details class="fp-panel">
+        <summary>Gardens <span class="fp-hint" x-text="spec.gardens.length"></span></summary>
+        <div class="p-3 space-y-2">
+          <template x-for="(g, i) in spec.gardens" :key="i">
+            <div class="flex items-center gap-1.5">
+              <label class="fp-lab">x0 <input type="number" step="1" x-model.number="g.x0" class="fp-in" /></label>
+              <label class="fp-lab">y0 <input type="number" step="1" x-model.number="g.y0" class="fp-in" /></label>
+              <label class="fp-lab">x1 <input type="number" step="1" x-model.number="g.x1" class="fp-in" /></label>
+              <label class="fp-lab">y1 <input type="number" step="1" x-model.number="g.y1" class="fp-in" /></label>
+              <button type="button" @click="spec.gardens.splice(i,1)" class="fp-del">✕</button>
+            </div>
+          </template>
+          <button type="button" @click="spec.gardens.push({x0:-20,y0:20,x1:20,y1:40})" class="fp-add">+ Add garden</button>
+        </div>
+      </details>
+
+      <!-- POIs -->
+      <details class="fp-panel">
+        <summary>Points of interest <span class="fp-hint" x-text="spec.pois.length"></span></summary>
+        <div class="p-3 space-y-2">
+          <template x-for="(p, i) in spec.pois" :key="i">
+            <div class="flex items-center gap-1.5">
+              <input type="text" x-model="p.name" class="fp-in !w-32" placeholder="Name" />
+              <select x-model="p.kind" class="fp-in !w-20">
+                <option>info</option><option>toilet</option><option>firstaid</option><option>exit</option>
+                <option>cafe</option><option>gate</option><option>parking</option><option>food</option><option>arena</option>
+              </select>
+              <label class="fp-lab">x <input type="number" step="1" x-model.number="p.x" class="fp-in" /></label>
+              <label class="fp-lab">y <input type="number" step="1" x-model.number="p.y" class="fp-in" /></label>
+              <button type="button" @click="spec.pois.splice(i,1)" class="fp-del">✕</button>
+            </div>
+          </template>
+          <button type="button" @click="spec.pois.push({id:'poi-'+Date.now(),name:'New point',kind:'info',x:0,y:60})" class="fp-add">+ Add POI</button>
+        </div>
+      </details>
+
+      <!-- Corridors -->
+      <details class="fp-panel">
+        <summary>Corridors <span class="fp-hint" x-text="spec.corridors.length"></span></summary>
+        <div class="p-3 space-y-2">
+          <template x-for="(c, i) in spec.corridors" :key="i">
+            <div class="flex items-center gap-1.5">
+              <label class="fp-lab">x0 <input type="number" step="1" x-model.number="c[0]" class="fp-in" /></label>
+              <label class="fp-lab">y0 <input type="number" step="1" x-model.number="c[1]" class="fp-in" /></label>
+              <label class="fp-lab">x1 <input type="number" step="1" x-model.number="c[2]" class="fp-in" /></label>
+              <label class="fp-lab">y1 <input type="number" step="1" x-model.number="c[3]" class="fp-in" /></label>
+              <button type="button" @click="spec.corridors.splice(i,1)" class="fp-del">✕</button>
+            </div>
+          </template>
+          <button type="button" @click="spec.corridors.push([0,0,0,60])" class="fp-add">+ Add corridor</button>
+          <p class="text-[11px] text-slate-muted">Axis-aligned centrelines. The spine and the main cross aisle render wider automatically.</p>
+        </div>
+      </details>
+
+      <!-- Site & loop -->
+      <details class="fp-panel">
+        <summary>Site &amp; boulevard loop</summary>
+        <div class="p-3 space-y-3">
+          <div class="flex items-center gap-1.5">
+            <span class="w-24 shrink-0 text-xs font-bold text-slate-ink">Site</span>
+            <label class="fp-lab">x0 <input type="number" step="1" x-model.number="spec.site.x0" class="fp-in" /></label>
+            <label class="fp-lab">y0 <input type="number" step="1" x-model.number="spec.site.y0" class="fp-in" /></label>
+            <label class="fp-lab">x1 <input type="number" step="1" x-model.number="spec.site.x1" class="fp-in" /></label>
+            <label class="fp-lab">y1 <input type="number" step="1" x-model.number="spec.site.y1" class="fp-in" /></label>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <span class="w-24 shrink-0 text-xs font-bold text-slate-ink">Loop</span>
+            <label class="fp-lab">west <input type="number" step="1" x-model.number="spec.loop.west" class="fp-in" /></label>
+            <label class="fp-lab">east <input type="number" step="1" x-model.number="spec.loop.east" class="fp-in" /></label>
+            <label class="fp-lab">south <input type="number" step="1" x-model.number="spec.loop.south" class="fp-in" /></label>
+            <label class="fp-lab">north <input type="number" step="1" x-model.number="spec.loop.north" class="fp-in" /></label>
+            <label class="fp-lab">width <input type="number" step="0.5" min="2" x-model.number="spec.loop.width" class="fp-in" /></label>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <span class="w-24 shrink-0 text-xs font-bold text-slate-ink">Axes</span>
+            <label class="fp-lab">spine x <input type="number" step="1" x-model.number="spec.spineX" class="fp-in" /></label>
+            <label class="fp-lab">cross y <input type="number" step="1" x-model.number="spec.crossY" class="fp-in" /></label>
+          </div>
+        </div>
+      </details>
+    </div>
+  </div>
+</section>
+
+<style>
+  .fp-panel { border-radius: 16px; background: #fff; border: 1px solid #ecdfc4; box-shadow: 0 8px 28px rgba(90,60,25,0.10); overflow: hidden; }
+  .fp-panel > summary { cursor: pointer; padding: 10px 16px; font-weight: 800; font-size: 13px; color: #3b2a1c; user-select: none; display: flex; align-items: center; justify-content: space-between; }
+  .fp-panel[open] > summary { border-bottom: 1px solid #ecdfc4; }
+  .fp-hint { font-size: 11px; font-weight: 700; color: #8a7358; }
+  .fp-lab { display: inline-flex; align-items: center; gap: 4px; font-size: 10px; font-weight: 700; color: #8a7358; }
+  .fp-in { width: 4.2rem; border-radius: 8px; border: 1px solid #ecdfc4; padding: 4px 6px; font-size: 12px; color: #3b2a1c; background: #fff; }
+  .fp-in:focus { outline: 2px solid #e07f47; outline-offset: 0; border-color: #e07f47; }
+  .fp-del { flex-shrink: 0; height: 24px; width: 24px; border-radius: 6px; color: #b5502a; font-size: 11px; font-weight: 800; }
+  .fp-del:hover { background: #fbe0d5; }
+  .fp-add { border-radius: 8px; border: 1px dashed #b3a184; padding: 6px 12px; font-size: 12px; font-weight: 700; color: #8a7358; }
+  .fp-add:hover { background: #fdf8ee; color: #3b2a1c; }
+</style>
+
+<script src="/static/js/map.js" defer></script>
+<script>
+function fpEditor() {
+  return {
+    spec: {{ safeJS .Page.SpecJSON }},
+    def: {{ safeJS .Page.DefaultJSON }},
+    count: {{ .Page.BoothCount }},
+    busy: false,
+    err: '',
+    timer: null,
+    areas: [
+      { key: 'plaza',     name: 'Plaza' },
+      { key: 'foodCourt', name: 'Food court' },
+      { key: 'arena',     name: 'Arena' },
+      { key: 'adminBld',  name: 'Organizers' },
+      { key: 'parking',   name: 'Parking' },
+    ],
+    init() {
+      var self = this;
+      document.addEventListener('DOMContentLoaded', function () { self.wireMap(); });
+      if (document.readyState !== 'loading') this.wireMap();
+      this.$watch('spec', function () { self.queue(); });
+    },
+    wireMap() {
+      var svg = document.getElementById('fp-svg');
+      if (!svg || !window.ExpoMap || this.map) return;
+      this.map = ExpoMap(svg);
+      var m = this.map;
+      document.getElementById('fp-zi').addEventListener('click', m.zoomIn);
+      document.getElementById('fp-zo').addEventListener('click', m.zoomOut);
+      document.getElementById('fp-rst').addEventListener('click', m.reset);
+    },
+    addBlock() {
+      this.spec.blocks.push({
+        zone: '{{ if .Page.Zones }}{{ (index .Page.Zones 0).ID }}{{ else }}A{{ end }}',
+        x0: -30, y0: 60, x1: 30, y1: 80,
+        boothW: 3, boothD: 3, rows: 'double', rowAisle: 4,
+        runBooths: 10, subAisle: 3, orient: 'h', face: -1,
+      });
+    },
+    resetDefault() {
+      if (!confirm('Replace the current edits with the default RITF layout? (Nothing is saved until you press Save.)')) return;
+      this.spec = JSON.parse(JSON.stringify(this.def));
+    },
+    queue() {
+      var self = this;
+      clearTimeout(this.timer);
+      this.timer = setTimeout(function () { self.refresh(); }, 500);
+    },
+    refresh() {
+      var self = this;
+      this.busy = true;
+      var body = new URLSearchParams({ csrf: "{{ .CSRF }}", spec: JSON.stringify(this.spec) });
+      fetch('/admin/floorplan/preview', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: body.toString(),
+        credentials: 'same-origin',
+      }).then(function (r) {
+        if (!r.ok) return r.text().then(function (t) { throw new Error(t.trim() || 'preview failed'); });
+        var vb = r.headers.get('X-View-Box');
+        var n = r.headers.get('X-Booth-Count');
+        return r.text().then(function (svgMarkup) {
+          var svg = document.getElementById('fp-svg');
+          svg.innerHTML = svgMarkup;
+          if (vb) svg.setAttribute('viewBox', vb);
+          if (n) self.count = parseInt(n, 10) || 0;
+          self.err = '';
+        });
+      }).catch(function (e) {
+        self.err = String(e.message || e).slice(0, 160);
+      }).finally(function () {
+        self.busy = false;
+      });
+    },
+  };
+}
+</script>
+{{ end }}

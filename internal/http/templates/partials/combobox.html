@@ -1,0 +1,39 @@
+{{/* combobox: searchable single-select. Call with a dict:
+     Name        form field name (hidden input carries the value)
+     Options     []view.Option
+     Selected    currently selected Value ("" for none)
+     Placeholder input placeholder text
+     Empty       label for the clear/none row ("" = selection required)
+   Labels live in data attributes so quotes in names never break Alpine JS. */}}
+{{ define "combobox" }}
+{{- $label := "" -}}
+{{- range .Options }}{{ if eq .Value $.Selected }}{{ $label = .Label }}{{ end }}{{ end -}}
+<div x-data="{ open: false, q: '', value: $el.dataset.value, label: $el.dataset.label }"
+     data-value="{{ .Selected }}" data-label="{{ $label }}"
+     @click.outside="open = false" class="relative mt-1">
+  <input type="hidden" name="{{ .Name }}" :value="value" />
+  <input type="text" autocomplete="off"
+         :value="open ? q : label"
+         @focus="open = true; q = ''"
+         @input="q = $event.target.value; open = true"
+         @keydown.escape="open = false"
+         placeholder="{{ .Placeholder }}"
+         class="w-full rounded-md border-slate-soft text-sm pr-8" />
+  <svg class="pointer-events-none absolute right-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-muted"
+       fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>
+  <ul x-show="open" x-cloak
+      class="absolute z-30 mt-1 w-full max-h-56 overflow-auto rounded-md bg-white border border-slate-soft shadow-elev py-1 text-sm">
+    {{ if .Empty }}
+      <li @click="value = ''; label = ''; q = ''; open = false"
+          class="px-3 py-1.5 cursor-pointer text-slate-muted hover:bg-slate-bg">{{ .Empty }}</li>
+    {{ end }}
+    {{ range .Options }}
+      <li data-v="{{ .Value }}" data-l="{{ .Label }}"
+          x-show="!q || $el.dataset.l.toLowerCase().includes(q.toLowerCase())"
+          @click="value = $el.dataset.v; label = $el.dataset.l; open = false"
+          :class="value === $el.dataset.v ? 'bg-brand-50 text-brand-700 font-semibold' : 'hover:bg-slate-bg'"
+          class="px-3 py-1.5 cursor-pointer">{{ .Label }}</li>
+    {{ end }}
+  </ul>
+</div>
+{{ end }}
