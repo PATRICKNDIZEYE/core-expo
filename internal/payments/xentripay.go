@@ -125,7 +125,9 @@ func (c *Client) do(ctx context.Context, method, path string, body []byte, out a
 	if err != nil {
 		return err
 	}
-	req.Header.Set("Authorization", "Bearer "+c.APIKey)
+	// XentriPay authenticates with a custom header, not Authorization: Bearer
+	// (Bearer gets an empty 403 from their Spring gateway).
+	req.Header.Set("X-XENTRIPAY-KEY", c.APIKey)
 	req.Header.Set("Accept", "application/json")
 	if body != nil {
 		req.Header.Set("Content-Type", "application/json")
