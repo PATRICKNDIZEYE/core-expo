@@ -55,6 +55,11 @@ func (s *Server) Handler() http.Handler {
 	// beyond what FileServer already rejects.
 	r.Handle("/uploads/*", http.StripPrefix("/uploads/", uploadsHandler(s.Cfg.UploadDir)))
 
+	// Browsers request /favicon.ico unconditionally; point it at the static set.
+	r.Get("/favicon.ico", func(w http.ResponseWriter, r *http.Request) {
+		http.Redirect(w, r, "/static/img/favicon/favicon.ico", http.StatusMovedPermanently)
+	})
+
 	// Handler groups
 	h := &handlers.Deps{
 		Cfg:    s.Cfg,
@@ -78,19 +83,28 @@ func (s *Server) Handler() http.Handler {
 		r.Get("/map/{code}/card", h.MapBoothCard)
 		r.Get("/search", h.Search)
 		r.Get("/sponsors", h.Sponsors)
+		r.Get("/about", h.About)
+		r.Get("/events", h.EventsList)
+		r.Get("/events/{slug}", h.EventShow)
 		r.Get("/live", h.LivePage)
 		r.Get("/qr/{code}", h.QRSign)
 	})
 
+	// Public event registration (POST-redirect-GET, no auth needed).
+	r.Post("/events/{slug}/register", h.EventRegister)
+
 	// Auth (state-changing, so csrf applied inside per-handler where relevant)
-	r.Get("/login", h.LoginForm)
-	r.Post("/login", h.LoginSubmit)
-	r.Get("/register", h.RegisterForm)
-	r.Post("/register", h.RegisterSubmit)
-	r.Get("/verify", h.VerifyForm)
-	r.Post("/verify", h.VerifySubmit)
-	r.Post("/verify/resend", h.VerifyResend)
-	r.Post("/logout", h.Logout)
+	r.Group(func(r chi.Router) {
+		r.Use(noStoreMW)
+		r.Get("/login", h.LoginForm)
+		r.Post("/login", h.LoginSubmit)
+		r.Get("/register", h.RegisterForm)
+		r.Post("/register", h.RegisterSubmit)
+		r.Get("/verify", h.VerifyForm)
+		r.Post("/verify", h.VerifySubmit)
+		r.Post("/verify/resend", h.VerifyResend)
+		r.Post("/logout", h.Logout)
+	})
 
 	// Exhibitor self-service
 	r.Route("/my", func(r chi.Router) {
@@ -127,11 +141,27 @@ func (s *Server) Handler() http.Handler {
 		r.Post("/exhibitors/{id}/assign", h.AdminAssignBooth)
 		r.Get("/booths", h.AdminBooths)
 		r.Get("/booths/plan", h.AdminBoothsPlan)
+		r.Get("/floorplan", h.AdminFloorplan)
+		r.Post("/floorplan", h.AdminFloorplanSave)
+		r.Post("/floorplan/preview", h.AdminFloorplanPreview)
 		r.Get("/booths/{code}/panel", h.AdminBoothPanel)
 		r.Post("/booths/{code}/status", h.AdminBoothStatusFromPlan)
 		r.Post("/booths/{code}/assign", h.AdminBoothAssign)
 		r.Post("/booths/{code}/geometry", h.AdminBoothGeometry)
 		r.Get("/analytics", h.AdminAnalytics)
+		r.Get("/sponsors", h.AdminSponsors)
+		r.Post("/sponsors", h.AdminSponsorCreate)
+		r.Post("/sponsors/{id}", h.AdminSponsorUpdate)
+		r.Post("/sponsors/{id}/delete", h.AdminSponsorDelete)
+		r.Get("/promotions", h.AdminPromotions)
+		r.Post("/promotions", h.AdminPromotionCreate)
+		r.Post("/promotions/{id}/delete", h.AdminPromotionDelete)
+		r.Get("/events", h.AdminEvents)
+		r.Post("/events", h.AdminEventCreate)
+		r.Get("/events/{id}", h.AdminEventShow)
+		r.Post("/events/{id}", h.AdminEventUpdate)
+		r.Post("/events/{id}/delete", h.AdminEventDelete)
+		r.Post("/events/{id}/registrations/{rid}/delete", h.AdminEventRegDelete)
 	})
 
 	// Analytics
@@ -154,7 +184,7 @@ func (s *Server) Handler() http.Handler {
 // package can call. This avoids leaking contextKey outside this package.
 type handlerCtxAdapter struct{}
 
-func (handlerCtxAdapter) Session(ctx *http.Request) any    { return SessionFromCtx(ctx.Context()) }
+func (handlerCtxAdapter) Session(ctx *http.Request) any      { return SessionFromCtx(ctx.Context()) }
 func (handlerCtxAdapter) VisitorID(ctx *http.Request) string { return VisitorIDFromCtx(ctx.Context()) }
 
 func (s *Server) staticHandler() http.Handler {
