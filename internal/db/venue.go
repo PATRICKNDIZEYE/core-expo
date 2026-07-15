@@ -262,11 +262,13 @@ func (r *VenueRepo) SetBoothStatus(ctx context.Context, code, status string) err
 // UpdateBoothGeometry moves/resizes a booth (plan editor). The door is kept
 // at the middle of the south edge, matching how the seeder places doors.
 func (r *VenueRepo) UpdateBoothGeometry(ctx context.Context, code string, x0, y0, x1, y1 float64) error {
+	// door_x is computed here: in simple-protocol mode ($2 + $4) reaches
+	// Postgres as untyped literals and fails with "operator is not unique".
 	ct, err := r.Pool.Exec(ctx,
 		`UPDATE booths
 		 SET x0 = $2, y0 = $3, x1 = $4, y1 = $5,
-		     door_x = ($2 + $4) / 2, door_y = $3
-		 WHERE code = $1`, code, x0, y0, x1, y1)
+		     door_x = $6, door_y = $3
+		 WHERE code = $1`, code, x0, y0, x1, y1, (x0+x1)/2)
 	if err != nil {
 		return err
 	}
