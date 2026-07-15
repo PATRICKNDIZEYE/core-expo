@@ -50,6 +50,24 @@ type Session struct {
 	DisplayName string
 }
 
+// Payment is one XentriPay collection attempt for the registration fee.
+// Status follows the gateway lifecycle: PENDING -> SUCCESS | FAILED.
+type Payment struct {
+	ID          uuid.UUID
+	UserID      uuid.UUID
+	ExhibitorID *uuid.UUID
+	Amount      int64 // whole RWF
+	Currency    string
+	Method      string // "momo" | "cc"
+	MSISDN      string
+	RefID       string // gateway reference, used for status checks
+	TID         string
+	CustomerRef string // our reference, sent to the gateway
+	Status      string
+	CreatedAt   time.Time
+	UpdatedAt   time.Time
+}
+
 type Zone struct {
 	ID           string
 	Name         string
