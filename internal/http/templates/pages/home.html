@@ -15,11 +15,11 @@
         </p>
 
         <div class="mt-8 flex flex-wrap gap-3">
-          <a href="/stands" class="inline-flex items-center gap-2 rounded-md bg-brand-600 hover:bg-brand-500 text-white font-bold px-6 py-3.5 transition">
-            {{ t .Lang "cta.find" }}
+          <a href="/register" class="inline-flex items-center gap-2 rounded-md bg-brand-600 hover:bg-brand-500 text-white font-bold px-6 py-3.5 transition">
+            {{ t .Lang "cta.register" }}
           </a>
-          <a href="/live" class="inline-flex items-center gap-2 rounded-md border-2 border-white/25 hover:border-white/50 text-white font-bold px-6 py-3.5 transition">
-            {{ t .Lang "cta.live" }}
+          <a href="#pricing" class="inline-flex items-center gap-2 rounded-md border-2 border-white/25 hover:border-white/50 text-white font-bold px-6 py-3.5 transition">
+            {{ t .Lang "cta.pricing" }}
           </a>
         </div>
       </div>
@@ -79,41 +79,165 @@
     </div>
   </div>
 
-  {{ if .Page.Categories }}
+  {{ if .Page.Promoted }}
   <section>
     <div class="flex items-end justify-between gap-4 mb-4">
       <div>
-        <h2 class="text-xl font-black tracking-tight text-slate-ink">{{ t .Lang "sectors.h" }}</h2>
-        <p class="text-sm text-slate-muted">{{ t .Lang "sectors.sub" }}</p>
+        <h2 class="text-xl font-black tracking-tight text-slate-ink">{{ t .Lang "promo.h" }}</h2>
+        <p class="text-sm text-slate-muted">{{ t .Lang "promo.sub" }}</p>
       </div>
-      <a href="/stands" class="text-sm font-bold text-brand-700 hover:text-brand-800">{{ t .Lang "sectors.all" }}</a>
     </div>
-    <div class="flex flex-wrap gap-2">
-      {{ range .Page.Categories }}
-        <a href="/stands?cat={{ .ID }}" class="inline-flex items-center rounded-md bg-white border border-slate-soft hover:border-brand-600 hover:text-brand-700 px-4 py-2 text-sm font-semibold text-slate-ink transition">
-          {{ .Name }}
-        </a>
+    <div class="grid gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
+      {{ range .Page.Promoted }}
+        {{ template "storefront_card" (dict "E" . "Lang" $.Lang "Badge" (t $.Lang "promo.badge")) }}
       {{ end }}
     </div>
   </section>
   {{ end }}
 
-  {{ if .Page.Featured }}
-  <section>
-    <div class="flex items-end justify-between gap-4 mb-4">
+  <!-- Key features -->
+  <section id="features" class="scroll-mt-24">
+    <div class="flex items-end justify-between gap-4 mb-5">
       <div>
-        <h2 class="text-xl font-black tracking-tight text-slate-ink">{{ t .Lang "grounds.h" }}</h2>
-        <p class="text-sm text-slate-muted">{{ t .Lang "grounds.sub" }}</p>
+        <h2 class="text-xl sm:text-2xl font-black tracking-tight text-slate-ink">{{ t .Lang "about.feat_h" }}</h2>
+        <p class="text-sm text-slate-muted mt-0.5">{{ t .Lang "about.sol_h" }}</p>
       </div>
-      <a href="/stands" class="text-sm font-bold text-brand-700 hover:text-brand-800">{{ t .Lang "grounds.all" }}</a>
+      <a href="/about" class="shrink-0 text-sm font-bold text-brand-700 hover:text-brand-800">{{ t .Lang "feat.more" }} →</a>
     </div>
-    <div class="grid gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
-      {{ range .Page.Featured }}
-        {{ template "storefront_card" (dict "E" . "Lang" $.Lang) }}
+    <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      {{ range seq 12 }}
+      <div class="rounded-lg bg-white border border-slate-soft p-4">
+        <div class="flex items-start gap-3">
+          <svg class="h-5 w-5 shrink-0 text-brand-600 mt-[1px]" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M5 13l4 4L19 7"/></svg>
+          <div class="min-w-0">
+            <div class="font-bold text-sm text-slate-ink leading-tight">{{ t $.Lang (printf "about.f%d.name" (add . 1)) }}</div>
+            <p class="mt-1 text-xs text-slate-muted leading-relaxed">{{ t $.Lang (printf "about.f%d.desc" (add . 1)) }}</p>
+          </div>
+        </div>
+      </div>
       {{ end }}
     </div>
   </section>
-  {{ end }}
+
+  <!-- Pricing -->
+  <section id="pricing" class="scroll-mt-24">
+    <div class="text-center max-w-2xl mx-auto">
+      <div class="text-[11px] uppercase tracking-widest text-brand-700 font-bold">{{ t .Lang "price.kicker" }}</div>
+      <h2 class="mt-2 text-2xl sm:text-4xl font-black tracking-tight text-slate-ink">{{ t .Lang "price.h" }}</h2>
+      <p class="mt-3 text-slate-muted">{{ t .Lang "price.sub" }}</p>
+    </div>
+
+    <div class="mt-8 rounded-lg bg-white border border-slate-soft shadow-card overflow-hidden">
+      <div class="grid lg:grid-cols-5">
+        <div class="lg:col-span-2 bg-slate-deep text-white p-7 sm:p-10 flex flex-col">
+          <div class="text-[11px] uppercase tracking-widest text-brand-200 font-bold">yoExpoGuide · RITF 2026</div>
+          <div class="mt-4 text-4xl sm:text-5xl font-black tracking-tight">RWF 147,000</div>
+          <div class="mt-2 text-sm text-slate-300 font-semibold">{{ t .Lang "price.per" }}</div>
+          <div class="mt-4 self-start inline-flex items-center gap-2 rounded-full bg-brand-600/20 border border-brand-500/50 px-3.5 py-1.5 text-brand-200 text-sm font-extrabold">
+            <svg class="h-4 w-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+            {{ t .Lang "price.daily_badge" }}
+          </div>
+          <p class="mt-3 text-xs text-slate-300 leading-relaxed">{{ t .Lang "price.daily" }}</p>
+          <a href="/register" class="mt-7 inline-flex items-center justify-center rounded-md bg-brand-600 hover:bg-brand-500 text-white font-bold px-6 py-3.5 transition">
+            {{ t .Lang "cta.register" }}
+          </a>
+          <div class="mt-auto pt-8">
+            <div class="rounded-md bg-white/10 p-4">
+              <div class="flex items-center gap-2">
+                <svg class="h-4 w-4 text-brand-200 shrink-0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>
+                <span class="text-sm font-extrabold">{{ t .Lang "push.h" }}</span>
+              </div>
+              <p class="mt-2 text-xs text-slate-300 leading-relaxed">{{ t .Lang "push.sub" }}</p>
+            </div>
+          </div>
+        </div>
+        <div class="lg:col-span-3 p-7 sm:p-10">
+          <h3 class="text-lg font-black tracking-tight text-slate-ink">{{ t .Lang "price.included_h" }}</h3>
+          <p class="text-sm text-slate-muted mt-1">{{ t .Lang "price.included_sub" }}</p>
+          <ul class="mt-5 grid sm:grid-cols-2 gap-x-6 gap-y-3 text-sm">
+            {{ range seq 11 }}
+            <li class="flex items-start gap-2.5">
+              <svg class="h-5 w-5 shrink-0 text-brand-600" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>
+              <span class="text-slate-ink font-medium">{{ t $.Lang (printf "inc.%d" (add . 1)) }}</span>
+            </li>
+            {{ end }}
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <!-- ROI note -->
+    <div class="mt-4 rounded-lg border border-brand-600/25 bg-brand-50 p-6 flex items-start gap-4">
+      <svg class="h-6 w-6 shrink-0 text-brand-700 mt-0.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 5-6"/></svg>
+      <div>
+        <div class="font-extrabold text-slate-ink">{{ t .Lang "roi.h" }}</div>
+        <p class="text-sm text-slate-muted mt-1 max-w-3xl leading-relaxed">{{ t .Lang "roi.sub" }}</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Add-ons -->
+  <section>
+    <div class="mb-5">
+      <h2 class="text-xl font-black tracking-tight text-slate-ink">{{ t .Lang "addons.h" }}</h2>
+      <p class="text-sm text-slate-muted">{{ t .Lang "addons.sub" }}</p>
+    </div>
+    <div class="grid gap-4 md:grid-cols-3">
+      <div class="rounded-lg bg-white border border-slate-soft shadow-card p-6 flex flex-col">
+        <span class="self-start inline-flex items-center rounded-full bg-brand-600 text-white px-2.5 py-1 text-[10px] font-black uppercase tracking-wider">{{ t .Lang "addon1.badge" }}</span>
+        <h3 class="mt-3 font-extrabold text-slate-ink leading-snug">{{ t .Lang "addon1.name" }}</h3>
+        <div class="mt-2 text-2xl font-black text-slate-ink">RWF 1,000,000</div>
+        <ul class="mt-4 space-y-2.5 text-sm flex-1">
+          {{ range seq 6 }}
+          <li class="flex items-start gap-2.5">
+            <svg class="h-5 w-5 shrink-0 text-brand-600" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>
+            <span class="text-slate-muted font-medium">{{ t $.Lang (printf "addon1.i%d" (add . 1)) }}</span>
+          </li>
+          {{ end }}
+        </ul>
+      </div>
+      <div class="rounded-lg bg-white border border-slate-soft shadow-card p-6 flex flex-col">
+        <span class="self-start inline-flex items-center rounded-full border border-slate-soft bg-slate-bg text-slate-ink px-2.5 py-1 text-[10px] font-black uppercase tracking-wider">QR</span>
+        <h3 class="mt-3 font-extrabold text-slate-ink leading-snug">{{ t .Lang "addon2.name" }}</h3>
+        <div class="mt-2 text-2xl font-black text-slate-ink">RWF 500,000</div>
+        <p class="mt-2 text-xs text-slate-muted leading-relaxed">{{ t .Lang "addon2.sub" }}</p>
+        <ul class="mt-4 space-y-2.5 text-sm flex-1">
+          {{ range seq 4 }}
+          <li class="flex items-start gap-2.5">
+            <svg class="h-5 w-5 shrink-0 text-brand-600" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>
+            <span class="text-slate-muted font-medium">{{ t $.Lang (printf "addon2.i%d" (add . 1)) }}</span>
+          </li>
+          {{ end }}
+        </ul>
+      </div>
+      <div class="rounded-lg bg-white border border-slate-soft shadow-card p-6 flex flex-col">
+        <span class="self-start inline-flex items-center rounded-full border border-slate-soft bg-slate-bg text-slate-ink px-2.5 py-1 text-[10px] font-black uppercase tracking-wider">{{ t .Lang "addon3.badge" }}</span>
+        <h3 class="mt-3 font-extrabold text-slate-ink leading-snug">{{ t .Lang "addon3.name" }}</h3>
+        <ul class="mt-4 space-y-2.5 text-sm flex-1">
+          {{ range seq 4 }}
+          <li class="flex items-start gap-2.5">
+            <svg class="h-5 w-5 shrink-0 text-brand-600" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>
+            <span class="text-slate-muted font-medium">{{ t $.Lang (printf "addon3.i%d" (add . 1)) }}</span>
+          </li>
+          {{ end }}
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- Register CTA band -->
+  <section class="rounded-lg bg-slate-deep text-white overflow-hidden">
+    <div class="px-6 sm:px-10 py-10 sm:py-14 text-center">
+      <h2 class="text-2xl sm:text-4xl font-black tracking-tight">{{ t .Lang "cta2.h" }}</h2>
+      <p class="mt-3 text-slate-300 max-w-2xl mx-auto">{{ t .Lang "cta2.sub" }}</p>
+      <a href="/register" class="mt-7 inline-flex items-center gap-2 rounded-md bg-brand-600 hover:bg-brand-500 text-white font-bold px-8 py-3.5 transition">
+        {{ t .Lang "cta.register" }}
+      </a>
+    </div>
+    <svg class="block w-full h-4" aria-hidden="true">
+      <rect width="100%" height="100%" fill="url(#imigongo-zig)"/>
+    </svg>
+  </section>
 
   <!-- Plan your visit -->
   <section>
@@ -223,7 +347,7 @@
 
       <div class="mt-9 flex flex-wrap justify-center gap-3">
         <button @click="enter()" class="rounded-md bg-brand-600 hover:bg-brand-500 text-white font-bold px-7 py-3.5 transition">{{ t .Lang "cd.enter" }}</button>
-        <a href="/stands" class="rounded-md border-2 border-white/25 hover:border-white/50 text-white font-bold px-7 py-3.5 transition">{{ t .Lang "cta.find" }}</a>
+        <a href="/register" class="rounded-md border-2 border-white/25 hover:border-white/50 text-white font-bold px-7 py-3.5 transition">{{ t .Lang "cta.register" }}</a>
       </div>
 
       <div class="mt-12 flex flex-wrap items-center justify-center gap-x-8 gap-y-4">
@@ -289,7 +413,7 @@
           <div class="text-[9px] uppercase tracking-widest text-slate-400 mt-1">{{ t .Lang "cd.sec" }}</div>
         </div>
       </div>
-      <a href="/stands" class="mt-3 block text-center rounded-md bg-brand-600 hover:bg-brand-500 text-white text-sm font-bold py-2 transition">{{ t .Lang "cd.plan_btn" }}</a>
+      <a href="/register" class="mt-3 block text-center rounded-md bg-brand-600 hover:bg-brand-500 text-white text-sm font-bold py-2 transition">{{ t .Lang "nav.book" }}</a>
     </div>
   </div>
 
