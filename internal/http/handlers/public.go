@@ -18,6 +18,7 @@ const pageSize = 24
 // ---------- Home ----------
 
 type homeData struct {
+	Promoted   []domain.PublicExhibitor
 	Featured   []domain.PublicExhibitor
 	Categories []domain.Category
 	Booths     db.BoothCounts
@@ -26,12 +27,14 @@ type homeData struct {
 
 func (d *Deps) Home(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
+	promoted, _ := d.DB.Program.PromotedExhibitors(ctx, "", 8)
 	featured, _ := d.DB.Exhibitors.ListPublic(ctx, db.ListPublicFilter{Limit: 8})
 	cats, _ := d.DB.Venue.ListCategories(ctx)
 	boothCounts, _ := d.DB.Venue.CountBooths(ctx)
 	exhCounts, _ := d.DB.Exhibitors.Counts(ctx)
 
 	d.Render(w, r, "home", "Home", homeData{
+		Promoted:   promoted,
 		Featured:   featured,
 		Categories: cats,
 		Booths:     boothCounts,
@@ -139,16 +142,48 @@ func (d *Deps) Search(w http.ResponseWriter, r *http.Request) {
 
 // ---------- Sponsors ----------
 
+type sponsorTierGroup struct {
+	Key  string // tier id, used for the i18n label sp.tier_<key>
+	Rows []domain.Sponsor
+}
+
 type sponsorsData struct {
-	Rows []domain.PublicExhibitor
+	Tiers         []sponsorTierGroup // paying tiers in rank order, non-empty only
+	Institutional []domain.Sponsor
 }
 
 func (d *Deps) Sponsors(w http.ResponseWriter, r *http.Request) {
-	// For now, sponsors = a curated list of approved exhibitors from Zone E
-	// (Services & Fintech) and pinned country pavilions. Expandable via a
-	// dedicated `is_sponsor` column later — kept simple for the MVP.
-	rows, _ := d.DB.Exhibitors.ListPublic(r.Context(), db.ListPublicFilter{Limit: 24})
-	d.Render(w, r, "sponsors", "Sponsors", sponsorsData{Rows: rows})
+	sponsors, err := d.DB.Program.ListActiveSponsors(r.Context())
+	if err != nil {
+		d.Log.Error("list sponsors", "err", err)
+		http.Error(w, "server error", 500)
+		return
+	}
+	pd := sponsorsData{}
+	for _, tier := range []string{"title", "platinum", "gold", "silver", "partner"} {
+		var g sponsorTierGroup
+		g.Key = tier
+		for _, s := range sponsors {
+			if s.Tier == tier {
+				g.Rows = append(g.Rows, s)
+			}
+		}
+		if len(g.Rows) > 0 {
+			pd.Tiers = append(pd.Tiers, g)
+		}
+	}
+	for _, s := range sponsors {
+		if s.Tier == "institutional" {
+			pd.Institutional = append(pd.Institutional, s)
+		}
+	}
+	d.Render(w, r, "sponsors", "sp.title", pd)
+}
+
+// ---------- About page ----------
+
+func (d *Deps) About(w http.ResponseWriter, r *http.Request) {
+	d.Render(w, r, "about", "about.title", nil)
 }
 
 // ---------- Live page ----------
@@ -177,4 +212,3 @@ func (d *Deps) NotFound(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotFound)
 	d.Render(w, r, "error_404", "Not found", nil)
 }
-
