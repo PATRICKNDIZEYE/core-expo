@@ -2,8 +2,8 @@
 <div class="min-h-screen flex items-center justify-center px-6 py-12">
   <div class="w-full max-w-sm">
     <a href="/" class="mb-8 flex items-center gap-2.5">
-      {{ template "ritf_mark" "h-10 w-10" }}
-      <div class="font-black tracking-tight">RITF <span class="text-brand-700">2026</span></div>
+      <img src="/static/img/brand/yoexpo-guide.png" alt="yoExpoGuide" class="h-8 w-auto" />
+      <span class="inline-flex items-center rounded-full border border-slate-soft bg-slate-bg px-2.5 py-1 text-[10px] font-black tracking-wider text-slate-ink whitespace-nowrap">RITF&nbsp;<span class="text-brand-700">2026</span></span>
     </a>
 
     <div class="text-xs uppercase tracking-widest text-slate-muted font-bold">{{ t .Lang "otp.kicker" }}</div>
@@ -36,18 +36,11 @@
       </button>
     </form>
 
-    <div class="mt-6 grid grid-cols-2 gap-2 text-sm">
+    <div class="mt-6 text-sm">
       <form method="post" action="/verify/resend">
         <input type="hidden" name="email" value="{{ .Page.Email }}" />
-        <input type="hidden" name="channel" value="{{ if .Page.Channel }}{{ .Page.Channel }}{{ else }}email{{ end }}" />
+        <input type="hidden" name="channel" value="email" />
         <button type="submit" class="w-full rounded-md border border-slate-soft hover:bg-slate-bg text-slate-ink font-semibold px-3 py-2.5 transition">{{ t .Lang "otp.resend" }}</button>
-      </form>
-      <form method="post" action="/verify/resend">
-        <input type="hidden" name="email" value="{{ .Page.Email }}" />
-        <input type="hidden" name="channel" value="{{ if eq .Page.Channel "whatsapp" }}email{{ else }}whatsapp{{ end }}" />
-        <button type="submit" class="w-full rounded-md border border-slate-soft hover:bg-slate-bg text-slate-muted font-semibold px-3 py-2.5 transition">
-          {{ if eq .Page.Channel "whatsapp" }}{{ t .Lang "otp.resend_email" }}{{ else }}{{ t .Lang "otp.resend_wa" }}{{ end }}
-        </button>
       </form>
     </div>
 
