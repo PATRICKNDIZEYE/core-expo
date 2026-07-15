@@ -2,12 +2,9 @@
 <div class="min-h-screen grid lg:grid-cols-[5fr_7fr]">
   <!-- Brand panel -->
   <div class="hidden lg:flex flex-col justify-between bg-slate-deep text-white p-10 relative overflow-hidden">
-    <a href="/" class="relative z-10 flex items-center gap-2.5">
-      {{ template "ritf_mark" "h-10 w-10" }}
-      <div>
-        <div class="font-black leading-none tracking-tight">RITF <span class="text-brand-500">2026</span></div>
-        <div class="text-[10px] uppercase tracking-widest text-slate-400 mt-1">{{ t .Lang "site.tagline" }}</div>
-      </div>
+    <a href="/" class="relative z-10 flex items-center gap-3">
+      <span class="inline-flex items-center rounded-md bg-white px-2.5 py-1.5"><img src="/static/img/brand/yoexpo-guide.png" alt="yoExpoGuide" class="h-8 w-auto" /></span>
+      <span class="inline-flex items-center rounded-full border border-white/20 bg-white/10 px-2.5 py-1 text-[10px] font-black tracking-wider whitespace-nowrap">RITF&nbsp;<span class="text-brand-200">2026</span></span>
     </a>
 
     <div class="relative z-10 max-w-md">
@@ -45,8 +42,8 @@
   <div class="flex items-center justify-center px-6 py-12 sm:px-12">
     <div class="w-full max-w-sm">
       <a href="/" class="mb-8 lg:hidden flex items-center gap-2.5">
-        {{ template "ritf_mark" "h-10 w-10" }}
-        <div class="font-black tracking-tight">RITF <span class="text-brand-700">2026</span></div>
+        <img src="/static/img/brand/yoexpo-guide.png" alt="yoExpoGuide" class="h-8 w-auto" />
+        <span class="inline-flex items-center rounded-full border border-slate-soft bg-slate-bg px-2.5 py-1 text-[10px] font-black tracking-wider text-slate-ink whitespace-nowrap">RITF&nbsp;<span class="text-brand-700">2026</span></span>
       </a>
 
       <div class="text-xs uppercase tracking-widest text-slate-muted font-bold">{{ t .Lang "login.kicker" }}</div>
@@ -64,10 +61,13 @@
           <input name="email" type="email" required autocomplete="email" value="{{ .Page.Email }}" placeholder="you@company.rw"
                  class="mt-1.5 w-full h-12 rounded-md border-slate-soft bg-white px-4 focus:ring-2 focus:ring-brand-500/40 focus:border-brand-600 placeholder:text-slate-ring" />
         </label>
-        <label class="block">
+        <label class="block" x-data="{ show: false }">
           <span class="text-sm font-bold text-slate-ink">{{ t .Lang "login.password" }}</span>
-          <input name="password" type="password" required autocomplete="current-password" placeholder="••••••••"
-                 class="mt-1.5 w-full h-12 rounded-md border-slate-soft bg-white px-4 focus:ring-2 focus:ring-brand-500/40 focus:border-brand-600 placeholder:text-slate-ring" />
+          <span class="mt-1.5 relative block">
+            <input name="password" :type="show ? 'text' : 'password'" type="password" required autocomplete="current-password" placeholder="••••••••"
+                   class="w-full h-12 rounded-md border-slate-soft bg-white px-4 pr-12 focus:ring-2 focus:ring-brand-500/40 focus:border-brand-600 placeholder:text-slate-ring" />
+            {{ template "pw_toggle" . }}
+          </span>
         </label>
         <button type="submit" class="w-full h-12 rounded-md bg-brand-600 hover:bg-brand-700 text-white font-bold text-base shadow-card transition">
           {{ t .Lang "login.submit" }}
