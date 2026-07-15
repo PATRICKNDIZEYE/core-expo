@@ -236,13 +236,11 @@ func (d *Deps) LoginSubmit(w http.ResponseWriter, r *http.Request) {
 	}
 	// Exhibitors must finish OTP verification before their first session.
 	if u.Role == domain.RoleExhibitor && u.VerifiedAt == nil {
+		// WhatsApp delivery is disabled for now — codes always go by email.
 		channel := notify.ChannelEmail
 		if c, err := d.DB.OTP.Latest(r.Context(), u.ID); err == nil && time.Since(c.CreatedAt) < otpResendAfter {
 			// A fresh code is already out — don't burn another one.
 		} else {
-			if u.Phone != nil && *u.Phone != "" {
-				channel = notify.ChannelWhatsApp
-			}
 			if _, err := d.startVerification(r, u, channel); err != nil {
 				d.Log.Error("start verification at login", "err", err)
 			}
@@ -281,12 +279,10 @@ func (d *Deps) RegisterSubmit(w http.ResponseWriter, r *http.Request) {
 	displayName := strings.TrimSpace(r.PostFormValue("display_name"))
 	business := strings.TrimSpace(r.PostFormValue("business"))
 	phoneRaw := strings.TrimSpace(r.PostFormValue("phone"))
-	channel := r.PostFormValue("channel")
 	pw := r.PostFormValue("password")
 
-	if channel != notify.ChannelWhatsApp {
-		channel = notify.ChannelEmail
-	}
+	// WhatsApp delivery is disabled for now — codes always go by email.
+	channel := notify.ChannelEmail
 
 	fail := func(msg string) {
 		d.RenderWith(w, r, "register", "Register", registerPage{
@@ -304,10 +300,6 @@ func (d *Deps) RegisterSubmit(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	phone := normalizePhone(phoneRaw)
-	if channel == notify.ChannelWhatsApp && phone == "" {
-		fail("A valid WhatsApp phone number is required to receive your code there (e.g. 078xxxxxxx).")
-		return
-	}
 	if !validPassword(pw) {
 		fail("Password must be at least 8 characters and include a letter and a digit.")
 		return
@@ -438,10 +430,8 @@ func (d *Deps) VerifyResend(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	email := strings.ToLower(strings.TrimSpace(r.PostFormValue("email")))
-	channel := r.PostFormValue("channel")
-	if channel != notify.ChannelWhatsApp {
-		channel = notify.ChannelEmail
-	}
+	// WhatsApp delivery is disabled for now — codes always go by email.
+	channel := notify.ChannelEmail
 
 	u, err := d.DB.Users.ByEmail(r.Context(), email)
 	if err != nil || u.VerifiedAt != nil {
