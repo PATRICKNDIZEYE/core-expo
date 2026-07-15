@@ -15,11 +15,7 @@
       <div class="text-base sm:text-lg font-bold tracking-tight text-slate-ink leading-tight truncate mt-0.5">{{ .Title }}</div>
     </div>
     <div class="flex items-center gap-2">
-      <div class="flex items-center rounded-md border border-slate-soft bg-white text-[11px] font-bold overflow-hidden">
-        <a href="?lang=rw" class="px-2 py-1 {{ if eq .Lang "rw" }}bg-brand-600 text-white{{ else }}text-slate-muted hover:text-slate-ink{{ end }}">RW</a>
-        <a href="?lang=fr" class="px-2 py-1 border-l border-slate-soft {{ if eq .Lang "fr" }}bg-brand-600 text-white{{ else }}text-slate-muted hover:text-slate-ink{{ end }}">FR</a>
-        <a href="?lang=en" class="px-2 py-1 border-l border-slate-soft {{ if eq .Lang "en" }}bg-brand-600 text-white{{ else }}text-slate-muted hover:text-slate-ink{{ end }}">EN</a>
-      </div>
+      {{ template "lang_switcher" . }}
       {{ if .User }}
         <div x-data="{ menu: false }" class="relative pl-2 border-l border-slate-soft">
           <button type="button" @click="menu = !menu"
