@@ -76,6 +76,12 @@ func (d *Deps) RenderWith(w http.ResponseWriter, r *http.Request, page, title st
 	if c, err := r.Cookie("ritf_consent"); err == nil {
 		consent = c.Value
 	}
+	langURL := make(map[string]string, 3)
+	for _, l := range []string{"rw", "fr", "en"} {
+		q := r.URL.Query()
+		q.Set("lang", l)
+		langURL[l] = r.URL.Path + "?" + q.Encode()
+	}
 	v := &view.Data{
 		Title:   i18n.T(lang, title),
 		CSRF:    csrf,
@@ -85,6 +91,7 @@ func (d *Deps) RenderWith(w http.ResponseWriter, r *http.Request, page, title st
 		Layout:  layout,
 		Path:    r.URL.Path,
 		Lang:    lang,
+		LangURL: langURL,
 		Consent: consent,
 		Crumbs:  crumbs,
 	}

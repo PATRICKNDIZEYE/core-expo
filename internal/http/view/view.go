@@ -14,6 +14,13 @@ type Crumb struct {
 	URL   string // empty = final segment (no link)
 }
 
+// Option is one entry for the searchable combobox partial. Handlers build
+// []Option so the partial stays agnostic of domain types.
+type Option struct {
+	Value string
+	Label string
+}
+
 type Data struct {
 	Title  string
 	Flash  string
@@ -22,6 +29,7 @@ type Data struct {
 	Layout string          // "" for public base, "app" for sidebar shell
 	Path   string          // current request path (drives sidebar active state)
 	Lang    string          // resolved UI language: "rw" (default), "fr", "en"
+	LangURL map[string]string // current URL with ?lang= swapped, per language (preserves other query params)
 	Consent string          // "" until the visitor answers the cookie banner ("all"/"essential")
 	Crumbs  []Crumb         // optional topbar breadcrumbs
 	Page   any             // page-specific payload; templates access it via `.Page`
