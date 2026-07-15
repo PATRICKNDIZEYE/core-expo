@@ -3,12 +3,55 @@
 // via ?lang= (persisted in a cookie).
 package i18n
 
-import "net/http"
+import (
+	"fmt"
+	"net/http"
+	"time"
+)
 
 const (
 	CookieName = "ritf_lang"
 	Default    = "rw"
 )
+
+// kigaliTZ: all fair times are shown in Kigali time (UTC+02, no DST).
+var kigaliTZ = time.FixedZone("CAT", 2*3600)
+
+var weekdayNames = map[string][7]string{
+	"en": {"Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"},
+	"rw": {"Ku cyumweru", "Kuwa mbere", "Kuwa kabiri", "Kuwa gatatu", "Kuwa kane", "Kuwa gatanu", "Kuwa gatandatu"},
+	"fr": {"Dimanche", "Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi"},
+}
+
+var monthNames = map[string][12]string{
+	"en": {"January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"},
+	"rw": {"Mutarama", "Gashyantare", "Werurwe", "Mata", "Gicurasi", "Kamena", "Nyakanga", "Kanama", "Nzeri", "Ukwakira", "Ugushyingo", "Ukuboza"},
+	"fr": {"janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"},
+}
+
+// FormatDay renders a localized "Tuesday 28 July" style date in Kigali time.
+func FormatDay(lang string, t time.Time) string {
+	lt := t.In(kigaliTZ)
+	wd, ok := weekdayNames[lang]
+	if !ok {
+		wd = weekdayNames["en"]
+	}
+	mo, ok := monthNames[lang]
+	if !ok {
+		mo = monthNames["en"]
+	}
+	return fmt.Sprintf("%s %d %s", wd[lt.Weekday()], lt.Day(), mo[lt.Month()-1])
+}
+
+// FormatClock renders the local wall-clock time ("14:30") in Kigali time.
+func FormatClock(t time.Time) string {
+	return t.In(kigaliTZ).Format("15:04")
+}
+
+// FormatDTLocal renders t for <input type="datetime-local"> values, in Kigali time.
+func FormatDTLocal(t time.Time) string {
+	return t.In(kigaliTZ).Format("2006-01-02T15:04")
+}
 
 func Supported(l string) bool {
 	switch l {
@@ -46,36 +89,41 @@ func T(lang, key string) string {
 
 var messages = map[string]map[string]string{
 	// ---- site & page titles (keys match the titles handlers pass) ----
-	"site.tagline": {"en": "Rwanda International Trade Fair", "rw": "Imurikagurisha Mpuzamahanga ry'u Rwanda", "fr": "Foire Commerciale Internationale du Rwanda"},
-	"Home":         {"en": "Home", "rw": "Ahabanza", "fr": "Accueil"},
-	"Stands":       {"en": "Stands", "rw": "Sitandi", "fr": "Stands"},
-	"Sponsors":     {"en": "Sponsors", "rw": "Abaterankunga", "fr": "Sponsors"},
-	"Live":         {"en": "Happening now", "rw": "Ibiri kuba", "fr": "En ce moment"},
-	"Log in":       {"en": "Log in", "rw": "Injira", "fr": "Connexion"},
-	"Register":     {"en": "Register", "rw": "Iyandikishe", "fr": "Inscription"},
+	"site.tagline":        {"en": "Rwanda International Trade Fair", "rw": "Imurikagurisha Mpuzamahanga ry'u Rwanda", "fr": "Foire Commerciale Internationale du Rwanda"},
+	"Home":                {"en": "Home", "rw": "Ahabanza", "fr": "Accueil"},
+	"Stands":              {"en": "Stands", "rw": "Sitandi", "fr": "Stands"},
+	"Sponsors":            {"en": "Sponsors", "rw": "Abaterankunga", "fr": "Sponsors"},
+	"Live":                {"en": "Happening now", "rw": "Ibiri kuba", "fr": "En ce moment"},
+	"Log in":              {"en": "Log in", "rw": "Injira", "fr": "Connexion"},
+	"Register":            {"en": "Register", "rw": "Iyandikishe", "fr": "Inscription"},
 	"Verify your account": {"en": "Verify your account", "rw": "Emeza konti yawe", "fr": "Vérifiez votre compte"},
 
 	// ---- nav ----
 	"nav.exhibitors": {"en": "Exhibitors", "rw": "Abamurikabikorwa", "fr": "Exposants"},
 	"nav.map":        {"en": "Floor map", "rw": "Ikarita", "fr": "Plan"},
 	"nav.sponsors":   {"en": "Sponsors", "rw": "Abaterankunga", "fr": "Sponsors"},
+	"nav.events":     {"en": "Programme", "rw": "Gahunda", "fr": "Programme"},
+	"nav.promotions": {"en": "Promotions", "rw": "Kwamamaza", "fr": "Promotions"},
 	"nav.live":       {"en": "Happening now", "rw": "Ibiri kuba", "fr": "En ce moment"},
 	"nav.login":      {"en": "Log in", "rw": "Injira", "fr": "Connexion"},
 	"nav.logout":     {"en": "Log out", "rw": "Sohoka", "fr": "Déconnexion"},
-	"nav.book":       {"en": "Book a stand", "rw": "Fata sitandi", "fr": "Réserver un stand"},
+	"nav.book":       {"en": "Register your stand", "rw": "Andikisha sitandi yawe", "fr": "Inscrivez votre stand"},
+	"nav.pricing":    {"en": "Pricing", "rw": "Ibiciro", "fr": "Tarifs"},
 	"nav.mystand":    {"en": "My stand", "rw": "Sitandi yanjye", "fr": "Mon stand"},
 	"nav.console":    {"en": "Console", "rw": "Ubuyobozi", "fr": "Console"},
 
 	// ---- home hero ----
 	"home.badge": {"en": "28 July – 17 August 2026 · Gikondo, Kigali", "rw": "28 Nyakanga – 17 Kanama 2026 · Gikondo, Kigali", "fr": "28 juillet – 17 août 2026 · Gikondo, Kigali"},
-	"home.h1":    {"en": "The 29<sup>th</sup> Rwanda<br/>International Trade Fair.", "rw": "Imurikagurisha Mpuzamahanga<br/>ry'u Rwanda —rya 29.", "fr": "La 29<sup>e</sup> Foire Commerciale<br/>Internationale du Rwanda."},
+	"home.h1":    {"en": "The fair, online —<br/>all year round.", "rw": "Imurikagurisha kuri interineti —<br/>umwaka wose.", "fr": "La foire en ligne —<br/>toute l'année."},
 	"home.sub": {
-		"en": "Three weeks. Seven zones. Over 500 exhibitors from more than 20 countries. Find any stand, follow what's trending, and plan your day on the grounds.",
-		"rw": "Ibyumweru bitatu. Uduce turindwi. Abamurikabikorwa barenga 500 baturutse mu bihugu birenga 20. Shakisha sitandi iyo ari yo yose, ukurikirane ibikunzwe, kandi utegure umunsi wawe mu kibuga.",
-		"fr": "Trois semaines. Sept zones. Plus de 500 exposants venus de plus de 20 pays. Trouvez chaque stand, suivez les tendances et planifiez votre journée sur le site.",
+		"en": "yoExpoGuide gives every RITF 2026 exhibitor a digital storefront, an interactive booth on the exhibition map and customer enquiries that keep coming — until the next edition.",
+		"rw": "yoExpoGuide iha buri umurika muri RITF 2026 urubuga rwe rwa digitale, sitandi igaragara ku ikarita y'imurikagurisha, n'abakiriya bakomeza kumubaza — kugeza ku murikagurisha rikurikira.",
+		"fr": "yoExpoGuide offre à chaque exposant de la RITF 2026 une vitrine numérique, un stand interactif sur le plan de l'exposition et des demandes clients qui continuent d'arriver — jusqu'à l'édition suivante.",
 	},
-	"cta.find":          {"en": "Find an exhibitor", "rw": "Shaka umumurikabikorwa", "fr": "Trouver un exposant"},
-	"cta.live":          {"en": "What's happening now", "rw": "Reba ibiri kuba", "fr": "Ce qui se passe en ce moment"},
+	"cta.find":           {"en": "Find an exhibitor", "rw": "Shaka umumurikabikorwa", "fr": "Trouver un exposant"},
+	"cta.live":           {"en": "What's happening now", "rw": "Reba ibiri kuba", "fr": "Ce qui se passe en ce moment"},
+	"cta.register":       {"en": "Register your stand", "rw": "Andikisha sitandi yawe", "fr": "Inscrivez votre stand"},
+	"cta.pricing":        {"en": "See pricing & what's included", "rw": "Reba ibiciro n'ibikubiyemo", "fr": "Voir les tarifs et le contenu"},
 	"home.sponsors_link": {"en": "This year's sponsors →", "rw": "Abaterankunga b'uyu mwaka →", "fr": "Les sponsors de cette année →"},
 
 	// ---- organiser / partner lockups ----
@@ -118,6 +166,77 @@ var messages = map[string]map[string]string{
 	"map.dir":  {"en": "Get directions →", "rw": "Reba inzira →", "fr": "Itinéraire →"},
 	"map.book": {"en": "Your stand will be here — Gikondo Expo Grounds, KK 15 Rd, Kigali.", "rw": "Sitandi yawe izaba hano — Ikibuga cy'Imurikagurisha, KK 15 Rd, Gikondo, Kigali.", "fr": "Votre stand sera ici — Terrain d'exposition de Gikondo, KK 15 Rd, Kigali."},
 
+	// ---- pricing (yoExpoGuide subscription) ----
+	"price.kicker": {"en": "Pricing", "rw": "Ibiciro", "fr": "Tarifs"},
+	"price.h":      {"en": "One fee. Visibility until the next edition.", "rw": "Ubwishyu bumwe. Kugaragara kugeza ku murikagurisha rikurikira.", "fr": "Un seul paiement. Une visibilité jusqu'à la prochaine édition."},
+	"price.sub": {
+		"en": "The yoExpoGuide subscription is a one-time fee paid for a specific exhibition. It stays active throughout the fair and keeps delivering post-event digital marketing, product listings, customer enquiries and online visibility until the next edition — typically a full year — at no additional cost.",
+		"rw": "Ifatabuguzi rya yoExpoGuide ni ubwishyu bwishyurwa rimwe ku imurikagurisha rimwe. Rikomeza gukora mu gihe cyose cy'imurikagurisha, rigakomeza kukugezaho kwamamaza kwa digitale, urutonde rw'ibicuruzwa, ibibazo by'abakiriya no kugaragara kuri interineti kugeza ku murikagurisha rikurikira — nta kindi wishyura.",
+		"fr": "L'abonnement yoExpoGuide est un paiement unique pour une exposition donnée. Il reste actif pendant toute la foire et continue d'assurer marketing digital, catalogue produits, demandes clients et visibilité en ligne jusqu'à l'édition suivante — en général une année complète — sans frais supplémentaires.",
+	},
+	"price.per":         {"en": "per exhibitor · one-time, per exhibition", "rw": "kuri buri umurika · rimwe gusa, ku imurikagurisha", "fr": "par exposant · paiement unique, par exposition"},
+	"price.daily_badge": {"en": "That's just RWF 7,000 a day", "rw": "Ni RWF 7,000 gusa ku munsi", "fr": "Soit seulement 7 000 RWF par jour"},
+	"price.daily": {
+		"en": "21 fair days at only RWF 7,000 per day — a small daily amount, and your digital storefront keeps working until the next edition at no extra cost.",
+		"rw": "Iminsi 21 y'imurikagurisha kuri RWF 7,000 gusa ku munsi — amafaranga make cyane, kandi iduka ryawe rya digitale rikomeza gukora kugeza ku murikagurisha rikurikira nta yandi wongeyeho.",
+		"fr": "21 jours de foire à seulement 7 000 RWF par jour — un petit montant quotidien, et votre vitrine numérique reste active jusqu'à la prochaine édition sans frais supplémentaires.",
+	},
+	"price.included_h":   {"en": "What's included", "rw": "Ibikubiyemo", "fr": "Ce qui est inclus"},
+	"price.included_sub": {"en": "Every subscribed exhibitor receives:", "rw": "Buri umurika wiyandikishije ahabwa:", "fr": "Chaque exposant abonné reçoit :"},
+	"inc.1":              {"en": "Digital exhibitor profile", "rw": "Umwirondoro wa digitale w'umurika", "fr": "Profil exposant numérique"},
+	"inc.2":              {"en": "Interactive exhibitor listing on the yoExpoGuide platform", "rw": "Kugaragara ku rutonde rw'urubuga rwa yoExpoGuide", "fr": "Listing exposant interactif sur la plateforme yoExpoGuide"},
+	"inc.3":              {"en": "Digital product and services catalogue", "rw": "Katalogi ya digitale y'ibicuruzwa na serivisi", "fr": "Catalogue numérique des produits et services"},
+	"inc.4":              {"en": "Interactive booth location on the digital exhibition map", "rw": "Aho sitandi yawe iherereye ku ikarita ya digitale y'imurikagurisha", "fr": "Emplacement interactif du stand sur le plan numérique de l'exposition"},
+	"inc.5":              {"en": "Digital storefront for product and service promotion", "rw": "Urubuga rwa digitale rwo kwamamaza ibicuruzwa na serivisi", "fr": "Vitrine numérique pour la promotion des produits et services"},
+	"inc.6":              {"en": "Visitor favourites and bookmarking", "rw": "Abashyitsi baguhitamo mu byo bakunda", "fr": "Favoris et enregistrements des visiteurs"},
+	"inc.7":              {"en": "Visitor analytics and engagement reports", "rw": "Raporo z'imibare y'abashyitsi n'uko bagukurikira", "fr": "Statistiques visiteurs et rapports d'engagement"},
+	"inc.8":              {"en": "Company contact information and social media links", "rw": "Aderesi z'ikigo n'imbuga nkoranyambaga zacyo", "fr": "Coordonnées de l'entreprise et liens réseaux sociaux"},
+	"inc.9":              {"en": "Appointment and meeting requests", "rw": "Gusabwa gahunda n'inama n'abakiriya", "fr": "Demandes de rendez-vous et de réunions"},
+	"inc.10":             {"en": "Continuous digital presence until the next edition of the exhibition", "rw": "Gukomeza kugaragara kuri digitale kugeza ku murikagurisha rikurikira", "fr": "Présence numérique continue jusqu'à la prochaine édition de l'exposition"},
+	"inc.11":             {"en": "Future updates and announcements from the exhibition community", "rw": "Amakuru n'amatangazo bizakurikira by'umuryango w'imurikagurisha", "fr": "Mises à jour et annonces futures de la communauté de l'exposition"},
+	"push.h":             {"en": "Push notification campaign", "rw": "Ubutumwa bwamamaza bugera ku bashyitsi", "fr": "Campagne de notifications push"},
+	"push.sub": {
+		"en": "Send targeted promotional notifications to visitors during the exhibition — product launches, special offers, booth activities, giveaways and meeting invitations.",
+		"rw": "Ohereza ubutumwa bwamamaza bugenewe abashyitsi mu gihe cy'imurikagurisha — ibicuruzwa bishya, ibiciro byihariye, ibikorwa kuri sitandi, impano no gutumira mu nama.",
+		"fr": "Envoyez des notifications promotionnelles ciblées aux visiteurs pendant l'exposition — lancements de produits, offres spéciales, animations du stand, cadeaux et invitations à des rendez-vous.",
+	},
+	"roi.h": {"en": "Return on investment", "rw": "Inyungu ku ishoramari", "fr": "Retour sur investissement"},
+	"roi.sub": {
+		"en": "A typical exhibition lasts only a few days. With yoExpoGuide, enquiries, product views, customer engagement and sales opportunities continue long after the fair ends — up to the next edition. Your participation becomes a year-round marketing asset, not a short-term activity.",
+		"rw": "Imurikagurisha risanzwe rimara iminsi mike gusa. Hamwe na yoExpoGuide, ibibazo by'abakiriya, kureba ibicuruzwa n'amahirwe yo kugurisha bikomeza no nyuma y'imurikagurisha — kugeza ku rikurikira. Kwitabira imurikagurisha bihinduka igikorwa cyo kwamamaza umwaka wose.",
+		"fr": "Une exposition ne dure que quelques jours. Avec yoExpoGuide, les demandes, les vues produits et les opportunités de vente continuent bien après la foire — jusqu'à l'édition suivante. Votre participation devient un atout marketing permanent, pas une action ponctuelle.",
+	},
+
+	// ---- add-on services ----
+	"addons.h":     {"en": "Optional add-on services", "rw": "Serivisi z'inyongera", "fr": "Services optionnels"},
+	"addons.sub":   {"en": "Combine any of these to increase your visibility and visitor engagement.", "rw": "Hitamo izo ushaka kugira ngo urusheho kugaragara no gukurura abashyitsi.", "fr": "Combinez-les librement pour augmenter votre visibilité et l'engagement des visiteurs."},
+	"addon1.name":  {"en": "Featured Sponsor Package", "rw": "Paki y'Umuterankunga Wihariye", "fr": "Pack Sponsor Premium"},
+	"addon1.badge": {"en": "only 10 slots available", "rw": "imyanya 10 gusa", "fr": "seulement 10 places"},
+	"addon1.i1":    {"en": "Premium sponsor status", "rw": "Umwanya w'umuterankunga wihariye", "fr": "Statut de sponsor premium"},
+	"addon1.i2":    {"en": "Logo displayed prominently on the yoExpoGuide web and mobile apps", "rw": "Ikirango cyawe kigaragara cyane ku rubuga no kuri porogaramu za yoExpoGuide", "fr": "Logo mis en avant sur les applications web et mobile yoExpoGuide"},
+	"addon1.i3":    {"en": "Featured placement on the home page and sponsor banner placement", "rw": "Umwanya wihariye ku ipaji y'itangiriro n'ibendera ry'umuterankunga", "fr": "Placement en vedette sur la page d'accueil et bannière sponsor"},
+	"addon1.i4":    {"en": "Priority visibility in visitor searches", "rw": "Kuza imbere mu bisubizo by'ubushakashatsi bw'abashyitsi", "fr": "Visibilité prioritaire dans les recherches des visiteurs"},
+	"addon1.i5":    {"en": "Recognition across official event communications", "rw": "Kuvugwa mu butumwa bwemewe bw'imurikagurisha", "fr": "Mention dans les communications officielles de l'événement"},
+	"addon1.i6":    {"en": "Featured sponsor status throughout the exhibition period", "rw": "Kugaragara nk'umuterankunga wihariye mu gihe cyose cy'imurikagurisha", "fr": "Statut de sponsor en vedette pendant toute la durée de l'exposition"},
+	"addon2.name":  {"en": "Digital Business Card, Guest Registration & Payment Table Tent", "rw": "Ikarita y'Ubucuruzi ya Digitale, Kwandikisha Abashyitsi no Kwakira Ubwishyu (Table Tent)", "fr": "Carte de visite numérique, enregistrement des visiteurs et paiement (chevalet de table)"},
+	"addon2.sub": {
+		"en": "A branded QR table tent at your booth doubles as a digital business card and a guest registration tool. Visitors scan it to:",
+		"rw": "Akamenyetso ka QR gashyirwa kuri sitandi yawe gakora nk'ikarita y'ubucuruzi ya digitale n'igikoresho cyo kwandikisha abashyitsi. Abashyitsi bagasikana kugira ngo:",
+		"fr": "Un chevalet QR à votre stand sert à la fois de carte de visite numérique et d'outil d'enregistrement des visiteurs. Les visiteurs le scannent pour :",
+	},
+	"addon2.i1":    {"en": "Register and pick up your contacts", "rw": "Biyandikishe kandi bafate aderesi zawe", "fr": "S'enregistrer et récupérer vos coordonnées"},
+	"addon2.i2":    {"en": "Request quotations and schedule meetings", "rw": "Basabe ibiciro kandi bafate gahunda y'inama", "fr": "Demander des devis et planifier des réunions"},
+	"addon2.i3":    {"en": "Pay by US dollar card — you receive the funds instantly in Rwandan francs", "rw": "Bishyure n'ikarita y'amadolari — ubwishyu bukugeraho ako kanya mu mafaranga y'u Rwanda", "fr": "Payer par carte en dollars US — fonds reçus instantanément en francs rwandais"},
+	"addon2.i4":    {"en": "Follow you online and receive your future updates and promotions", "rw": "Bagukurikire kuri interineti kandi babone amakuru n'amatangazo yawe", "fr": "Vous suivre en ligne et recevoir vos actualités et promotions"},
+	"addon3.name":  {"en": "Promotional Media Services", "rw": "Serivisi zo Gukora Ibyamamaza", "fr": "Services de production média"},
+	"addon3.badge": {"en": "on quotation", "rw": "ku giciro cyumvikanyweho", "fr": "sur devis"},
+	"addon3.i1":    {"en": "Promotional video placement on your exhibitor profile", "rw": "Videwo yo kwamamaza ishyirwa ku mwirondoro wawe", "fr": "Vidéo promotionnelle sur votre profil exposant"},
+	"addon3.i2":    {"en": "Company introduction and product demonstration videos", "rw": "Videwo zerekana ikigo cyawe n'ibicuruzwa byawe", "fr": "Vidéos de présentation de l'entreprise et de démonstration produit"},
+	"addon3.i3":    {"en": "Professional product photography and showcase videos", "rw": "Amafoto y'umwuga y'ibicuruzwa na videwo zibyerekana", "fr": "Photographie professionnelle des produits et vidéos de mise en valeur"},
+	"addon3.i4":    {"en": "Marketing materials for the yoExpoGuide platform and other channels", "rw": "Ibikoresho byo kwamamaza kuri yoExpoGuide no ku yandi mayira", "fr": "Supports marketing pour la plateforme yoExpoGuide et d'autres canaux"},
+	"cta2.h":       {"en": "Ready to grow beyond the fair days?", "rw": "Witeguye kwaguka kurenza iminsi y'imurikagurisha?", "fr": "Prêt à aller au-delà des jours de foire ?"},
+	"cta2.sub":     {"en": "Register your stand now — your digital storefront is live before the gates open.", "rw": "Andikisha sitandi yawe nonaha — urubuga rwawe rwa digitale ruba rukora mbere y'uko imurikagurisha ritangira.", "fr": "Inscrivez votre stand dès maintenant — votre vitrine numérique est en ligne avant l'ouverture des portes."},
+
 	// ---- countdown ----
 	"cd.open":     {"en": "Gates open in", "rw": "Hasigaye ngo ritangire", "fr": "Ouverture des portes dans"},
 	"cd.on":       {"en": "Day {d} of 21 · closes in", "rw": "Umunsi wa {d} kuri 21 · hasigaye", "fr": "Jour {d} sur 21 · fermeture dans"},
@@ -139,11 +258,108 @@ var messages = map[string]map[string]string{
 	"cookie.accept":    {"en": "Accept", "rw": "Emera", "fr": "Accepter"},
 	"cookie.essential": {"en": "Essential only", "rw": "Ibikenewe gusa", "fr": "Essentiels uniquement"},
 
+	// ---- about page ----
+	"about.title":  {"en": "About", "rw": "Ibyerekeye", "fr": "À propos"},
+	"about.kicker": {"en": "About yoExpoGuide", "rw": "Ibyerekeye yoExpoGuide", "fr": "À propos de yoExpoGuide"},
+	"about.h1":     {"en": "The fair, online — all year round.", "rw": "Imurikagurisha kuri interineti — umwaka wose.", "fr": "La foire en ligne — toute l'année."},
+	"about.intro1": {
+		"en": "Trade fairs, exhibitions, conferences and expos remain among the most effective platforms for businesses to showcase products, generate leads, launch innovations and build strategic partnerships. Yet many exhibitions still rely on printed catalogues, static floor plans, manual information desks and temporary interactions that end when the event closes.",
+		"rw": "Imurikagurisha, inama n'imbuga z'ubucuruzi bikomeje kuba uburyo bunoze cyane ubucuruzi bwerekanamo ibicuruzwa, bubona abakiriya bashya, bwerekana udushya kandi bukubaka ubufatanye. Nyamara imurikagurisha menshi aracyakoresha udutabo twacapwe, amakarita adahinduka, ibiro by'amakuru bikorwa n'abantu, n'imikoranire irangirana n'igitaramo.",
+		"fr": "Foires commerciales, expositions, conférences et salons restent parmi les plateformes les plus efficaces pour présenter des produits, générer des contacts, lancer des innovations et bâtir des partenariats stratégiques. Pourtant, beaucoup d'expositions reposent encore sur des catalogues imprimés, des plans statiques, des comptoirs d'information manuels et des interactions éphémères qui s'arrêtent à la fermeture de l'événement.",
+	},
+	"about.intro2": {
+		"en": "Visitors often struggle to locate exhibitors, discover relevant products, schedule meetings or revisit exhibitors after the event. Exhibitors have limited opportunities to keep engaging visitors once the exhibition has ended, while organisers lack meaningful data about visitor movement, engagement and exhibitor performance.",
+		"rw": "Abashyitsi bakunze kugorwa no kubona abamurikabikorwa, kubona ibicuruzwa bibareba, gufata gahunda z'inama cyangwa kongera kugera ku bamurikabikorwa nyuma y'igitaramo. Abamurikabikorwa na bo ntibabona uburyo bwo gukomeza kuvugana n'abashyitsi imurikagurisha rirangiye, mu gihe abateguye batabona imibare ifatika ku byerekeye ingendo z'abashyitsi n'imikorere ya sitandi.",
+		"fr": "Les visiteurs peinent souvent à localiser les exposants, à découvrir les produits pertinents, à planifier des rendez-vous ou à recontacter les exposants après l'événement. Les exposants ont peu de moyens de garder le lien avec les visiteurs une fois l'exposition terminée, et les organisateurs manquent de données sur les déplacements, l'engagement et la performance des stands.",
+	},
+	"about.intro3": {
+		"en": "To address these challenges, Edupoto Rwanda Ltd has developed yoExpoGuide — an intelligent digital platform that transforms exhibitions into interactive, data-driven, year-round business ecosystems.",
+		"rw": "Kugira ngo ibyo bibazo bikemuke, Edupoto Rwanda Ltd yakoze yoExpoGuide — urubuga rwa digitale ruhindura imurikagurisha ahantu h'ubucuruzi hakora umwaka wose, hashingiye ku mibare kandi hafite imikoranire.",
+		"fr": "Pour répondre à ces défis, Edupoto Rwanda Ltd a développé yoExpoGuide — une plateforme numérique intelligente qui transforme les expositions en écosystèmes d'affaires interactifs, pilotés par les données et actifs toute l'année.",
+	},
+	"about.what_h": {"en": "What is yoExpoGuide?", "rw": "yoExpoGuide ni iki?", "fr": "Qu'est-ce que yoExpoGuide ?"},
+	"about.what_p1": {
+		"en": "yoExpoGuide is a Smart Event platform that combines an interactive digital exhibition catalogue, indoor navigation, an exhibitor marketplace, visitor engagement tools and business intelligence in one integrated solution.",
+		"rw": "yoExpoGuide ni urubuga rw'ibitaramo bigezweho ruhuza katalogi ya digitale y'imurikagurisha, kuyobora imbere mu kibuga, isoko ry'abamurikabikorwa, ibikoresho bihuza abashyitsi n'ubucuruzi, n'isesengura ry'imibare — byose mu gisubizo kimwe.",
+		"fr": "yoExpoGuide est une plateforme d'événements intelligents qui réunit catalogue numérique interactif, navigation intérieure, marketplace des exposants, outils d'engagement des visiteurs et intelligence d'affaires dans une seule solution intégrée.",
+	},
+	"about.what_p2": {
+		"en": "Accessible through smartphones, QR codes, event websites, digital kiosks and mobile applications, it gives visitors everything they need to discover, navigate, interact and transact during and after an exhibition — a seamless digital layer connecting organisers, exhibitors, sponsors and visitors before, during and long after the event.",
+		"rw": "Rugerwaho hifashishijwe telefoni, kode za QR, imbuga z'ibitaramo, ibyuma bya digitale na porogaramu za telefoni; ruha abashyitsi ibyo bakeneye byose byo kubona, kuyoborwa, gukorana no kugura mu gihe cy'imurikagurisha na nyuma yaryo — ruhuza abateguye, abamurikabikorwa, abaterankunga n'abashyitsi mbere, mu gihe cyaryo, na nyuma yaryo.",
+		"fr": "Accessible via smartphones, codes QR, sites d'événements, bornes numériques et applications mobiles, elle donne aux visiteurs tout ce qu'il faut pour découvrir, se repérer, interagir et acheter pendant et après une exposition — une couche numérique fluide reliant organisateurs, exposants, sponsors et visiteurs avant, pendant et longtemps après l'événement.",
+	},
+	"about.prob_h":    {"en": "The problem", "rw": "Ikibazo", "fr": "Le problème"},
+	"about.prob_lead": {"en": "Traditional exhibitions face several challenges:", "rw": "Imurikagurisha isanzwe ihura n'ibibazo byinshi:", "fr": "Les expositions traditionnelles font face à plusieurs défis :"},
+	"about.prob1":     {"en": "Printed catalogues become outdated immediately after printing.", "rw": "Udutabo twacapwe duhita dutakaza agaciro tumaze gucapwa.", "fr": "Les catalogues imprimés sont obsolètes dès leur impression."},
+	"about.prob2":     {"en": "Visitors struggle to locate exhibitors and products.", "rw": "Abashyitsi bagorwa no kubona abamurikabikorwa n'ibicuruzwa.", "fr": "Les visiteurs peinent à localiser exposants et produits."},
+	"about.prob3":     {"en": "Valuable networking opportunities are often missed.", "rw": "Amahirwe y'ingenzi yo guhura n'abafatanyabikorwa akunze gutakara.", "fr": "De précieuses occasions de réseautage sont souvent manquées."},
+	"about.prob4":     {"en": "Exhibitor engagement typically ends when the exhibition closes.", "rw": "Imikoranire n'abamurikabikorwa ikunze kurangirana n'imurikagurisha.", "fr": "L'engagement des exposants s'arrête généralement à la clôture."},
+	"about.prob5":     {"en": "Organisers have limited visibility into visitor behaviour and booth performance.", "rw": "Abateguye ntibabona neza imyitwarire y'abashyitsi n'imikorere ya sitandi.", "fr": "Les organisateurs manquent de visibilité sur le comportement des visiteurs et la performance des stands."},
+	"about.prob_out":  {"en": "These limitations reduce the return on investment for organisers, exhibitors and attendees alike.", "rw": "Izo mbogamizi zigabanya inyungu ku bateguye, ku bamurikabikorwa no ku bashyitsi.", "fr": "Ces limites réduisent le retour sur investissement des organisateurs, des exposants et des visiteurs."},
+	"about.sol_h":     {"en": "The yoExpoGuide solution", "rw": "Igisubizo cya yoExpoGuide", "fr": "La solution yoExpoGuide"},
+	"about.sol_p": {
+		"en": "yoExpoGuide turns exhibition venues into intelligent digital environments where visitors easily navigate the venue, discover exhibitors, explore products, schedule meetings, receive personalised recommendations and keep purchasing long after the exhibition has ended — combining digital mapping, AI-powered discovery, exhibitor storefronts, event information, analytics and interactive engagement tools in a single digital ecosystem.",
+		"rw": "yoExpoGuide ihindura ibibuga by'imurikagurisha ahantu ha digitale: abashyitsi bayoborwa mu kibuga byoroshye, bakabona abamurikabikorwa, bakareba ibicuruzwa, bagafata gahunda z'inama, bakabona ibyifuzo bibareba kandi bagakomeza kugura n'igihe imurikagurisha ryarangiye — ihuza amakarita ya digitale, ubushakashatsi bufashwa na AI, amaduka y'abamurikabikorwa, amakuru y'igitaramo n'isesengura mu rubuga rumwe.",
+		"fr": "yoExpoGuide transforme les sites d'exposition en environnements numériques intelligents : les visiteurs s'orientent facilement, découvrent les exposants, explorent les produits, planifient des rendez-vous, reçoivent des recommandations personnalisées et continuent d'acheter bien après la fin de l'exposition — cartographie numérique, découverte par IA, vitrines d'exposants, informations d'événement, analytique et outils d'engagement réunis dans un seul écosystème.",
+	},
+	"about.obj_h":      {"en": "Objectives", "rw": "Intego", "fr": "Objectifs"},
+	"about.obj1":       {"en": "Enhance visitor experience through intelligent navigation.", "rw": "Kunoza urugendo rw'abashyitsi hifashishijwe ubuyobozi bugezweho.", "fr": "Améliorer l'expérience visiteur grâce à une navigation intelligente."},
+	"about.obj2":       {"en": "Increase visibility for exhibitors and sponsors.", "rw": "Kongera kugaragara kw'abamurikabikorwa n'abaterankunga.", "fr": "Accroître la visibilité des exposants et des sponsors."},
+	"about.obj3":       {"en": "Extend business opportunities beyond exhibition days.", "rw": "Kwagura amahirwe y'ubucuruzi kurenza iminsi y'imurikagurisha.", "fr": "Étendre les opportunités d'affaires au-delà des jours d'exposition."},
+	"about.obj4":       {"en": "Improve networking between buyers and exhibitors.", "rw": "Kunoza imikoranire hagati y'abaguzi n'abamurikabikorwa.", "fr": "Améliorer le réseautage entre acheteurs et exposants."},
+	"about.obj5":       {"en": "Provide organisers with real-time operational insights.", "rw": "Guha abateguye amakuru y'imikorere ako kanya.", "fr": "Fournir aux organisateurs des informations opérationnelles en temps réel."},
+	"about.obj6":       {"en": "Enable data-driven decision making for future events.", "rw": "Gushoboza gufata ibyemezo bishingiye ku mibare ku bitaramo bizaza.", "fr": "Permettre des décisions fondées sur les données pour les événements futurs."},
+	"about.obj7":       {"en": "Support the digital transformation of exhibitions and trade fairs.", "rw": "Gushyigikira ihindurwa rya digitale ry'imurikagurisha.", "fr": "Soutenir la transformation numérique des expositions et foires."},
+	"about.feat_h":     {"en": "Key features", "rw": "Ibiranga urubuga", "fr": "Fonctionnalités clés"},
+	"about.f1.name":    {"en": "Interactive digital event catalogue", "rw": "Katalogi ya digitale y'igitaramo", "fr": "Catalogue numérique interactif"},
+	"about.f1.desc":    {"en": "Browse exhibitors, products, services, schedules, speakers and sponsors in a catalogue that is updated in real time.", "rw": "Reba abamurikabikorwa, ibicuruzwa, serivisi, gahunda, abavuga n'abaterankunga muri katalogi ivugururwa ako kanya.", "fr": "Parcourez exposants, produits, services, programmes, intervenants et sponsors dans un catalogue mis à jour en temps réel."},
+	"about.f2.name":    {"en": "Interactive indoor navigation", "rw": "Kuyoborwa imbere mu kibuga", "fr": "Navigation intérieure interactive"},
+	"about.f2.desc":    {"en": "Turn-by-turn digital maps locate exhibitors, halls, meeting rooms, food courts, emergency services and exits — with QR access and optional Bluetooth, Wi-Fi, RFID or indoor positioning.", "rw": "Amakarita ya digitale akuyobora intambwe ku yindi ku bamurikabikorwa, amazu, ibyumba by'inama, aho kurira, serivisi z'ubutabazi n'imiryango — hifashishijwe QR, Bluetooth, Wi-Fi cyangwa RFID.", "fr": "Des cartes numériques guident pas à pas vers exposants, halls, salles de réunion, espaces restauration, services d'urgence et sorties — accès QR et Bluetooth, Wi-Fi, RFID ou positionnement intérieur en option."},
+	"about.f3.name":    {"en": "Smart exhibitor profiles", "rw": "Imyirondoro igezweho y'abamurikabikorwa", "fr": "Profils d'exposants intelligents"},
+	"about.f3.desc":    {"en": "Company overview, product catalogue, photos and videos, offers, contacts, social links, brochures, location, appointment booking and live enquiries.", "rw": "Incamake y'ikigo, katalogi y'ibicuruzwa, amafoto na videwo, ibiciro byihariye, aderesi, imbuga nkoranyambaga, udutabo, aho kiherereye, gufata gahunda n'ibibazo bihita bisubizwa.", "fr": "Présentation de l'entreprise, catalogue produits, photos et vidéos, offres, contacts, réseaux sociaux, brochures, localisation, prise de rendez-vous et demandes en direct."},
+	"about.f4.name":    {"en": "Appointment scheduling", "rw": "Gufata gahunda z'inama", "fr": "Prise de rendez-vous"},
+	"about.f4.desc":    {"en": "Visitors book meetings with exhibitors directly on the platform, cutting waiting times and improving business engagement.", "rw": "Abashyitsi bafata gahunda z'inama n'abamurikabikorwa bakoresheje urubuga, bikagabanya igihe cyo gutegereza.", "fr": "Les visiteurs réservent leurs rendez-vous directement sur la plateforme, réduisant l'attente et améliorant l'engagement."},
+	"about.f5.name":    {"en": "Digital storefront", "rw": "Iduka rya digitale", "fr": "Vitrine numérique"},
+	"about.f5.desc":    {"en": "Exhibitors keep selling online after the event: visitors buy products, request quotations, submit enquiries, save products and place future orders.", "rw": "Abamurikabikorwa bakomeza kugurisha kuri interineti nyuma y'igitaramo: abashyitsi bagura, basaba ibiciro, babaza, babika ibicuruzwa kandi bagatumiza.", "fr": "Les exposants continuent de vendre en ligne après l'événement : achats, demandes de devis, questions, produits enregistrés et commandes futures."},
+	"about.f6.name":    {"en": "AI-powered discovery", "rw": "Ubushakashatsi bufashwa na AI", "fr": "Découverte assistée par IA"},
+	"about.f6.desc":    {"en": "Recommends exhibitors, products, seminars and networking opportunities based on interests, searches, location and previous interactions.", "rw": "Ikwereka abamurikabikorwa, ibicuruzwa, amasomo n'amahirwe yo guhura bishingiye ku byo ukunda, ubushakashatsi bwawe n'aho uherereye.", "fr": "Recommande exposants, produits, séminaires et opportunités de réseautage selon les intérêts, recherches, localisation et interactions précédentes."},
+	"about.f7.name":    {"en": "Smart search and filters", "rw": "Ubushakashatsi n'akayunguruzo bigezweho", "fr": "Recherche et filtres intelligents"},
+	"about.f7.desc":    {"en": "Search by industry, product category, country, hall, booth number, keywords, featured products or special offers.", "rw": "Shakisha ukurikije urwego, icyiciro cy'ibicuruzwa, igihugu, inzu, nomero ya sitandi, amagambo, ibicuruzwa byatoranyijwe cyangwa ibiciro byihariye.", "fr": "Recherchez par secteur, catégorie de produit, pays, hall, numéro de stand, mots-clés, produits en vedette ou offres spéciales."},
+	"about.f8.name":    {"en": "QR code integration", "rw": "Ikoreshwa rya kode za QR", "fr": "Intégration de codes QR"},
+	"about.f8.desc":    {"en": "Each booth's QR code opens the exhibitor's profile, catalogue, promotions, contacts and online store instantly.", "rw": "Kode ya QR ya buri sitandi ihita ifungura umwirondoro w'umurika, katalogi, ibyamamaza, aderesi n'iduka rye rya interineti.", "fr": "Le code QR de chaque stand ouvre instantanément profil, catalogue, promotions, contacts et boutique en ligne de l'exposant."},
+	"about.f9.name":    {"en": "Live event updates", "rw": "Amakuru y'igitaramo ako kanya", "fr": "Actualités en direct"},
+	"about.f9.desc":    {"en": "Publish schedule changes, session reminders, emergency notices, product launches, announcements, promotions and giveaways in real time.", "rw": "Tangaza impinduka za gahunda, kwibutsa amasomo, amatangazo y'ubutabazi, ibicuruzwa bishya, ibyamamaza n'impano ako kanya.", "fr": "Publiez changements d'horaires, rappels de sessions, avis d'urgence, lancements de produits, annonces, promotions et cadeaux en temps réel."},
+	"about.f10.name":   {"en": "Digital lead capture", "rw": "Gukusanya abakiriya mu buryo bwa digitale", "fr": "Capture numérique de contacts"},
+	"about.f10.desc":   {"en": "Capture visitor information digitally, replacing business-card collection and simplifying post-event follow-up.", "rw": "Andika amakuru y'abashyitsi mu buryo bwa digitale, bisimbura gukusanya udukarita kandi byoroshya gukurikirana nyuma y'igitaramo.", "fr": "Capturez les coordonnées des visiteurs numériquement, remplaçant les cartes de visite et simplifiant le suivi après l'événement."},
+	"about.f11.name":   {"en": "Visitor favourites", "rw": "Ibyatoranyijwe n'abashyitsi", "fr": "Favoris des visiteurs"},
+	"about.f11.desc":   {"en": "Bookmark exhibitors, products and sessions into personal itineraries that remain accessible after the event.", "rw": "Bika abamurikabikorwa, ibicuruzwa n'amasomo mu rutonde rwawe bwite rukomeza kuboneka nyuma y'igitaramo.", "fr": "Enregistrez exposants, produits et sessions dans des itinéraires personnels accessibles après l'événement."},
+	"about.f12.name":   {"en": "Analytics dashboard", "rw": "Ikibaho cy'isesengura", "fr": "Tableau de bord analytique"},
+	"about.f12.desc":   {"en": "Visitor traffic, popular booths, heat maps, search trends, navigation patterns, session attendance, engagement, demographics and marketplace performance.", "rw": "Ingendo z'abashyitsi, sitandi zikunzwe, amakarita y'ubushyuhe, ibyashakishijwe, uko abantu bagenda, ubwitabire bw'amasomo n'imikorere y'isoko.", "fr": "Trafic visiteurs, stands populaires, cartes de chaleur, tendances de recherche, parcours, fréquentation des sessions, engagement, démographie et performance du marché."},
+	"about.ben_h":      {"en": "Benefits", "rw": "Inyungu", "fr": "Bénéfices"},
+	"about.ben1_h":     {"en": "For visitors", "rw": "Ku bashyitsi", "fr": "Pour les visiteurs"},
+	"about.ben1_p":     {"en": "Less time searching, more time engaging: easy navigation, relevant exhibitors, personalised recommendations, meeting scheduling, product information and connections that last after the event.", "rw": "Igihe gito cyo gushakisha, igihe kinini cyo gukorana: kuyoborwa byoroshye, abamurikabikorwa babareba, ibyifuzo byihariye, gahunda z'inama n'imikoranire ikomeza nyuma y'igitaramo.", "fr": "Moins de temps à chercher, plus de temps à échanger : navigation facile, exposants pertinents, recommandations personnalisées, rendez-vous, informations produits et liens qui durent après l'événement."},
+	"about.ben2_h":     {"en": "For exhibitors", "rw": "Ku bamurikabikorwa", "fr": "Pour les exposants"},
+	"about.ben2_p":     {"en": "Greater visibility, richer digital branding, qualified leads, appointment management, online storefronts, visitor analytics and sales opportunities that outlast the exhibition.", "rw": "Kugaragara cyane, ikirango gikomeye kuri digitale, abakiriya nyabo, gucunga gahunda, amaduka ya interineti, isesengura ry'abashyitsi n'amahirwe yo kugurisha arenga imurikagurisha.", "fr": "Plus de visibilité, une image numérique enrichie, des contacts qualifiés, la gestion des rendez-vous, des vitrines en ligne, des statistiques visiteurs et des ventes qui dépassent l'exposition."},
+	"about.ben3_h":     {"en": "For organisers", "rw": "Ku bateguye", "fr": "Pour les organisateurs"},
+	"about.ben3_p":     {"en": "A modern event platform that improves visitor satisfaction, boosts sponsor value, delivers operational insight, cuts printing costs and measures event performance.", "rw": "Urubuga rugezweho rw'ibitaramo runoza uburambe bw'abashyitsi, rukongera agaciro k'abaterankunga, rutanga amakuru y'imikorere, rukagabanya ibiciro byo gucapa kandi rukapima imikorere y'igitaramo.", "fr": "Une plateforme moderne qui améliore la satisfaction des visiteurs, valorise les sponsors, fournit des informations opérationnelles, réduit les coûts d'impression et mesure la performance de l'événement."},
+	"about.impact_h":   {"en": "Expected impact", "rw": "Ingaruka ziteganyijwe", "fr": "Impact attendu"},
+	"about.imp1":       {"en": "Improve visitor satisfaction and engagement.", "rw": "Kunoza uburambe n'ubwitabire bw'abashyitsi.", "fr": "Améliorer la satisfaction et l'engagement des visiteurs."},
+	"about.imp2":       {"en": "Increase exhibitor return on investment.", "rw": "Kongera inyungu ku ishoramari ry'abamurikabikorwa.", "fr": "Accroître le retour sur investissement des exposants."},
+	"about.imp3":       {"en": "Enhance sponsor visibility and value.", "rw": "Kongera kugaragara n'agaciro k'abaterankunga.", "fr": "Renforcer la visibilité et la valeur des sponsors."},
+	"about.imp4":       {"en": "Extend exhibition business opportunities year-round.", "rw": "Kwagura amahirwe y'ubucuruzi umwaka wose.", "fr": "Étendre les opportunités d'affaires toute l'année."},
+	"about.imp5":       {"en": "Reduce reliance on printed materials.", "rw": "Kugabanya gukoresha ibicapwa.", "fr": "Réduire la dépendance aux supports imprimés."},
+	"about.imp6":       {"en": "Improve operational efficiency for organisers.", "rw": "Kunoza imikorere y'abateguye.", "fr": "Améliorer l'efficacité opérationnelle des organisateurs."},
+	"about.imp7":       {"en": "Generate valuable event intelligence through real-time analytics.", "rw": "Gutanga amakuru y'agaciro binyuze mu isesengura rikorwa ako kanya.", "fr": "Générer des informations précieuses grâce à l'analytique en temps réel."},
+	"about.imp8":       {"en": "Position Rwanda and the region as leaders in smart, digitally enabled exhibitions.", "rw": "Gushyira u Rwanda n'akarere ku isonga mu murikagurisha rigezweho rya digitale.", "fr": "Positionner le Rwanda et la région comme leaders des expositions intelligentes et numériques."},
+	"about.contact_h":  {"en": "For more information", "rw": "Ku bindi bisobanuro", "fr": "Pour plus d'informations"},
+	"feat.more":        {"en": "See all features", "rw": "Reba ibiranga byose", "fr": "Voir toutes les fonctionnalités"},
+	"about.product_of": {"en": "yoExpoGuide is a product of Edupoto Rwanda Ltd.", "rw": "yoExpoGuide ni igicuruzwa cya Edupoto Rwanda Ltd.", "fr": "yoExpoGuide est un produit d'Edupoto Rwanda Ltd."},
+
 	// ---- footer ----
 	"footer.desc": {
-		"en": "The 29th Rwanda International Trade Fair. Rwanda's largest annual exhibition, bringing together more than 500 exhibitors from over 20 countries since 1998.",
-		"rw": "Imurikagurisha Mpuzamahanga ry'u Rwanda rya 29. Ni ryo murikagurisha rinini rikorwa buri mwaka mu Rwanda, rihuza abamurikabikorwa barenga 500 baturutse mu bihugu birenga 20 kuva mu 1998.",
-		"fr": "La 29e Foire Commerciale Internationale du Rwanda. La plus grande exposition annuelle du pays, réunissant plus de 500 exposants de plus de 20 pays depuis 1998.",
+		"en": "yoExpoGuide — the fair, online, all year round. The official digital platform of the 29th Rwanda International Trade Fair, giving every exhibitor a storefront that works until the next edition.",
+		"rw": "yoExpoGuide — imurikagurisha kuri interineti, umwaka wose. Urubuga rwemewe rwa digitale rw'Imurikagurisha Mpuzamahanga ry'u Rwanda rya 29, ruha buri wese umurika ubucuruzi bwe iduka rya digitale rikora kugeza ku murikagurisha rikurikira.",
+		"fr": "yoExpoGuide — la foire en ligne, toute l'année. La plateforme numérique officielle de la 29e Foire Commerciale Internationale du Rwanda, offrant à chaque exposant une vitrine active jusqu'à la prochaine édition.",
 	},
 	"footer.visit": {"en": "Visit", "rw": "Uruzinduko", "fr": "Visiter"},
 	"footer.hours": {"en": "Open daily, 9:00 – 22:00", "rw": "Rifunguye buri munsi, 9:00 – 22:00", "fr": "Ouvert tous les jours, 9h00 – 22h00"},
@@ -189,23 +405,26 @@ var messages = map[string]map[string]string{
 	"reg.submit":       {"en": "Create account", "rw": "Fungura konti", "fr": "Créer le compte"},
 	"reg.have":         {"en": "Already have an account?", "rw": "Usanzwe ufite konti?", "fr": "Vous avez déjà un compte ?"},
 	"reg.signin":       {"en": "Sign in →", "rw": "Injira →", "fr": "Se connecter →"},
-	"reg.phone":        {"en": "WhatsApp / phone number", "rw": "Nimero ya WhatsApp / telefoni", "fr": "Numéro WhatsApp / téléphone"},
+	"reg.phone":        {"en": "Phone number", "rw": "Nimero ya telefoni", "fr": "Numéro de téléphone"},
 	"reg.phone_ph":     {"en": "e.g. 078x xxx xxx", "rw": "urugero: 078x xxx xxx", "fr": "ex. 078x xxx xxx"},
-	"reg.channel":      {"en": "Where should we send your verification code?", "rw": "Kode yo kwemeza konti tuyikohereze he?", "fr": "Où devons-nous envoyer votre code de vérification ?"},
-	"reg.via_email":    {"en": "By email", "rw": "Kuri imeyili", "fr": "Par e-mail"},
-	"reg.via_wa":       {"en": "On WhatsApp", "rw": "Kuri WhatsApp", "fr": "Sur WhatsApp"},
+	"reg.phone_opt":    {"en": "Optional — shown to buyers on your storefront.", "rw": "Si itegeko — igaragarira abaguzi ku iduka ryawe.", "fr": "Facultatif — visible par les acheteurs sur votre vitrine."},
+	"reg.sec1":         {"en": "Your business", "rw": "Ubucuruzi bwawe", "fr": "Votre entreprise"},
+	"reg.sec2":         {"en": "Contact details", "rw": "Uko twakugeraho", "fr": "Coordonnées"},
+	"reg.sec3":         {"en": "Account security", "rw": "Umutekano wa konti", "fr": "Sécurité du compte"},
+	"reg.takes":        {"en": "Takes about 2 minutes", "rw": "Bifata nk'iminota 2", "fr": "Environ 2 minutes"},
+	"reg.included_h":   {"en": "What you get", "rw": "Ibyo ubona", "fr": "Ce que vous obtenez"},
+	"reg.otp_note":     {"en": "We'll email you a 6-digit code to verify your account.", "rw": "Tuzakoherereza kode y'imibare 6 kuri imeyili yo kwemeza konti yawe.", "fr": "Nous vous enverrons par e-mail un code à 6 chiffres pour vérifier votre compte."},
+	"reg.pw_show":      {"en": "Show password", "rw": "Erekana ijambo ry'ibanga", "fr": "Afficher le mot de passe"},
 
 	// ---- OTP verification ----
-	"otp.kicker":       {"en": "Verification", "rw": "Kwemeza", "fr": "Vérification"},
-	"otp.h":            {"en": "Enter your code", "rw": "Andika kode yawe", "fr": "Saisissez votre code"},
-	"otp.sub":          {"en": "We sent a 6-digit code to", "rw": "Twohereje kode y'imibare 6 kuri", "fr": "Nous avons envoyé un code à 6 chiffres à"},
-	"otp.sub_generic":  {"en": "We sent you a 6-digit code.", "rw": "Twaguhaye kode y'imibare 6.", "fr": "Nous vous avons envoyé un code à 6 chiffres."},
-	"otp.code":         {"en": "Verification code", "rw": "Kode yo kwemeza", "fr": "Code de vérification"},
-	"otp.submit":       {"en": "Verify & continue", "rw": "Emeza ukomeze", "fr": "Vérifier et continuer"},
-	"otp.resend":       {"en": "Resend code", "rw": "Ongera unyohereze kode", "fr": "Renvoyer le code"},
-	"otp.resend_email": {"en": "Send by email instead", "rw": "Yinyohereze kuri imeyili", "fr": "Envoyer par e-mail plutôt"},
-	"otp.resend_wa":    {"en": "Send on WhatsApp instead", "rw": "Yinyohereze kuri WhatsApp", "fr": "Envoyer sur WhatsApp plutôt"},
-	"otp.expires":      {"en": "The code expires after 10 minutes.", "rw": "Kode irangira nyuma y'iminota 10.", "fr": "Le code expire après 10 minutes."},
+	"otp.kicker":      {"en": "Verification", "rw": "Kwemeza", "fr": "Vérification"},
+	"otp.h":           {"en": "Enter your code", "rw": "Andika kode yawe", "fr": "Saisissez votre code"},
+	"otp.sub":         {"en": "We sent a 6-digit code to", "rw": "Twohereje kode y'imibare 6 kuri", "fr": "Nous avons envoyé un code à 6 chiffres à"},
+	"otp.sub_generic": {"en": "We sent you a 6-digit code.", "rw": "Twaguhaye kode y'imibare 6.", "fr": "Nous vous avons envoyé un code à 6 chiffres."},
+	"otp.code":        {"en": "Verification code", "rw": "Kode yo kwemeza", "fr": "Code de vérification"},
+	"otp.submit":      {"en": "Verify & continue", "rw": "Emeza ukomeze", "fr": "Vérifier et continuer"},
+	"otp.resend":      {"en": "Resend code", "rw": "Ongera unyohereze kode", "fr": "Renvoyer le code"},
+	"otp.expires":     {"en": "The code expires after 10 minutes.", "rw": "Kode irangira nyuma y'iminota 10.", "fr": "Le code expire après 10 minutes."},
 
 	// ---- stands directory ----
 	"stands.kicker":  {"en": "Directory", "rw": "Urutonde", "fr": "Annuaire"},
@@ -224,11 +443,63 @@ var messages = map[string]map[string]string{
 	"pg.next":        {"en": "Next →", "rw": "Komeza →", "fr": "Suivant →"},
 
 	// ---- sponsors page ----
-	"sp.kicker":   {"en": "Partners", "rw": "Abafatanyabikorwa", "fr": "Partenaires"},
-	"sp.h":        {"en": "Sponsors of RITF 2026", "rw": "Abaterankunga ba RITF 2026", "fr": "Les sponsors de la RITF 2026"},
-	"sp.sub":      {"en": "The organisations backing this year's fair — open a card to visit their stand.", "rw": "Imiryango itera inkunga imurikagurisha ry'uyu mwaka — kanda ku ikarita usure sitandi yabo.", "fr": "Les organisations qui soutiennent la foire cette année — ouvrez une carte pour visiter leur stand."},
-	"sp.none":     {"en": "No sponsors published yet", "rw": "Nta baterankunga baratangazwa", "fr": "Aucun sponsor publié pour le moment"},
-	"sp.none_sub": {"en": "Sponsors appear here once organisers approve them.", "rw": "Abaterankunga bazagaragara hano abateguye nibabemeza.", "fr": "Les sponsors apparaîtront ici une fois approuvés par les organisateurs."},
+	"sp.kicker":             {"en": "Partners", "rw": "Abafatanyabikorwa", "fr": "Partenaires"},
+	"sp.h":                  {"en": "Sponsors of RITF 2026", "rw": "Abaterankunga ba RITF 2026", "fr": "Les sponsors de la RITF 2026"},
+	"sp.sub":                {"en": "The organisations backing this year's fair — open a card to visit their stand.", "rw": "Imiryango itera inkunga imurikagurisha ry'uyu mwaka — kanda ku ikarita usure sitandi yabo.", "fr": "Les organisations qui soutiennent la foire cette année — ouvrez une carte pour visiter leur stand."},
+	"sp.none":               {"en": "No sponsors published yet", "rw": "Nta baterankunga baratangazwa", "fr": "Aucun sponsor publié pour le moment"},
+	"sp.none_sub":           {"en": "Sponsors appear here once organisers approve them.", "rw": "Abaterankunga bazagaragara hano abateguye nibabemeza.", "fr": "Les sponsors apparaîtront ici une fois approuvés par les organisateurs."},
+	"sp.title":              {"en": "Sponsors", "rw": "Abaterankunga", "fr": "Sponsors"},
+	"sp.website":            {"en": "Website →", "rw": "Urubuga →", "fr": "Site web →"},
+	"sp.tier_title":         {"en": "Title sponsor", "rw": "Umuterankunga mukuru", "fr": "Sponsor titre"},
+	"sp.tier_platinum":      {"en": "Platinum", "rw": "Platinum", "fr": "Platine"},
+	"sp.tier_gold":          {"en": "Gold", "rw": "Zahabu", "fr": "Or"},
+	"sp.tier_silver":        {"en": "Silver", "rw": "Ifeza", "fr": "Argent"},
+	"sp.tier_partner":       {"en": "Partners", "rw": "Abafatanyabikorwa", "fr": "Partenaires"},
+	"sp.tier_institutional": {"en": "Institutional partners", "rw": "Inzego zifatanyije n'imurikagurisha", "fr": "Partenaires institutionnels"},
+
+	// ---- promoted stands ----
+	"promo.badge": {"en": "Promoted", "rw": "Kwamamazwa", "fr": "Sponsorisé"},
+	"promo.h":     {"en": "Promoted stands", "rw": "Sitandi zamamazwa", "fr": "Stands mis en avant"},
+	"promo.sub":   {"en": "Exhibitors boosting their visibility this week.", "rw": "Abamurikabikorwa biyamamaza muri iki cyumweru.", "fr": "Exposants qui renforcent leur visibilité cette semaine."},
+
+	// ---- programme / events ----
+	"ev.title":              {"en": "Programme", "rw": "Gahunda", "fr": "Programme"},
+	"ev.kicker":             {"en": "What's on", "rw": "Ibiteganyijwe", "fr": "Au programme"},
+	"ev.h":                  {"en": "Fair programme", "rw": "Gahunda y'imurikagurisha", "fr": "Programme de la foire"},
+	"ev.sub":                {"en": "Forums, product launches, workshops and B2B sessions across the 21 days of RITF 2026.", "rw": "Inama, kumurika ibicuruzwa, amahugurwa n'amahuriro y'ubucuruzi mu minsi 21 ya RITF 2026.", "fr": "Forums, lancements de produits, ateliers et sessions B2B pendant les 21 jours de la RITF 2026."},
+	"ev.none":               {"en": "The programme is being finalised", "rw": "Gahunda iri gusozwa", "fr": "Le programme est en cours de finalisation"},
+	"ev.none_sub":           {"en": "Sessions appear here as organisers publish them.", "rw": "Gahunda zizagaragara hano abateguye nibazitangaza.", "fr": "Les sessions apparaîtront ici dès leur publication."},
+	"ev.sessions":           {"en": "sessions", "rw": "gahunda", "fr": "sessions"},
+	"ev.when":               {"en": "When", "rw": "Igihe", "fr": "Quand"},
+	"ev.venue":              {"en": "Venue", "rw": "Aho bizabera", "fr": "Lieu"},
+	"ev.capacity":           {"en": "Capacity", "rw": "Umubare w'imyanya", "fr": "Capacité"},
+	"ev.seats":              {"en": "seats", "rw": "imyanya", "fr": "places"},
+	"ev.unlimited":          {"en": "Open entry — no registration cap", "rw": "Bifunguriwe bose — nta mubare ugarukira", "fr": "Entrée libre — sans limite d'inscription"},
+	"ev.spots_left":         {"en": "spots left", "rw": "imyanya isigaye", "fr": "places restantes"},
+	"ev.registered":         {"en": "registered", "rw": "banditswe", "fr": "inscrits"},
+	"ev.full":               {"en": "Fully booked", "rw": "Imyanya yarangiye", "fr": "Complet"},
+	"ev.past":               {"en": "This session has ended.", "rw": "Iyi gahunda yarangiye.", "fr": "Cette session est terminée."},
+	"ev.free":               {"en": "Free with fair entry", "rw": "Ni ubuntu ku bafite itike y'imurikagurisha", "fr": "Gratuit avec l'entrée à la foire"},
+	"ev.fee":                {"en": "Entry fee", "rw": "Amafaranga yo kwinjira", "fr": "Frais d'entrée"},
+	"ev.register":           {"en": "Reserve a seat", "rw": "Fata umwanya", "fr": "Réserver une place"},
+	"ev.details":            {"en": "Details →", "rw": "Ibisobanuro →", "fr": "Détails →"},
+	"ev.back":               {"en": "← All sessions", "rw": "← Gahunda zose", "fr": "← Toutes les sessions"},
+	"ev.form_name":          {"en": "Your name", "rw": "Amazina yawe", "fr": "Votre nom"},
+	"ev.form_email":         {"en": "Email", "rw": "Imeyili", "fr": "E-mail"},
+	"ev.flash_ok":           {"en": "You're registered — see you there!", "rw": "Wanditswe — tuzakubona!", "fr": "Inscription confirmée — à bientôt !"},
+	"ev.flash_full":         {"en": "Sorry, this session is fully booked.", "rw": "Twihanganishije, imyanya yarangiye.", "fr": "Désolé, cette session est complète."},
+	"ev.flash_dup":          {"en": "This email is already registered for this session.", "rw": "Iyi imeyili yamaze kwandikishwa kuri iyi gahunda.", "fr": "Cet e-mail est déjà inscrit à cette session."},
+	"ev.flash_invalid":      {"en": "Please give your name and a valid email.", "rw": "Andika amazina yawe n'imeyili nyayo.", "fr": "Veuillez indiquer votre nom et un e-mail valide."},
+	"ev.aud_all":            {"en": "Open to everyone", "rw": "Abantu bose", "fr": "Ouvert à tous"},
+	"ev.aud_trade":          {"en": "Trade & business", "rw": "Abikorera n'abacuruzi", "fr": "Professionnels"},
+	"ev.aud_vip":            {"en": "By invitation", "rw": "Abatumiwe", "fr": "Sur invitation"},
+	"ev.aud_youth":          {"en": "Youth", "rw": "Urubyiruko", "fr": "Jeunesse"},
+	"ev.kind_ceremony":      {"en": "Ceremony", "rw": "Umuhango", "fr": "Cérémonie"},
+	"ev.kind_forum":         {"en": "Forum", "rw": "Inama", "fr": "Forum"},
+	"ev.kind_workshop":      {"en": "Workshop", "rw": "Amahugurwa", "fr": "Atelier"},
+	"ev.kind_launch":        {"en": "Launch", "rw": "Kumurika", "fr": "Lancement"},
+	"ev.kind_b2b":           {"en": "B2B", "rw": "B2B", "fr": "B2B"},
+	"ev.kind_entertainment": {"en": "Entertainment", "rw": "Imyidagaduro", "fr": "Divertissement"},
 
 	// ---- live page ----
 	"live.kicker":   {"en": "Programme", "rw": "Gahunda", "fr": "Programme"},
@@ -266,27 +537,27 @@ var messages = map[string]map[string]string{
 	"card.view":   {"en": "View stand →", "rw": "Reba sitandi →", "fr": "Voir le stand →"},
 
 	// ---- floor map ----
-	"map.title":     {"en": "Floor map", "rw": "Ikarita y'ikibuga", "fr": "Plan du site"},
-	"map.kicker":    {"en": "Gikondo Expo Grounds", "rw": "Ikibuga cy'imurikagurisha — Gikondo", "fr": "Site de l'expo — Gikondo"},
-	"map.sub":       {"en": "Find any stand, zoom in, and tap a booth to see who's there.", "rw": "Shakisha sitandi iyo ari yo yose, wegereze, ukande kuri sitandi urebe uwariho.", "fr": "Trouvez chaque stand, zoomez et touchez un stand pour voir qui s'y trouve."},
-	"map.search_ph": {"en": "Search exhibitor or booth code…", "rw": "Shakisha umumurikabikorwa cyangwa kode ya sitandi…", "fr": "Chercher un exposant ou un code de stand…"},
-	"map.results":   {"en": "stands match", "rw": "sitandi zibonetse", "fr": "stands trouvés"},
-	"map.no_results": {"en": "No stand matches", "rw": "Nta sitandi ibonetse", "fr": "Aucun stand trouvé"},
-	"map.all_zones": {"en": "All zones", "rw": "Uduce twose", "fr": "Toutes les zones"},
-	"map.occupied":  {"en": "Exhibitor", "rw": "Umumurikabikorwa", "fr": "Exposant"},
-	"map.available": {"en": "Free", "rw": "Irahari", "fr": "Libre"},
-	"map.reserved":  {"en": "Reserved", "rw": "Yafashwe", "fr": "Réservé"},
-	"map.hint_title": {"en": "Tap a booth", "rw": "Kanda kuri sitandi", "fr": "Touchez un stand"},
-	"map.hint_body": {"en": "Its exhibitor, size, and zone appear here. Pinch or scroll to zoom.", "rw": "Umumurikabikorwa wayo, ingano n'agace bizagaragara hano. Fyonda cyangwa uzunguze urebe hafi.", "fr": "L'exposant, la taille et la zone s'affichent ici. Pincez ou faites défiler pour zoomer."},
-	"map.free_title": {"en": "This stand is free", "rw": "Iyi sitandi irahari", "fr": "Ce stand est libre"},
-	"map.free_body": {"en": "Exhibiting at RITF 2026? Book your stand today.", "rw": "Urashaka kumurika muri RITF 2026? Fata sitandi yawe uyu munsi.", "fr": "Vous exposez à la RITF 2026 ? Réservez votre stand dès aujourd'hui."},
+	"map.title":          {"en": "Floor map", "rw": "Ikarita y'ikibuga", "fr": "Plan du site"},
+	"map.kicker":         {"en": "Gikondo Expo Grounds", "rw": "Ikibuga cy'imurikagurisha — Gikondo", "fr": "Site de l'expo — Gikondo"},
+	"map.sub":            {"en": "Find any stand, zoom in, and tap a booth to see who's there.", "rw": "Shakisha sitandi iyo ari yo yose, wegereze, ukande kuri sitandi urebe uwariho.", "fr": "Trouvez chaque stand, zoomez et touchez un stand pour voir qui s'y trouve."},
+	"map.search_ph":      {"en": "Search exhibitor or booth code…", "rw": "Shakisha umumurikabikorwa cyangwa kode ya sitandi…", "fr": "Chercher un exposant ou un code de stand…"},
+	"map.results":        {"en": "stands match", "rw": "sitandi zibonetse", "fr": "stands trouvés"},
+	"map.no_results":     {"en": "No stand matches", "rw": "Nta sitandi ibonetse", "fr": "Aucun stand trouvé"},
+	"map.all_zones":      {"en": "All zones", "rw": "Uduce twose", "fr": "Toutes les zones"},
+	"map.occupied":       {"en": "Exhibitor", "rw": "Umumurikabikorwa", "fr": "Exposant"},
+	"map.available":      {"en": "Free", "rw": "Irahari", "fr": "Libre"},
+	"map.reserved":       {"en": "Reserved", "rw": "Yafashwe", "fr": "Réservé"},
+	"map.hint_title":     {"en": "Tap a booth", "rw": "Kanda kuri sitandi", "fr": "Touchez un stand"},
+	"map.hint_body":      {"en": "Its exhibitor, size, and zone appear here. Pinch or scroll to zoom.", "rw": "Umumurikabikorwa wayo, ingano n'agace bizagaragara hano. Fyonda cyangwa uzunguze urebe hafi.", "fr": "L'exposant, la taille et la zone s'affichent ici. Pincez ou faites défiler pour zoomer."},
+	"map.free_title":     {"en": "This stand is free", "rw": "Iyi sitandi irahari", "fr": "Ce stand est libre"},
+	"map.free_body":      {"en": "Exhibiting at RITF 2026? Book your stand today.", "rw": "Urashaka kumurika muri RITF 2026? Fata sitandi yawe uyu munsi.", "fr": "Vous exposez à la RITF 2026 ? Réservez votre stand dès aujourd'hui."},
 	"map.reserved_title": {"en": "Reserved", "rw": "Yarafashwe", "fr": "Réservé"},
 	"map.reserved_body":  {"en": "This stand is being finalised. The exhibitor appears here soon.", "rw": "Iyi sitandi iri gusozwa. Umumurikabikorwa azagaragara hano vuba.", "fr": "Ce stand est en cours d'attribution. L'exposant apparaîtra ici bientôt."},
-	"map.visit":     {"en": "Visit stand →", "rw": "Sura sitandi →", "fr": "Voir le stand →"},
-	"map.size":      {"en": "Size", "rw": "Ingano", "fr": "Taille"},
-	"map.legend_hint": {"en": "Scroll or pinch to zoom · drag to pan · tap a booth for details.", "rw": "Zunguza cyangwa ufyonde wegereze · kurura wimuke · kanda kuri sitandi urebe ibisobanuro.", "fr": "Défilez ou pincez pour zoomer · glissez pour déplacer · touchez un stand pour les détails."},
-	"map.stat":       {"en": "stands on the grounds", "rw": "sitandi mu kibuga", "fr": "stands sur le site"},
-	"map.stat_taken": {"en": "taken", "rw": "zafashwe", "fr": "occupés"},
+	"map.visit":          {"en": "Visit stand →", "rw": "Sura sitandi →", "fr": "Voir le stand →"},
+	"map.size":           {"en": "Size", "rw": "Ingano", "fr": "Taille"},
+	"map.legend_hint":    {"en": "Scroll or pinch to zoom · drag to pan · tap a booth for details.", "rw": "Zunguza cyangwa ufyonde wegereze · kurura wimuke · kanda kuri sitandi urebe ibisobanuro.", "fr": "Défilez ou pincez pour zoomer · glissez pour déplacer · touchez un stand pour les détails."},
+	"map.stat":           {"en": "stands on the grounds", "rw": "sitandi mu kibuga", "fr": "stands sur le site"},
+	"map.stat_taken":     {"en": "taken", "rw": "zafashwe", "fr": "occupés"},
 
 	// ---- console: page titles (keys match what handlers pass) ----
 	"My stand":       {"en": "My stand", "rw": "Sitandi yanjye", "fr": "Mon stand"},
@@ -314,28 +585,29 @@ var messages = map[string]map[string]string{
 	"nav.overview":   {"en": "Overview", "rw": "Incamake", "fr": "Vue d'ensemble"},
 	"nav.booths":     {"en": "Booths", "rw": "Sitandi", "fr": "Stands"},
 	"nav.floorplan":  {"en": "Floor plan", "rw": "Igishushanyo cy'ikibuga", "fr": "Plan du site"},
+	"nav.planeditor": {"en": "Plan editor", "rw": "Guhindura igishushanyo", "fr": "Éditeur du plan"},
 
 	// ---- console: dashboard ----
-	"dash.stand":        {"en": "Stand", "rw": "Sitandi", "fr": "Stand"},
-	"dash.approved":     {"en": "Approved · visible publicly", "rw": "Byemejwe · bigaragara ku rubuga", "fr": "Approuvé · visible publiquement"},
-	"dash.pending":      {"en": "Pending organiser review", "rw": "Bitegereje kwemezwa n'umuteguzi", "fr": "En attente de validation"},
-	"dash.views":        {"en": "Storefront views", "rw": "Inshuro urubuga rwarebwe", "fr": "Vues de la vitrine"},
-	"dash.sessions":     {"en": "Unique sessions", "rw": "Abashyitsi batandukanye", "fr": "Sessions uniques"},
-	"dash.directions":   {"en": "Directions started", "rw": "Inzira zabajijwe", "fr": "Itinéraires demandés"},
-	"dash.events":       {"en": "Total events", "rw": "Ibikorwa byose", "fr": "Total des interactions"},
-	"dash.days30":       {"en": "30 days", "rw": "iminsi 30", "fr": "30 jours"},
-	"dash.checklist":    {"en": "Setup checklist", "rw": "Intambwe zo gutangira", "fr": "Étapes de configuration"},
+	"dash.stand":         {"en": "Stand", "rw": "Sitandi", "fr": "Stand"},
+	"dash.approved":      {"en": "Approved · visible publicly", "rw": "Byemejwe · bigaragara ku rubuga", "fr": "Approuvé · visible publiquement"},
+	"dash.pending":       {"en": "Pending organiser review", "rw": "Bitegereje kwemezwa n'umuteguzi", "fr": "En attente de validation"},
+	"dash.views":         {"en": "Storefront views", "rw": "Inshuro urubuga rwarebwe", "fr": "Vues de la vitrine"},
+	"dash.sessions":      {"en": "Unique sessions", "rw": "Abashyitsi batandukanye", "fr": "Sessions uniques"},
+	"dash.directions":    {"en": "Directions started", "rw": "Inzira zabajijwe", "fr": "Itinéraires demandés"},
+	"dash.events":        {"en": "Total events", "rw": "Ibikorwa byose", "fr": "Total des interactions"},
+	"dash.days30":        {"en": "30 days", "rw": "iminsi 30", "fr": "30 jours"},
+	"dash.checklist":     {"en": "Setup checklist", "rw": "Intambwe zo gutangira", "fr": "Étapes de configuration"},
 	"dash.checklist_sub": {"en": "Complete these to get maximum visibility", "rw": "Uzuza ibi kugira ngo ugaragare cyane", "fr": "Complétez ces étapes pour une visibilité maximale"},
-	"dash.progress":     {"en": "done", "rw": "byakozwe", "fr": "terminées"},
-	"dash.open":         {"en": "Open →", "rw": "Fungura →", "fr": "Ouvrir →"},
-	"dash.c_tagline":    {"en": "Add a tagline", "rw": "Shyiraho interuro ngufi", "fr": "Ajoutez un slogan"},
-	"dash.c_desc":       {"en": "Write a description", "rw": "Andika ibisobanuro", "fr": "Rédigez une description"},
-	"dash.c_phone":      {"en": "Add a contact phone", "rw": "Shyiraho telefoni", "fr": "Ajoutez un téléphone"},
-	"dash.c_logo":       {"en": "Upload your logo", "rw": "Shyiraho ikirango (logo)", "fr": "Téléversez votre logo"},
-	"dash.c_socials":    {"en": "Link your social media", "rw": "Huza imbuga nkoranyambaga", "fr": "Liez vos réseaux sociaux"},
-	"dash.c_products":   {"en": "Add products with prices", "rw": "Shyiraho ibicuruzwa n'ibiciro", "fr": "Ajoutez des produits avec prix"},
-	"dash.c_offer":      {"en": "Publish an expo offer", "rw": "Tangaza igiciro cyihariye", "fr": "Publiez une offre"},
-	"dash.c_photos":     {"en": "Add photos of your stand", "rw": "Shyiraho amafoto ya sitandi", "fr": "Ajoutez des photos de votre stand"},
+	"dash.progress":      {"en": "done", "rw": "byakozwe", "fr": "terminées"},
+	"dash.open":          {"en": "Open →", "rw": "Fungura →", "fr": "Ouvrir →"},
+	"dash.c_tagline":     {"en": "Add a tagline", "rw": "Shyiraho interuro ngufi", "fr": "Ajoutez un slogan"},
+	"dash.c_desc":        {"en": "Write a description", "rw": "Andika ibisobanuro", "fr": "Rédigez une description"},
+	"dash.c_phone":       {"en": "Add a contact phone", "rw": "Shyiraho telefoni", "fr": "Ajoutez un téléphone"},
+	"dash.c_logo":        {"en": "Upload your logo", "rw": "Shyiraho ikirango (logo)", "fr": "Téléversez votre logo"},
+	"dash.c_socials":     {"en": "Link your social media", "rw": "Huza imbuga nkoranyambaga", "fr": "Liez vos réseaux sociaux"},
+	"dash.c_products":    {"en": "Add products with prices", "rw": "Shyiraho ibicuruzwa n'ibiciro", "fr": "Ajoutez des produits avec prix"},
+	"dash.c_offer":       {"en": "Publish an expo offer", "rw": "Tangaza igiciro cyihariye", "fr": "Publiez une offre"},
+	"dash.c_photos":      {"en": "Add photos of your stand", "rw": "Shyiraho amafoto ya sitandi", "fr": "Ajoutez des photos de votre stand"},
 
 	// ---- console: profile ----
 	"pf.kicker":       {"en": "Public storefront", "rw": "Urubuga rwawe rusange", "fr": "Vitrine publique"},
@@ -426,38 +698,38 @@ var messages = map[string]map[string]string{
 	"ac.cancel":    {"en": "Cancel — keep my account", "rw": "Reka — ntusibe konti", "fr": "Annuler — conserver mon compte"},
 
 	// ---- console: shared ----
-	"c.delete":      {"en": "Delete", "rw": "Siba", "fr": "Supprimer"},
-	"c.confirm_del": {"en": "Delete this item?", "rw": "Gusiba iki burundu?", "fr": "Supprimer cet élément ?"},
-	"c.edit":        {"en": "Edit", "rw": "Hindura", "fr": "Modifier"},
-	"c.save":        {"en": "Save", "rw": "Bika", "fr": "Enregistrer"},
-	"c.cancel":      {"en": "Cancel", "rw": "Reka", "fr": "Annuler"},
-	"c.more":        {"en": "Add more details (optional)", "rw": "Ongeraho ibisobanuro (si itegeko)", "fr": "Ajouter plus de détails (facultatif)"},
-	"pr.desc":       {"en": "Description", "rw": "Ibisobanuro", "fr": "Description"},
-	"pr.desc_ph":    {"en": "Sizes, materials, how it's made, delivery…", "rw": "Ingano, ibikoresho, uko bikorwa, uko bigezwa ku muguzi…", "fr": "Tailles, matériaux, fabrication, livraison…"},
-	"pr.new_photo":  {"en": "Replace photo", "rw": "Simbuza ifoto", "fr": "Remplacer la photo"},
+	"c.delete":       {"en": "Delete", "rw": "Siba", "fr": "Supprimer"},
+	"c.confirm_del":  {"en": "Delete this item?", "rw": "Gusiba iki burundu?", "fr": "Supprimer cet élément ?"},
+	"c.edit":         {"en": "Edit", "rw": "Hindura", "fr": "Modifier"},
+	"c.save":         {"en": "Save", "rw": "Bika", "fr": "Enregistrer"},
+	"c.cancel":       {"en": "Cancel", "rw": "Reka", "fr": "Annuler"},
+	"c.more":         {"en": "Add more details (optional)", "rw": "Ongeraho ibisobanuro (si itegeko)", "fr": "Ajouter plus de détails (facultatif)"},
+	"pr.desc":        {"en": "Description", "rw": "Ibisobanuro", "fr": "Description"},
+	"pr.desc_ph":     {"en": "Sizes, materials, how it's made, delivery…", "rw": "Ingano, ibikoresho, uko bikorwa, uko bigezwa ku muguzi…", "fr": "Tailles, matériaux, fabrication, livraison…"},
+	"pr.new_photo":   {"en": "Replace photo", "rw": "Simbuza ifoto", "fr": "Remplacer la photo"},
 	"pr.photos":      {"en": "Photos (you can pick several)", "rw": "Amafoto (ushobora guhitamo menshi)", "fr": "Photos (plusieurs possibles)"},
 	"pr.add_photos":  {"en": "Add photos", "rw": "Ongeraho amafoto", "fr": "Ajouter des photos"},
 	"pr.del_photo":   {"en": "Tick a photo to remove it when you save", "rw": "Kanda ku ifoto uyisibe igihe ubitse", "fr": "Cochez une photo pour la retirer à l'enregistrement"},
 	"pr.variants":    {"en": "Variations", "rw": "Ubwoko butandukanye", "fr": "Variantes"},
 	"pr.variant_ph":  {"en": "Small / Red / 1kg…", "rw": "Ntoya / Umutuku / 1kg…", "fr": "Petit / Rouge / 1 kg…"},
 	"pr.add_variant": {"en": "Add a variation", "rw": "Ongeraho ubwoko", "fr": "Ajouter une variante"},
-	"of.details":    {"en": "More details", "rw": "Ibisobanuro birambuye", "fr": "Plus de détails"},
-	"of.details_ph": {"en": "Conditions, dates, quantities…", "rw": "Amabwiriza, amatariki, ingano…", "fr": "Conditions, dates, quantités…"},
+	"of.details":     {"en": "More details", "rw": "Ibisobanuro birambuye", "fr": "Plus de détails"},
+	"of.details_ph":  {"en": "Conditions, dates, quantities…", "rw": "Amabwiriza, amatariki, ingano…", "fr": "Conditions, dates, quantités…"},
 
 	// ---- flash messages (handlers pass the English text as the key) ----
-	"Profile saved":                {"en": "Profile saved", "rw": "Umwirondoro wabitswe", "fr": "Profil enregistré"},
-	"Uploaded":                     {"en": "Uploaded", "rw": "Ifoto yoherejwe", "fr": "Téléversé"},
-	"Please choose a file":         {"en": "Please choose a file", "rw": "Hitamo dosiye", "fr": "Choisissez un fichier"},
-	"Only JPG, PNG or WebP images": {"en": "Only JPG, PNG or WebP images", "rw": "JPG, PNG cyangwa WebP gusa", "fr": "Uniquement des images JPG, PNG ou WebP"},
-	"Product name required":        {"en": "Product name required", "rw": "Izina ry'igicuruzwa rirakenewe", "fr": "Le nom du produit est requis"},
-	"Password changed":             {"en": "Password changed", "rw": "Ijambobanga ryahinduwe", "fr": "Mot de passe modifié"},
+	"Profile saved":                 {"en": "Profile saved", "rw": "Umwirondoro wabitswe", "fr": "Profil enregistré"},
+	"Uploaded":                      {"en": "Uploaded", "rw": "Ifoto yoherejwe", "fr": "Téléversé"},
+	"Please choose a file":          {"en": "Please choose a file", "rw": "Hitamo dosiye", "fr": "Choisissez un fichier"},
+	"Only JPG, PNG or WebP images":  {"en": "Only JPG, PNG or WebP images", "rw": "JPG, PNG cyangwa WebP gusa", "fr": "Uniquement des images JPG, PNG ou WebP"},
+	"Product name required":         {"en": "Product name required", "rw": "Izina ry'igicuruzwa rirakenewe", "fr": "Le nom du produit est requis"},
+	"Password changed":              {"en": "Password changed", "rw": "Ijambobanga ryahinduwe", "fr": "Mot de passe modifié"},
 	"Current password is incorrect": {"en": "Current password is incorrect", "rw": "Ijambobanga risanzwe si ryo", "fr": "Mot de passe actuel incorrect"},
-	"Passwords do not match":       {"en": "Passwords do not match", "rw": "Amajambobanga ntahura", "fr": "Les mots de passe ne correspondent pas"},
+	"Passwords do not match":        {"en": "Passwords do not match", "rw": "Amajambobanga ntahura", "fr": "Les mots de passe ne correspondent pas"},
 	"Password must be at least 8 characters with letters and numbers": {"en": "Password must be at least 8 characters with letters and numbers", "rw": "Ijambobanga rigomba kuba nibura inyuguti 8 ririmo inyuguti n'imibare", "fr": "Le mot de passe doit contenir au moins 8 caractères, avec lettres et chiffres"},
-	"Incorrect password":           {"en": "Incorrect password", "rw": "Ijambobanga si ryo", "fr": "Mot de passe incorrect"},
-	"Please complete your profile": {"en": "Please complete your profile", "rw": "Uzuza umwirondoro wawe", "fr": "Veuillez compléter votre profil"},
+	"Incorrect password":               {"en": "Incorrect password", "rw": "Ijambobanga si ryo", "fr": "Mot de passe incorrect"},
+	"Please complete your profile":     {"en": "Please complete your profile", "rw": "Uzuza umwirondoro wawe", "fr": "Veuillez compléter votre profil"},
 	"Code expired — we sent a new one": {"en": "Code expired — we sent a new one", "rw": "Kode yarangiye — twakoherereje indi", "fr": "Code expiré — nous en avons renvoyé un nouveau"},
-	"Wrong code":                   {"en": "Wrong code", "rw": "Kode si yo", "fr": "Code incorrect"},
-	"Your account has been deleted": {"en": "Your account has been deleted", "rw": "Konti yawe yasibwe", "fr": "Votre compte a été supprimé"},
-	"Saved":                        {"en": "Saved", "rw": "Byabitswe", "fr": "Enregistré"},
+	"Wrong code":                       {"en": "Wrong code", "rw": "Kode si yo", "fr": "Code incorrect"},
+	"Your account has been deleted":    {"en": "Your account has been deleted", "rw": "Konti yawe yasibwe", "fr": "Votre compte a été supprimé"},
+	"Saved":                            {"en": "Saved", "rw": "Byabitswe", "fr": "Enregistré"},
 }
