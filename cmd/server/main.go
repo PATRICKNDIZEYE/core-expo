@@ -23,6 +23,7 @@ import (
 	"github.com/patrickndizeye/expo-hub/internal/db"
 	httpapp "github.com/patrickndizeye/expo-hub/internal/http"
 	"github.com/patrickndizeye/expo-hub/internal/http/templates"
+	"github.com/patrickndizeye/expo-hub/internal/payments"
 )
 
 func main() {
@@ -60,6 +61,10 @@ func main() {
 	// Periodic session GC keeps the sessions table trim without a cron job.
 	go sessionGC(ctx, log, deps)
 
+	// XentriPay: reconcile PENDING collections in the background.
+	pay := payments.New(cfg.XentriPayBaseURL, cfg.XentriPayKey, log)
+	payments.StartPoller(ctx, pay, deps.Payments, log)
+
 	srv := &httpapp.Server{
 		Cfg:  cfg,
 		Log:  log,
@@ -67,6 +72,7 @@ func main() {
 		Tpl:  tpl,
 		Ing:  ing,
 		Live: live,
+		Pay:  pay,
 	}
 
 	read, write, idle := httpapp.ReadTimeouts()

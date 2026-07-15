@@ -28,6 +28,10 @@ type Config struct {
 	SMTPFrom        string
 	WhatsAppToken   string // Meta WhatsApp Cloud API bearer token
 	WhatsAppPhoneID string // Cloud API phone-number ID (the sender)
+
+	// XentriPay gateway. Payments stay disabled while the key is empty.
+	XentriPayKey     string
+	XentriPayBaseURL string
 }
 
 func (c Config) IsDev() bool { return c.Env == "dev" || c.Env == "" }
@@ -50,6 +54,9 @@ func Load() (Config, error) {
 		SMTPFrom:        getenv("SMTP_FROM", "RITF 2026 <no-reply@ritf.rw>"),
 		WhatsAppToken:   os.Getenv("WHATSAPP_TOKEN"),
 		WhatsAppPhoneID: os.Getenv("WHATSAPP_PHONE_ID"),
+
+		XentriPayKey:     os.Getenv("XENTRIPAY_API_KEY"),
+		XentriPayBaseURL: getenv("XENTRIPAY_BASE_URL", "https://xentripay.com"),
 	}
 
 	if c.DatabaseURL == "" {
