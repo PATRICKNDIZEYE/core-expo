@@ -1,44 +1,37 @@
 {{ define "nav" }}
 <header class="sticky top-0 z-30 border-b border-slate-soft bg-white" x-data="{ mnav: false }">
-  <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center gap-3 sm:gap-5">
-    <a href="/" class="flex items-center gap-2.5 shrink-0">
-      {{ template "ritf_mark" "h-9 w-9" }}
-      <span class="leading-none">
-        <span class="block font-black text-base text-slate-ink tracking-tight">RITF <span class="text-brand-700">2026</span></span>
-        <span class="hidden sm:block text-[10px] uppercase tracking-widest text-slate-muted mt-0.5">{{ t .Lang "site.tagline" }}</span>
-      </span>
+  <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center gap-2 lg:gap-3">
+    <a href="/" class="flex items-center gap-2.5 shrink-0" aria-label="yoExpoGuide — RITF 2026">
+      <img src="/static/img/brand/yoexpo-guide.png" alt="yoExpoGuide" class="h-8 w-auto" />
+      <span class="hidden min-[1140px]:inline-flex items-center rounded-full border border-slate-soft bg-slate-bg px-2.5 py-1 text-[10px] font-black tracking-wider text-slate-ink whitespace-nowrap">RITF&nbsp;<span class="text-brand-700">2026</span></span>
     </a>
-    <nav class="hidden md:flex items-center gap-1 text-sm font-semibold text-slate-muted">
-      <a class="px-3 py-1.5 rounded-md hover:bg-slate-bg hover:text-slate-ink transition" href="/stands">{{ t .Lang "nav.exhibitors" }}</a>
-      <a class="px-3 py-1.5 rounded-md hover:bg-slate-bg hover:text-slate-ink transition" href="/map">{{ t .Lang "nav.map" }}</a>
-      <a class="px-3 py-1.5 rounded-md hover:bg-slate-bg hover:text-slate-ink transition" href="/sponsors">{{ t .Lang "nav.sponsors" }}</a>
-      <a class="px-3 py-1.5 rounded-md hover:bg-slate-bg hover:text-slate-ink transition" href="/live">{{ t .Lang "nav.live" }}</a>
+
+    <nav class="hidden lg:flex items-center gap-0.5 text-sm font-semibold text-slate-muted">
+      <a class="whitespace-nowrap px-2.5 py-1.5 rounded-md hover:bg-slate-bg hover:text-slate-ink transition" href="/sponsors">{{ t .Lang "nav.sponsors" }}</a>
+      <a class="whitespace-nowrap px-2.5 py-1.5 rounded-md hover:bg-slate-bg hover:text-slate-ink transition" href="/about">{{ t .Lang "about.title" }}</a>
+      <a class="whitespace-nowrap px-2.5 py-1.5 rounded-md hover:bg-slate-bg hover:text-slate-ink transition" href="/#pricing">{{ t .Lang "nav.pricing" }}</a>
     </nav>
     <div class="flex-1"></div>
 
-    <!-- Language switcher -->
-    <div class="hidden md:flex items-center rounded-md border border-slate-soft overflow-hidden text-[11px] font-bold">
-      <a href="?lang=rw" class="px-2 py-1.5 transition {{ if eq .Lang "rw" }}bg-slate-ink text-white{{ else }}text-slate-muted hover:bg-slate-bg hover:text-slate-ink{{ end }}">RW</a>
-      <a href="?lang=fr" class="px-2 py-1.5 transition border-l border-slate-soft {{ if eq .Lang "fr" }}bg-slate-ink text-white{{ else }}text-slate-muted hover:bg-slate-bg hover:text-slate-ink{{ end }}">FR</a>
-      <a href="?lang=en" class="px-2 py-1.5 transition border-l border-slate-soft {{ if eq .Lang "en" }}bg-slate-ink text-white{{ else }}text-slate-muted hover:bg-slate-bg hover:text-slate-ink{{ end }}">EN</a>
-    </div>
+    <!-- Language dropdown (shared partial, visible on every screen size) -->
+    {{ template "lang_switcher" . }}
 
     {{ if .User }}
-      <span class="hidden sm:inline text-xs text-slate-muted">{{ .User.DisplayName }}</span>
       {{ if eq .User.Role "admin" }}
-        <a href="/admin" class="text-sm font-bold px-3.5 py-1.5 rounded-md bg-slate-ink text-white hover:bg-slate-deep transition">{{ t .Lang "nav.console" }}</a>
+        <a href="/admin" class="whitespace-nowrap text-sm font-bold px-3.5 py-1.5 rounded-md bg-slate-ink text-white hover:bg-slate-deep transition">{{ t .Lang "nav.console" }}</a>
       {{ else }}
-        <a href="/my" class="text-sm font-bold px-3.5 py-1.5 rounded-md bg-slate-ink text-white hover:bg-slate-deep transition">{{ t .Lang "nav.mystand" }}</a>
+        <a href="/my" class="whitespace-nowrap text-sm font-bold px-3.5 py-1.5 rounded-md bg-slate-ink text-white hover:bg-slate-deep transition">{{ t .Lang "nav.mystand" }}</a>
       {{ end }}
-      <form method="post" action="/logout" class="hidden md:inline">
+      <form method="post" action="/logout" class="hidden lg:inline">
         <input type="hidden" name="csrf" value="{{ .CSRF }}" />
-        <button class="text-sm text-slate-muted hover:text-slate-ink px-2 py-1.5 font-semibold">{{ t .Lang "nav.logout" }}</button>
+        <button class="whitespace-nowrap text-sm text-slate-muted hover:text-slate-ink px-2 py-1.5 font-semibold">{{ t .Lang "nav.logout" }}</button>
       </form>
     {{ else }}
-      <a href="/login" class="hidden md:inline text-sm font-semibold text-slate-muted hover:text-slate-ink px-3 py-1.5">{{ t .Lang "nav.login" }}</a>
-      <a href="/register" class="text-sm font-bold text-white bg-brand-600 hover:bg-brand-700 px-3.5 sm:px-4 py-2 rounded-md transition whitespace-nowrap">{{ t .Lang "nav.book" }}</a>
+      <a href="/login" class="whitespace-nowrap text-sm font-bold text-slate-ink border border-slate-soft hover:bg-slate-bg px-3 sm:px-3.5 py-2 rounded-md transition">{{ t .Lang "nav.login" }}</a>
+      <a href="/register" class="hidden sm:inline whitespace-nowrap text-sm font-bold text-white bg-brand-600 hover:bg-brand-700 px-3.5 sm:px-4 py-2 rounded-md transition">{{ t .Lang "nav.book" }}</a>
     {{ end }}
-    <button class="md:hidden -mr-1 p-2 rounded-md text-slate-ink hover:bg-slate-bg transition" @click="mnav = !mnav" :aria-expanded="mnav" aria-label="Menu">
+
+    <button class="lg:hidden -mr-1 p-2 rounded-md text-slate-ink hover:bg-slate-bg transition" @click="mnav = !mnav" :aria-expanded="mnav" aria-label="Menu">
       <svg x-show="!mnav" class="h-6 w-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
       <svg x-show="mnav" x-cloak class="h-6 w-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>
     </button>
@@ -46,16 +39,10 @@
 
   <!-- Mobile menu -->
   <div x-show="mnav" x-cloak x-transition.opacity.duration.150ms @click.outside="mnav = false"
-       class="md:hidden border-t border-slate-soft bg-white px-4 py-3 space-y-1 shadow-card">
-    <a class="block px-3 py-2.5 rounded-md font-semibold text-slate-ink hover:bg-slate-bg transition" href="/stands">{{ t .Lang "nav.exhibitors" }}</a>
-    <a class="block px-3 py-2.5 rounded-md font-semibold text-slate-ink hover:bg-slate-bg transition" href="/map">{{ t .Lang "nav.map" }}</a>
+       class="lg:hidden border-t border-slate-soft bg-white px-4 py-3 space-y-1 shadow-card">
     <a class="block px-3 py-2.5 rounded-md font-semibold text-slate-ink hover:bg-slate-bg transition" href="/sponsors">{{ t .Lang "nav.sponsors" }}</a>
-    <a class="block px-3 py-2.5 rounded-md font-semibold text-slate-ink hover:bg-slate-bg transition" href="/live">{{ t .Lang "nav.live" }}</a>
-    <div class="flex items-center gap-2 px-3 pt-2">
-      <a href="?lang=rw" class="flex-1 text-center rounded-md px-2 py-2 text-xs font-bold transition {{ if eq .Lang "rw" }}bg-slate-ink text-white{{ else }}border border-slate-soft text-slate-muted{{ end }}">Kinyarwanda</a>
-      <a href="?lang=fr" class="flex-1 text-center rounded-md px-2 py-2 text-xs font-bold transition {{ if eq .Lang "fr" }}bg-slate-ink text-white{{ else }}border border-slate-soft text-slate-muted{{ end }}">Français</a>
-      <a href="?lang=en" class="flex-1 text-center rounded-md px-2 py-2 text-xs font-bold transition {{ if eq .Lang "en" }}bg-slate-ink text-white{{ else }}border border-slate-soft text-slate-muted{{ end }}">English</a>
-    </div>
+    <a class="block px-3 py-2.5 rounded-md font-semibold text-slate-ink hover:bg-slate-bg transition" href="/about">{{ t .Lang "about.title" }}</a>
+    <a class="block px-3 py-2.5 rounded-md font-semibold text-slate-ink hover:bg-slate-bg transition" href="/#pricing">{{ t .Lang "nav.pricing" }}</a>
     <div class="pt-2 mt-1 border-t border-slate-soft">
       {{ if .User }}
         <form method="post" action="/logout">
