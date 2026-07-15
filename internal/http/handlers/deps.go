@@ -19,6 +19,7 @@ import (
 	"github.com/patrickndizeye/expo-hub/internal/http/view"
 	"github.com/patrickndizeye/expo-hub/internal/i18n"
 	"github.com/patrickndizeye/expo-hub/internal/notify"
+	"github.com/patrickndizeye/expo-hub/internal/payments"
 )
 
 // CtxLookup is the small surface the outer http package exposes to handlers
@@ -38,6 +39,7 @@ type Deps struct {
 	Live   *analytics.LiveBus
 	Ctx    CtxLookup
 	Notify *notify.Sender
+	Pay    *payments.Client
 }
 
 // Session helper: returns nil for anonymous.

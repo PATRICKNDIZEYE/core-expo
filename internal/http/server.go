@@ -15,6 +15,7 @@ import (
 	"github.com/patrickndizeye/expo-hub/internal/http/handlers"
 	"github.com/patrickndizeye/expo-hub/internal/http/templates"
 	"github.com/patrickndizeye/expo-hub/internal/notify"
+	"github.com/patrickndizeye/expo-hub/internal/payments"
 )
 
 // StaticDir is the on-disk location of the static asset tree relative to the
@@ -30,6 +31,7 @@ type Server struct {
 	Tpl       *templates.Registry
 	Ing       *analytics.Ingestor
 	Live      *analytics.LiveBus
+	Pay       *payments.Client
 	StaticDir string // optional; defaults to "web/static"
 }
 
@@ -70,6 +72,7 @@ func (s *Server) Handler() http.Handler {
 		Live:   s.Live,
 		Ctx:    handlerCtxAdapter{},
 		Notify: notify.New(s.Cfg, s.Log),
+		Pay:    s.Pay,
 	}
 
 	// Public site
@@ -124,6 +127,10 @@ func (s *Server) Handler() http.Handler {
 		r.Post("/images", h.MyImageUpload)
 		r.Post("/images/{id}/delete", h.MyImageDelete)
 		r.Get("/analytics", h.MyAnalytics)
+		r.Get("/pay", h.MyPay)
+		r.Post("/pay", h.MyPaySubmit)
+		r.Get("/pay/status", h.MyPayStatus)
+		r.Get("/pay/return", h.MyPayReturn)
 		r.Get("/account", h.MyAccount)
 		r.Post("/account/password", h.MyPasswordChange)
 		r.Post("/account/delete", h.MyAccountDeleteStart)
@@ -139,6 +146,7 @@ func (s *Server) Handler() http.Handler {
 		r.Post("/exhibitors/{id}/approve", h.AdminApprove)
 		r.Post("/exhibitors/{id}/revoke", h.AdminRevoke)
 		r.Post("/exhibitors/{id}/assign", h.AdminAssignBooth)
+		r.Get("/payments", h.AdminPayments)
 		r.Get("/booths", h.AdminBooths)
 		r.Get("/booths/plan", h.AdminBoothsPlan)
 		r.Get("/floorplan", h.AdminFloorplan)
