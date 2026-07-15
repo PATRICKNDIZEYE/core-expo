@@ -1,0 +1,151 @@
+{{ define "content" }}
+<section class="space-y-12">
+  <!-- Hero -->
+  <div class="overflow-hidden rounded-lg bg-slate-deep text-white">
+    <div class="px-5 sm:px-10 pt-10 sm:pt-14 pb-8 sm:pb-10">
+      <div class="max-w-3xl">
+        <div class="text-[11px] uppercase tracking-widest text-brand-200 font-bold">{{ t .Lang "about.kicker" }}</div>
+        <h1 class="mt-3 text-3xl sm:text-5xl font-black tracking-tight leading-[1.08]">
+          {{ t .Lang "about.h1" }}
+        </h1>
+        <div class="mt-5 inline-flex items-center gap-2 rounded-md bg-white/10 border border-white/15 px-4 py-2 text-sm font-bold tracking-wide">
+          <svg class="h-4 w-4 text-brand-200" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3.6 9h16.8M3.6 15h16.8M12 3a17 17 0 0 1 0 18M12 3a17 17 0 0 0 0 18"/></svg>
+          expo.yoGuide.africa
+        </div>
+      </div>
+    </div>
+    <svg class="block w-full h-6" aria-hidden="true">
+      <defs>
+        <pattern id="imigongo-zig-about" width="24" height="24" patternUnits="userSpaceOnUse">
+          <path d="M0 24 12 8 24 24Z" fill="#b5502a"/>
+          <path d="M0 24 12 16 24 24Z" fill="#d96e34"/>
+        </pattern>
+      </defs>
+      <rect width="100%" height="100%" fill="url(#imigongo-zig-about)"/>
+    </svg>
+  </div>
+
+  <!-- Intro -->
+  <div class="max-w-3xl space-y-4 text-slate-muted leading-relaxed">
+    <p>{{ t .Lang "about.intro1" }}</p>
+    <p>{{ t .Lang "about.intro2" }}</p>
+    <p class="font-semibold text-slate-ink">{{ t .Lang "about.intro3" }}</p>
+  </div>
+
+  <!-- What is yoExpoGuide -->
+  <div class="rounded-lg bg-white border border-slate-soft shadow-card p-7 sm:p-10">
+    <h2 class="text-xl sm:text-2xl font-black tracking-tight text-slate-ink">{{ t .Lang "about.what_h" }}</h2>
+    <div class="mt-4 grid gap-6 md:grid-cols-2 text-slate-muted leading-relaxed">
+      <p>{{ t .Lang "about.what_p1" }}</p>
+      <p>{{ t .Lang "about.what_p2" }}</p>
+    </div>
+  </div>
+
+  <!-- Problem / Solution -->
+  <div class="grid gap-6 lg:grid-cols-2">
+    <div class="rounded-lg bg-white border border-slate-soft shadow-card p-7">
+      <h2 class="text-lg font-black tracking-tight text-slate-ink">{{ t .Lang "about.prob_h" }}</h2>
+      <p class="mt-2 text-sm text-slate-muted">{{ t .Lang "about.prob_lead" }}</p>
+      <ul class="mt-4 space-y-3">
+        {{ range seq 5 }}
+        <li class="flex items-start gap-3 text-sm text-slate-muted">
+          <svg class="h-5 w-5 shrink-0 text-brand-600 mt-[1px]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v4M12 16h.01"/></svg>
+          <span>{{ t $.Lang (printf "about.prob%d" (add . 1)) }}</span>
+        </li>
+        {{ end }}
+      </ul>
+      <p class="mt-5 pt-4 border-t border-slate-soft text-sm font-semibold text-slate-ink">{{ t .Lang "about.prob_out" }}</p>
+    </div>
+    <div class="rounded-lg bg-slate-deep text-white p-7 flex flex-col">
+      <h2 class="text-lg font-black tracking-tight">{{ t .Lang "about.sol_h" }}</h2>
+      <p class="mt-4 text-slate-300 leading-relaxed">{{ t .Lang "about.sol_p" }}</p>
+      <div class="mt-auto pt-6">
+        <a href="/register" class="inline-flex items-center gap-2 rounded-md bg-brand-600 hover:bg-brand-500 text-white font-bold px-5 py-3 transition">
+          {{ t .Lang "cta.register" }}
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Objectives -->
+  <div>
+    <h2 class="text-xl sm:text-2xl font-black tracking-tight text-slate-ink">{{ t .Lang "about.obj_h" }}</h2>
+    <ul class="mt-5 grid gap-3 sm:grid-cols-2">
+      {{ range seq 7 }}
+      <li class="flex items-start gap-3 rounded-md bg-white border border-slate-soft px-4 py-3 text-sm text-slate-muted">
+        <svg class="h-5 w-5 shrink-0 text-brand-600 mt-[1px]" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M5 13l4 4L19 7"/></svg>
+        <span>{{ t $.Lang (printf "about.obj%d" (add . 1)) }}</span>
+      </li>
+      {{ end }}
+    </ul>
+  </div>
+
+  <!-- Key features (full list lives on the homepage) -->
+  <div class="rounded-lg bg-white border border-slate-soft shadow-card p-6 flex flex-col sm:flex-row sm:items-center gap-4">
+    <div class="flex-1">
+      <h2 class="text-lg font-black tracking-tight text-slate-ink">{{ t .Lang "about.feat_h" }}</h2>
+      <div class="mt-2 flex flex-wrap gap-1.5">
+        {{ range seq 12 }}
+        <span class="inline-flex items-center rounded-full border border-slate-soft bg-slate-bg px-2.5 py-1 text-[11px] font-bold text-slate-ink">{{ t $.Lang (printf "about.f%d.name" (add . 1)) }}</span>
+        {{ end }}
+      </div>
+    </div>
+    <a href="/#features" class="shrink-0 inline-flex items-center gap-2 rounded-md bg-brand-600 hover:bg-brand-500 text-white font-bold px-5 py-3 transition">
+      {{ t .Lang "feat.more" }}
+    </a>
+  </div>
+
+  <!-- Benefits -->
+  <div>
+    <h2 class="text-xl sm:text-2xl font-black tracking-tight text-slate-ink">{{ t .Lang "about.ben_h" }}</h2>
+    <div class="mt-5 grid gap-4 md:grid-cols-3">
+      {{ range seq 3 }}
+      <div class="rounded-lg bg-white border border-slate-soft shadow-card p-6">
+        <h3 class="text-sm font-black uppercase tracking-widest text-brand-700">{{ t $.Lang (printf "about.ben%d_h" (add . 1)) }}</h3>
+        <p class="mt-3 text-sm text-slate-muted leading-relaxed">{{ t $.Lang (printf "about.ben%d_p" (add . 1)) }}</p>
+      </div>
+      {{ end }}
+    </div>
+  </div>
+
+  <!-- Expected impact -->
+  <div class="rounded-lg bg-white border border-slate-soft shadow-card p-7 sm:p-10">
+    <h2 class="text-xl sm:text-2xl font-black tracking-tight text-slate-ink">{{ t .Lang "about.impact_h" }}</h2>
+    <ul class="mt-5 grid gap-x-8 gap-y-3 sm:grid-cols-2">
+      {{ range seq 8 }}
+      <li class="flex items-start gap-3 text-sm text-slate-muted">
+        <svg class="h-5 w-5 shrink-0 text-brand-600 mt-[1px]" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M5 13l4 4L19 7"/></svg>
+        <span>{{ t $.Lang (printf "about.imp%d" (add . 1)) }}</span>
+      </li>
+      {{ end }}
+    </ul>
+  </div>
+
+  <!-- Contact -->
+  <div class="overflow-hidden rounded-lg bg-slate-deep text-white">
+    <div class="px-5 sm:px-10 py-9 sm:py-12 flex flex-col sm:flex-row sm:items-center gap-8">
+      <div class="flex-1">
+        <h2 class="text-xl sm:text-2xl font-black tracking-tight">{{ t .Lang "about.contact_h" }}</h2>
+        <div class="mt-4 space-y-2 text-slate-300">
+          <a href="tel:+250793903844" class="flex items-center gap-3 hover:text-white transition">
+            <svg class="h-5 w-5 text-brand-200" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M22 16.9v3a2 2 0 0 1-2.2 2A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.13.96.36 1.9.7 2.8a2 2 0 0 1-.45 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.25a2 2 0 0 1 2.1-.45c.9.34 1.84.57 2.8.7a2 2 0 0 1 1.7 2Z"/></svg>
+            <span class="font-bold">+250 793 903 844</span>
+          </a>
+          <a href="mailto:marketplace@edupoto.com" class="flex items-center gap-3 hover:text-white transition">
+            <svg class="h-5 w-5 text-brand-200" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m2 7 10 6L22 7"/></svg>
+            <span class="font-bold">marketplace@edupoto.com</span>
+          </a>
+        </div>
+      </div>
+      <div>
+        <a href="/register" class="inline-flex items-center gap-2 rounded-md bg-brand-600 hover:bg-brand-500 text-white font-bold px-6 py-3.5 transition">
+          {{ t .Lang "cta.register" }}
+        </a>
+      </div>
+    </div>
+    <div class="px-5 sm:px-10 py-4 border-t border-white/10 text-sm text-slate-400 font-semibold">
+      {{ t .Lang "about.product_of" }}
+    </div>
+  </div>
+</section>
+{{ end }}
