@@ -20,6 +20,7 @@
           <div class="px-2 pb-1 text-[10px] uppercase tracking-widest text-slate-500 font-bold">{{ t .Lang "app.sec_org" }}</div>
           {{ template "sidebar_link" (dict "path" "/admin"                "label" (t .Lang "nav.overview")   "current" .Path "icon" "grid") }}
           {{ template "sidebar_link" (dict "path" "/admin/exhibitors"     "label" (t .Lang "nav.exhibitors") "current" .Path "icon" "users") }}
+          {{ template "sidebar_link" (dict "path" "/admin/payments"       "label" (t .Lang "nav.payments")   "current" .Path "icon" "card") }}
           {{ template "sidebar_link" (dict "path" "/admin/booths"         "label" (t .Lang "nav.booths")     "current" .Path "icon" "layout") }}
           {{ template "sidebar_link" (dict "path" "/admin/booths/plan"    "label" (t .Lang "nav.floorplan")  "current" .Path "icon" "map") }}
           {{ template "sidebar_link" (dict "path" "/admin/floorplan"      "label" (t .Lang "nav.planeditor") "current" .Path "icon" "cog") }}
@@ -42,6 +43,7 @@
           {{ template "sidebar_link" (dict "path" "/my/products"  "label" (t .Lang "nav.products")  "current" .Path "icon" "box") }}
           {{ template "sidebar_link" (dict "path" "/my/offers"    "label" (t .Lang "nav.offers")    "current" .Path "icon" "tag") }}
           {{ template "sidebar_link" (dict "path" "/my/analytics" "label" (t .Lang "nav.analytics") "current" .Path "icon" "bar") }}
+          {{ template "sidebar_link" (dict "path" "/my/pay"       "label" (t .Lang "nav.payment")   "current" .Path "icon" "card") }}
           {{ template "sidebar_link" (dict "path" "/my/account"   "label" (t .Lang "nav.account")   "current" .Path "icon" "cog") }}
         </div>
         <div>
@@ -93,5 +95,6 @@
 {{ else if eq . "search" }}<svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
 {{ else if eq . "star" }}<svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
 {{ else if eq . "clock" }}<svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+{{ else if eq . "card" }}<svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg>
 {{ else }}<span class="inline-block w-4"></span>{{ end }}
 {{ end }}

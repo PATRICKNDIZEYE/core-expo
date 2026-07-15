@@ -1,0 +1,41 @@
+{{ define "pay_status" }}
+{{ if eq .P.Status "PENDING" }}
+<div id="pay-status" hx-get="/my/pay/status" hx-trigger="every 4s" hx-swap="outerHTML"
+     class="rounded-lg border border-state-warning/30 bg-state-warning/5 p-5">
+  <div class="flex items-start gap-3">
+    <span class="relative flex h-3 w-3 mt-1.5">
+      <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-state-warning opacity-60"></span>
+      <span class="relative inline-flex rounded-full h-3 w-3 bg-state-warning"></span>
+    </span>
+    <div>
+      <div class="font-bold text-slate-ink">{{ t .Lang "pay.waiting_h" }}</div>
+      <p class="text-sm text-slate-muted mt-0.5">{{ t .Lang "pay.waiting_sub" }}</p>
+      <div class="mt-2 inline-flex items-center gap-2 rounded-md bg-white border border-slate-soft px-2.5 py-1 text-sm font-black tracking-wider text-slate-ink">*182*7*1#</div>
+    </div>
+  </div>
+</div>
+{{ else if eq .P.Status "SUCCESS" }}
+<div id="pay-status" class="rounded-lg border border-state-success/30 bg-state-success/5 p-5">
+  <div class="flex items-start gap-3">
+    <svg class="h-6 w-6 text-state-success shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><path d="m9 11 3 3L22 4"/></svg>
+    <div>
+      <div class="font-bold text-slate-ink">{{ t .Lang "pay.success_h" }}</div>
+      <p class="text-sm text-slate-muted mt-0.5">{{ t .Lang "pay.success_sub" }}</p>
+      <div class="text-xs text-slate-muted mt-2">{{ t .Lang "pay.ref" }}: <span class="font-mono font-semibold text-slate-ink">{{ .P.RefID }}</span></div>
+      <a href="/my/pay" class="inline-block mt-3 rounded-md bg-brand-600 hover:bg-brand-700 text-white text-sm font-bold px-4 py-2 transition">{{ t .Lang "pay.view_receipt" }}</a>
+    </div>
+  </div>
+</div>
+{{ else }}
+<div id="pay-status" class="rounded-lg border border-state-danger/30 bg-state-danger/5 p-5">
+  <div class="flex items-start gap-3">
+    <svg class="h-6 w-6 text-state-danger shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M15 9l-6 6M9 9l6 6"/></svg>
+    <div>
+      <div class="font-bold text-slate-ink">{{ t .Lang "pay.failed_h" }}</div>
+      <p class="text-sm text-slate-muted mt-0.5">{{ t .Lang "pay.failed_sub" }}</p>
+      <a href="/my/pay?retry=1" class="inline-block mt-3 rounded-md bg-slate-ink hover:bg-slate-deep text-white text-sm font-bold px-4 py-2 transition">{{ t .Lang "pay.retry" }}</a>
+    </div>
+  </div>
+</div>
+{{ end }}
+{{ end }}

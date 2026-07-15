@@ -1,0 +1,95 @@
+{{ define "content" }}
+<section class="space-y-5">
+  <div class="flex flex-wrap items-end justify-between gap-4">
+    <div>
+      <div class="text-[11px] uppercase tracking-widest text-slate-muted font-bold">Finance</div>
+      <h1 class="mt-1 text-xl font-black tracking-tight text-slate-ink">Payments</h1>
+      <p class="text-sm text-slate-muted mt-0.5">Registration fee collections via XentriPay — who paid, how much, and when.</p>
+    </div>
+    {{ if .Page.Rows }}
+    <span class="text-xs text-slate-muted">Showing <strong class="text-slate-ink font-semibold">{{ .Page.Pager.From }}–{{ .Page.Pager.To }}</strong> of <strong class="text-slate-ink font-semibold">{{ .Page.Pager.Total }}</strong></span>
+    {{ end }}
+  </div>
+
+  <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+    <div class="rounded-lg bg-white border border-slate-soft shadow-card p-4">
+      <div class="text-xs text-slate-muted">Collected</div>
+      <div class="text-lg font-black tracking-tight text-slate-ink mt-1">RWF {{ .Page.CollectedFmt }}</div>
+    </div>
+    <div class="rounded-lg bg-white border border-slate-soft shadow-card p-4">
+      <div class="text-xs text-slate-muted">Successful</div>
+      <div class="text-lg font-black tracking-tight text-state-success mt-1">{{ .Page.Totals.Succeeded }}</div>
+    </div>
+    <div class="rounded-lg bg-white border border-slate-soft shadow-card p-4">
+      <div class="text-xs text-slate-muted">Pending</div>
+      <div class="text-lg font-black tracking-tight text-state-warning mt-1">{{ .Page.Totals.Pending }}</div>
+    </div>
+    <div class="rounded-lg bg-white border border-slate-soft shadow-card p-4">
+      <div class="text-xs text-slate-muted">Failed</div>
+      <div class="text-lg font-black tracking-tight text-state-danger mt-1">{{ .Page.Totals.Failed }}</div>
+    </div>
+  </div>
+
+  <div class="flex flex-wrap items-center gap-2 text-sm">
+    <a href="/admin/payments" class="rounded-md px-3 py-1.5 font-semibold border transition {{ if eq .Page.Status "" }}bg-slate-ink text-white border-slate-ink{{ else }}bg-white text-slate-muted border-slate-soft hover:text-slate-ink{{ end }}">All</a>
+    <a href="/admin/payments?status=SUCCESS" class="rounded-md px-3 py-1.5 font-semibold border transition {{ if eq .Page.Status "SUCCESS" }}bg-slate-ink text-white border-slate-ink{{ else }}bg-white text-slate-muted border-slate-soft hover:text-slate-ink{{ end }}">Successful</a>
+    <a href="/admin/payments?status=PENDING" class="rounded-md px-3 py-1.5 font-semibold border transition {{ if eq .Page.Status "PENDING" }}bg-slate-ink text-white border-slate-ink{{ else }}bg-white text-slate-muted border-slate-soft hover:text-slate-ink{{ end }}">Pending</a>
+    <a href="/admin/payments?status=FAILED" class="rounded-md px-3 py-1.5 font-semibold border transition {{ if eq .Page.Status "FAILED" }}bg-slate-ink text-white border-slate-ink{{ else }}bg-white text-slate-muted border-slate-soft hover:text-slate-ink{{ end }}">Failed</a>
+  </div>
+
+  {{ if .Page.Rows }}
+  <div class="rounded-lg bg-white border border-slate-soft shadow-card overflow-hidden">
+    <div class="overflow-x-auto">
+      <table class="w-full text-sm">
+        <thead class="bg-slate-bg/80 border-b border-slate-soft">
+          <tr class="text-[11px] uppercase tracking-widest text-slate-muted">
+            <th class="text-left px-5 py-3 font-bold">Business</th>
+            <th class="text-left px-5 py-3 font-bold">Contact</th>
+            <th class="text-left px-5 py-3 font-bold">Phone</th>
+            <th class="text-right px-5 py-3 font-bold">Amount</th>
+            <th class="text-left px-5 py-3 font-bold">Method</th>
+            <th class="text-left px-5 py-3 font-bold">Reference</th>
+            <th class="text-left px-5 py-3 font-bold">When</th>
+            <th class="text-left px-5 py-3 font-bold">Status</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-soft">
+          {{ range .Page.Rows }}
+          <tr class="hover:bg-slate-bg/40 transition">
+            <td class="px-5 py-3 font-semibold text-slate-ink">{{ .Business }}</td>
+            <td class="px-5 py-3">
+              <div class="text-slate-ink">{{ .DisplayName }}</div>
+              <div class="text-xs text-slate-muted">{{ .Email }}</div>
+            </td>
+            <td class="px-5 py-3 text-slate-muted">{{ .MSISDN }}</td>
+            <td class="px-5 py-3 text-right font-black text-slate-ink whitespace-nowrap">{{ .AmountFmt }} <span class="text-xs font-semibold text-slate-muted">{{ .Currency }}</span></td>
+            <td class="px-5 py-3">
+              {{ if eq .Method "momo" }}<span class="text-slate-ink font-semibold">MoMo</span>{{ else }}<span class="text-slate-ink font-semibold">Card</span>{{ end }}
+            </td>
+            <td class="px-5 py-3 font-mono text-xs text-slate-muted">{{ if .RefID }}{{ .RefID }}{{ else }}—{{ end }}</td>
+            <td class="px-5 py-3 text-slate-muted whitespace-nowrap">{{ .CreatedAt }}</td>
+            <td class="px-5 py-3">
+              {{ if eq .Status "SUCCESS" }}
+              <span class="inline-flex items-center gap-1.5 rounded-full bg-state-success/10 text-state-success text-[11px] font-bold uppercase tracking-wider px-2.5 py-1"><span class="h-1.5 w-1.5 rounded-full bg-state-success"></span>Paid</span>
+              {{ else if eq .Status "PENDING" }}
+              <span class="inline-flex items-center gap-1.5 rounded-full bg-state-warning/10 text-state-warning text-[11px] font-bold uppercase tracking-wider px-2.5 py-1"><span class="h-1.5 w-1.5 rounded-full bg-state-warning"></span>Pending</span>
+              {{ else }}
+              <span class="inline-flex items-center gap-1.5 rounded-full bg-state-danger/10 text-state-danger text-[11px] font-bold uppercase tracking-wider px-2.5 py-1"><span class="h-1.5 w-1.5 rounded-full bg-state-danger"></span>Failed</span>
+              {{ end }}
+            </td>
+          </tr>
+          {{ end }}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  {{ template "pagination" (dict "P" .Page.Pager "Lang" "en") }}
+  {{ else }}
+  <div class="rounded-lg border border-dashed border-slate-ring bg-white p-10 text-center">
+    <svg class="mx-auto h-8 w-8 text-slate-ring" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg>
+    <div class="font-bold text-slate-ink mt-3">No payments {{ if .Page.Status }}with this status {{ end }}yet</div>
+    <p class="text-slate-muted text-sm mt-1">Exhibitor payments will appear here as they come in.</p>
+  </div>
+  {{ end }}
+</section>
+{{ end }}

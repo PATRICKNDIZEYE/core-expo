@@ -1,0 +1,105 @@
+{{ define "content" }}
+<section class="max-w-2xl space-y-5">
+  <div>
+    <div class="text-[11px] uppercase tracking-widest text-slate-muted font-bold">{{ t .Lang "pay.eyebrow" }}</div>
+    <h1 class="mt-1 text-xl font-black tracking-tight text-slate-ink">{{ t .Lang "pay.h" }}</h1>
+    <p class="text-sm text-slate-muted mt-0.5">{{ t .Lang "pay.sub" }}</p>
+  </div>
+
+  {{ if .Page.Paid }}
+  <div class="rounded-lg border border-state-success/30 bg-state-success/5 p-6">
+    <div class="flex items-start gap-3">
+      <svg class="h-7 w-7 text-state-success shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><path d="m9 11 3 3L22 4"/></svg>
+      <div class="flex-1">
+        <div class="flex items-center gap-2">
+          <div class="font-bold text-slate-ink">{{ t .Lang "pay.success_h" }}</div>
+          <span class="rounded-full bg-state-success/10 text-state-success text-[11px] font-bold uppercase tracking-wider px-2 py-0.5">{{ t .Lang "pay.paid_badge" }}</span>
+        </div>
+        <p class="text-sm text-slate-muted mt-0.5">{{ t .Lang "pay.success_sub" }}</p>
+        <dl class="mt-4 grid grid-cols-1 sm:grid-cols-3 gap-3 text-sm">
+          <div class="rounded-md bg-white border border-slate-soft p-3">
+            <dt class="text-xs text-slate-muted">{{ t .Lang "pay.fee_label" }}</dt>
+            <dd class="font-black text-slate-ink mt-0.5">RWF {{ .Page.FeeFmt }}</dd>
+          </div>
+          <div class="rounded-md bg-white border border-slate-soft p-3">
+            <dt class="text-xs text-slate-muted">{{ t .Lang "pay.ref" }}</dt>
+            <dd class="font-mono font-semibold text-slate-ink mt-0.5 truncate">{{ if .Page.Paid.RefID }}{{ .Page.Paid.RefID }}{{ else }}{{ .Page.Paid.CustomerRef }}{{ end }}</dd>
+          </div>
+          <div class="rounded-md bg-white border border-slate-soft p-3">
+            <dt class="text-xs text-slate-muted">{{ t .Lang "pay.when" }}</dt>
+            <dd class="font-semibold text-slate-ink mt-0.5">{{ .Page.Paid.CreatedAt.Format "2006-01-02 15:04" }}</dd>
+          </div>
+        </dl>
+      </div>
+    </div>
+  </div>
+  {{ else }}
+
+  <div class="rounded-lg bg-white border border-slate-soft shadow-card p-5 flex items-center justify-between gap-4">
+    <div>
+      <div class="text-xs text-slate-muted">{{ t .Lang "pay.fee_label" }}</div>
+      <div class="text-2xl font-black tracking-tight text-slate-ink mt-0.5">RWF {{ .Page.FeeFmt }}</div>
+    </div>
+    <div class="text-xs text-slate-muted text-right max-w-[12rem]">{{ t .Lang "pay.fee_hint" }}</div>
+  </div>
+
+  {{ if and .Page.Latest (eq .Page.Latest.Status "PENDING") }}
+    {{ template "pay_status" (dict "P" .Page.Latest "Lang" .Lang) }}
+    {{ if not .Page.ShowForm }}
+    <p class="text-sm text-slate-muted">
+      <a href="/my/pay?retry=1" class="text-brand-700 font-semibold hover:text-brand-800">{{ t .Lang "pay.try_again" }}</a>
+    </p>
+    {{ end }}
+  {{ else if and .Page.Latest (eq .Page.Latest.Status "FAILED") }}
+    {{ if not .Page.ShowForm }}{{ template "pay_status" (dict "P" .Page.Latest "Lang" .Lang) }}{{ end }}
+  {{ end }}
+
+  {{ if .Page.ShowForm }}
+    {{ if not .Page.Enabled }}
+    <div class="rounded-lg border border-state-warning/30 bg-state-warning/5 p-5 text-sm text-slate-ink">
+      {{ t .Lang "pay.not_configured" }}
+    </div>
+    {{ else }}
+    <form method="post" action="/my/pay" class="rounded-lg bg-white border border-slate-soft shadow-card p-5 space-y-5"
+          x-data="{ method: 'momo' }">
+      <input type="hidden" name="csrf" value="{{ .CSRF }}" />
+
+      <div>
+        <div class="text-sm font-bold text-slate-ink mb-2">{{ t .Lang "pay.method" }}</div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <label class="flex items-start gap-3 rounded-lg border p-4 cursor-pointer transition"
+                 :class="method === 'momo' ? 'border-brand-600 bg-brand-600/5 ring-1 ring-brand-600' : 'border-slate-soft hover:border-slate-ring'">
+            <input type="radio" name="method" value="momo" x-model="method" checked class="mt-1 accent-brand-600" />
+            <span>
+              <span class="block font-bold text-slate-ink text-sm">{{ t .Lang "pay.momo" }}</span>
+              <span class="block text-xs text-slate-muted mt-0.5">{{ t .Lang "pay.momo_d" }}</span>
+            </span>
+          </label>
+          <label class="flex items-start gap-3 rounded-lg border p-4 cursor-pointer transition"
+                 :class="method === 'cc' ? 'border-brand-600 bg-brand-600/5 ring-1 ring-brand-600' : 'border-slate-soft hover:border-slate-ring'">
+            <input type="radio" name="method" value="cc" x-model="method" class="mt-1 accent-brand-600" />
+            <span>
+              <span class="block font-bold text-slate-ink text-sm">{{ t .Lang "pay.cc" }}</span>
+              <span class="block text-xs text-slate-muted mt-0.5">{{ t .Lang "pay.cc_d" }}</span>
+            </span>
+          </label>
+        </div>
+      </div>
+
+      <div>
+        <label for="pay-phone" class="block text-sm font-bold text-slate-ink mb-1">{{ t .Lang "pay.phone" }}</label>
+        <input id="pay-phone" name="phone" type="tel" inputmode="tel" required value="{{ .Page.Phone }}"
+               class="w-full sm:w-72 rounded-md border border-slate-soft bg-white px-3 py-2 text-sm text-slate-ink focus:outline-none focus:ring-2 focus:ring-brand-600/40 focus:border-brand-600" />
+        <p class="text-xs text-slate-muted mt-1">{{ t .Lang "pay.phone_help" }}</p>
+      </div>
+
+      <button type="submit"
+              class="w-full sm:w-auto rounded-md bg-brand-600 hover:bg-brand-700 text-white text-sm font-bold px-6 py-2.5 transition">
+        {{ t .Lang "pay.submit" }} {{ .Page.FeeFmt }}
+      </button>
+    </form>
+    {{ end }}
+  {{ end }}
+  {{ end }}
+</section>
+{{ end }}

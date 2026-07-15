@@ -31,6 +31,7 @@ type myDashboardData struct {
 	NumImages   int
 	Done, Total int
 	Pct         int
+	Paid        bool
 }
 
 func (d *Deps) currentExhibitor(r *http.Request) (domain.Exhibitor, error) {
@@ -59,6 +60,9 @@ func (d *Deps) MyDashboard(w http.ResponseWriter, r *http.Request) {
 	data := myDashboardData{
 		E: e, Stats: stats,
 		NumProducts: len(products), NumOffers: len(offers), NumImages: len(images),
+	}
+	if _, err := d.DB.Payments.SuccessByUser(r.Context(), d.Session(r).UserID); err == nil {
+		data.Paid = true
 	}
 	steps := []bool{
 		e.Tagline != "", e.Description != "", e.Phone != "", e.LogoURL != "",

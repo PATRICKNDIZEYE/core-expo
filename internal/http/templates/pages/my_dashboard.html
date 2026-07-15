@@ -24,6 +24,20 @@
     </div>
   </div>
 
+  {{ if not .Page.Paid }}
+  <!-- Payment due banner -->
+  <div class="rounded-lg border border-state-warning/30 bg-state-warning/5 p-5 flex flex-wrap items-center justify-between gap-4">
+    <div class="flex items-start gap-3">
+      <svg class="h-6 w-6 text-state-warning shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg>
+      <div>
+        <div class="font-bold text-slate-ink">{{ t .Lang "pay.due_h" }}</div>
+        <p class="text-sm text-slate-muted mt-0.5">{{ t .Lang "pay.due_sub" }}</p>
+      </div>
+    </div>
+    <a href="/my/pay" class="rounded-md bg-brand-600 hover:bg-brand-700 text-white text-sm font-bold px-5 py-2.5 transition">{{ t .Lang "pay.due_cta" }}</a>
+  </div>
+  {{ end }}
+
   <!-- KPIs -->
   <div class="grid gap-3 grid-cols-2 md:grid-cols-4">
     {{ template "kpi_serious" (dict "label" (t .Lang "dash.views")      "val" .Page.Stats.Views30d      "sub" (t .Lang "dash.days30")) }}
