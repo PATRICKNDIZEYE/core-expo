@@ -119,7 +119,7 @@ document.addEventListener('DOMContentLoaded', function () {
   });
 
   function openCard(code) {
-    fetch('/map/' + encodeURIComponent(code) + '/card')
+    fetch('{{ .Base }}/map/' + encodeURIComponent(code) + '/card')
       .then(function (r) { return r.ok ? r.text() : Promise.reject(); })
       .then(function (html) { card.innerHTML = html; })
       .catch(function () {});

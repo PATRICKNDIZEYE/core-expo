@@ -259,6 +259,12 @@ func expoCtxMW(expos *db.ExpoRepo, notFound http.HandlerFunc) func(http.Handler)
 				notFound(w, r)
 				return
 			}
+			// Remember the visitor's fair so the root chooser can skip itself
+			// next time. Only rewrite when the value actually changes.
+			if c, err := r.Cookie("last_expo"); err != nil || c.Value != id {
+				http.SetCookie(w, &http.Cookie{Name: "last_expo", Value: id, Path: "/",
+					MaxAge: 365 * 24 * 3600, SameSite: http.SameSiteLaxMode})
+			}
 			next.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), ctxExpo, &e)))
 		})
 	}

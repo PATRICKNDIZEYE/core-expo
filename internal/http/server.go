@@ -80,6 +80,7 @@ func (s *Server) Handler() http.Handler {
 	r.Group(func(r chi.Router) {
 		r.Use(publicCacheMW)
 		r.Get("/", h.ExpoChooser)
+		r.Get("/choose", h.ExpoChooser)
 	})
 
 	// Legacy pre-multi-expo URLs (printed QR codes, old links, bookmarks)

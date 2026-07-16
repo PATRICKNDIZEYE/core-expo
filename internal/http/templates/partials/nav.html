@@ -3,8 +3,14 @@
   <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center gap-2 lg:gap-3">
     <a href="{{ or .Base "/" }}" class="flex items-center gap-2.5 shrink-0" aria-label="yoExpoGuide">
       <img src="/static/img/brand/yoexpo-guide.png" alt="yoExpoGuide" class="h-8 w-auto" />
-      {{ if .Expo }}<span class="hidden min-[1140px]:inline-flex items-center rounded-full border border-slate-soft bg-slate-bg px-2.5 py-1 text-[10px] font-black tracking-wider text-slate-ink whitespace-nowrap">{{ .Expo.ShortName }}</span>{{ end }}
     </a>
+    {{ if .Expo }}
+    <a href="/choose" title="{{ t .Lang "my.switch" }}"
+       class="hidden min-[1140px]:inline-flex items-center gap-1 rounded-full border border-slate-soft bg-slate-bg px-2.5 py-1 text-[10px] font-black tracking-wider text-slate-ink whitespace-nowrap hover:border-brand-200 hover:text-brand-700 transition">
+      {{ .Expo.ShortName }}
+      <svg class="h-2.5 w-2.5" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path d="M8 9l4 4 4-4"/></svg>
+    </a>
+    {{ end }}
 
     <nav class="hidden lg:flex items-center gap-0.5 text-sm font-semibold text-slate-muted">
       <a class="whitespace-nowrap px-2.5 py-1.5 rounded-md hover:bg-slate-bg hover:text-slate-ink transition" href="{{ .Base }}/sponsors">{{ t .Lang "nav.sponsors" }}</a>
@@ -43,6 +49,7 @@
     <a class="block px-3 py-2.5 rounded-md font-semibold text-slate-ink hover:bg-slate-bg transition" href="{{ .Base }}/sponsors">{{ t .Lang "nav.sponsors" }}</a>
     <a class="block px-3 py-2.5 rounded-md font-semibold text-slate-ink hover:bg-slate-bg transition" href="{{ .Base }}/about">{{ t .Lang "about.title" }}</a>
     <a class="block px-3 py-2.5 rounded-md font-semibold text-slate-ink hover:bg-slate-bg transition" href="{{ .Base }}/#pricing">{{ t .Lang "nav.pricing" }}</a>
+    {{ if .Expo }}<a class="block px-3 py-2.5 rounded-md font-semibold text-slate-muted hover:bg-slate-bg hover:text-slate-ink transition" href="/choose">{{ t .Lang "my.switch" }} →</a>{{ end }}
     <div class="pt-2 mt-1 border-t border-slate-soft">
       {{ if .User }}
         <form method="post" action="/logout">
