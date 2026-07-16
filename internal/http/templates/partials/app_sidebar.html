@@ -3,9 +3,8 @@
        :class="open ? 'translate-x-0' : '-translate-x-full'"
        x-cloak>
   <div class="h-14 flex items-center gap-2 px-4 border-b border-white/10">
-    {{ template "ritf_mark" "h-8 w-8" }}
     <div class="flex-1">
-      <div class="text-sm font-black text-white leading-none tracking-tight">RITF <span class="text-brand-500">2026</span></div>
+      <div class="text-sm font-black text-white leading-none tracking-tight">{{ if .Expo }}{{ .Expo.ShortName }}{{ else }}yoExpo<span class="text-brand-500">Guide</span>{{ end }}</div>
       <div class="text-[10px] uppercase tracking-widest text-slate-400 mt-0.5">{{ t .Lang "app.console" }}</div>
     </div>
     <button @click="open = false" class="lg:hidden text-slate-400 hover:text-white">
@@ -14,6 +13,17 @@
   </div>
 
   <nav class="p-3 space-y-6 overflow-y-auto h-[calc(100vh-3.5rem)]">
+    {{ if and .User (gt (len .Expos) 1) }}
+    <form method="post" action="{{ if eq .User.Role "admin" }}/admin/expo{{ else }}/my/expo{{ end }}" class="px-1">
+      <input type="hidden" name="csrf" value="{{ .CSRF }}" />
+      <label class="block px-1 text-[10px] uppercase tracking-widest text-slate-500 font-bold">{{ t .Lang "my.switch" }}</label>
+      <select name="expo" onchange="this.form.submit()"
+              class="mt-1 w-full rounded-md bg-white/10 border-white/10 text-slate-100 text-xs font-bold py-1.5 focus:ring-2 focus:ring-brand-500/60 focus:border-brand-500">
+        {{ $cur := "" }}{{ if .Expo }}{{ $cur = .Expo.ID }}{{ end }}
+        {{ range .Expos }}<option value="{{ .ID }}" class="text-slate-ink" {{ if eq .ID $cur }}selected{{ end }}>{{ .ShortName }}</option>{{ end }}
+      </select>
+    </form>
+    {{ end }}
     {{ if .User }}
       {{ if eq .User.Role "admin" }}
         <div>
@@ -28,12 +38,13 @@
           {{ template "sidebar_link" (dict "path" "/admin/promotions"     "label" (t .Lang "nav.promotions") "current" .Path "icon" "tag") }}
           {{ template "sidebar_link" (dict "path" "/admin/events"         "label" (t .Lang "nav.events")     "current" .Path "icon" "clock") }}
           {{ template "sidebar_link" (dict "path" "/admin/analytics"      "label" (t .Lang "nav.analytics")  "current" .Path "icon" "bar") }}
+          {{ template "sidebar_link" (dict "path" "/admin/settings"       "label" (t .Lang "nav.settings")   "current" .Path "icon" "cog") }}
         </div>
         <div>
           <div class="px-2 pb-1 text-[10px] uppercase tracking-widest text-slate-500 font-bold">{{ t .Lang "app.sec_public" }}</div>
-          {{ template "sidebar_link" (dict "path" "/stands"    "label" (t .Lang "nav.directory") "current" .Path "icon" "search") }}
-          {{ template "sidebar_link" (dict "path" "/sponsors"  "label" (t .Lang "nav.sponsors")  "current" .Path "icon" "star") }}
-          {{ template "sidebar_link" (dict "path" "/live"      "label" (t .Lang "nav.programme") "current" .Path "icon" "clock") }}
+          {{ template "sidebar_link" (dict "path" (printf "%s/stands" .Base)   "label" (t .Lang "nav.directory") "current" .Path "icon" "search") }}
+          {{ template "sidebar_link" (dict "path" (printf "%s/sponsors" .Base) "label" (t .Lang "nav.sponsors")  "current" .Path "icon" "star") }}
+          {{ template "sidebar_link" (dict "path" (printf "%s/live" .Base)     "label" (t .Lang "nav.programme") "current" .Path "icon" "clock") }}
         </div>
       {{ else }}
         <div>
@@ -48,8 +59,8 @@
         </div>
         <div>
           <div class="px-2 pb-1 text-[10px] uppercase tracking-widest text-slate-500 font-bold">{{ t .Lang "app.sec_public" }}</div>
-          {{ template "sidebar_link" (dict "path" "/stands"    "label" (t .Lang "nav.directory") "current" .Path "icon" "search") }}
-          {{ template "sidebar_link" (dict "path" "/live"      "label" (t .Lang "nav.programme") "current" .Path "icon" "clock") }}
+          {{ template "sidebar_link" (dict "path" (printf "%s/stands" .Base) "label" (t .Lang "nav.directory") "current" .Path "icon" "search") }}
+          {{ template "sidebar_link" (dict "path" (printf "%s/live" .Base)   "label" (t .Lang "nav.programme") "current" .Path "icon" "clock") }}
         </div>
       {{ end }}
     {{ end }}

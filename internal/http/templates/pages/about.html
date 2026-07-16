@@ -14,15 +14,6 @@
         </div>
       </div>
     </div>
-    <svg class="block w-full h-6" aria-hidden="true">
-      <defs>
-        <pattern id="imigongo-zig-about" width="24" height="24" patternUnits="userSpaceOnUse">
-          <path d="M0 24 12 8 24 24Z" fill="#b5502a"/>
-          <path d="M0 24 12 16 24 24Z" fill="#d96e34"/>
-        </pattern>
-      </defs>
-      <rect width="100%" height="100%" fill="url(#imigongo-zig-about)"/>
-    </svg>
   </div>
 
   <!-- Intro -->
@@ -60,7 +51,7 @@
       <h2 class="text-lg font-black tracking-tight">{{ t .Lang "about.sol_h" }}</h2>
       <p class="mt-4 text-slate-300 leading-relaxed">{{ t .Lang "about.sol_p" }}</p>
       <div class="mt-auto pt-6">
-        <a href="/register" class="inline-flex items-center gap-2 rounded-md bg-brand-600 hover:bg-brand-500 text-white font-bold px-5 py-3 transition">
+        <a href="/register?expo={{ $.Expo.ID }}" class="inline-flex items-center justify-center gap-2 min-w-[11rem] rounded-md bg-brand-600 hover:bg-brand-500 text-white font-bold px-6 py-3.5 transition">
           {{ t .Lang "cta.register" }}
         </a>
       </div>
@@ -90,7 +81,7 @@
         {{ end }}
       </div>
     </div>
-    <a href="/#features" class="shrink-0 inline-flex items-center gap-2 rounded-md bg-brand-600 hover:bg-brand-500 text-white font-bold px-5 py-3 transition">
+    <a href="{{ $.Base }}/#features" class="shrink-0 inline-flex items-center justify-center gap-2 min-w-[11rem] rounded-md bg-brand-600 hover:bg-brand-500 text-white font-bold px-6 py-3.5 transition">
       {{ t .Lang "feat.more" }}
     </a>
   </div>
@@ -138,7 +129,7 @@
         </div>
       </div>
       <div>
-        <a href="/register" class="inline-flex items-center gap-2 rounded-md bg-brand-600 hover:bg-brand-500 text-white font-bold px-6 py-3.5 transition">
+        <a href="/register?expo={{ $.Expo.ID }}" class="inline-flex items-center justify-center gap-2 min-w-[11rem] rounded-md bg-brand-600 hover:bg-brand-500 text-white font-bold px-6 py-3.5 transition">
           {{ t .Lang "cta.register" }}
         </a>
       </div>

@@ -14,7 +14,7 @@
     </div>
     <p class="text-sm text-slate-muted mt-0.5">
       {{ dtlocal $ev.StartsAt }} → {{ dtlocal $ev.EndsAt }} · {{ $ev.Venue }} ·
-      <a href="/events/{{ $ev.Slug }}" target="_blank" class="text-brand-700 font-semibold hover:underline">/events/{{ $ev.Slug }} ↗</a>
+      <a href="{{ $.Base }}/events/{{ $ev.Slug }}" target="_blank" class="text-brand-700 font-semibold hover:underline">/events/{{ $ev.Slug }} ↗</a>
     </p>
   </div>
 

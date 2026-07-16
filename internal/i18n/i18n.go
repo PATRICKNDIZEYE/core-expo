@@ -43,6 +43,26 @@ func FormatDay(lang string, t time.Time) string {
 	return fmt.Sprintf("%s %d %s", wd[lt.Weekday()], lt.Day(), mo[lt.Month()-1])
 }
 
+// FormatRange renders a localized "28 July – 17 August 2026" style date range
+// in Kigali time. Collapses the month when both dates share it.
+func FormatRange(lang string, a, b time.Time) string {
+	la, lb := a.In(kigaliTZ), b.In(kigaliTZ)
+	mo, ok := monthNames[lang]
+	if !ok {
+		mo = monthNames["en"]
+	}
+	if la.Year() != lb.Year() {
+		return fmt.Sprintf("%d %s %d – %d %s %d", la.Day(), mo[la.Month()-1], la.Year(), lb.Day(), mo[lb.Month()-1], lb.Year())
+	}
+	if la.Month() == lb.Month() {
+		if la.Day() == lb.Day() {
+			return fmt.Sprintf("%d %s %d", la.Day(), mo[la.Month()-1], la.Year())
+		}
+		return fmt.Sprintf("%d – %d %s %d", la.Day(), lb.Day(), mo[la.Month()-1], la.Year())
+	}
+	return fmt.Sprintf("%d %s – %d %s %d", la.Day(), mo[la.Month()-1], lb.Day(), mo[lb.Month()-1], la.Year())
+}
+
 // FormatClock renders the local wall-clock time ("14:30") in Kigali time.
 func FormatClock(t time.Time) string {
 	return t.In(kigaliTZ).Format("15:04")
@@ -111,15 +131,33 @@ var messages = map[string]map[string]string{
 	"nav.pricing":    {"en": "Pricing", "rw": "Ibiciro", "fr": "Tarifs"},
 	"nav.mystand":    {"en": "My stand", "rw": "Sitandi yanjye", "fr": "Mon stand"},
 	"nav.console":    {"en": "Console", "rw": "Ubuyobozi", "fr": "Console"},
+	"nav.settings":   {"en": "Settings", "rw": "Igenamiterere", "fr": "Paramètres"},
+	"my.switch":      {"en": "Switch fair", "rw": "Hindura imurikagurisha", "fr": "Changer de foire"},
+	"my.join_h":      {"en": "Also exhibiting at this fair?", "rw": "Urimurika no muri iri murikagurisha?", "fr": "Vous exposez aussi à cette foire ?"},
+	"my.join_sub": {
+		"en": "Create your stand profile for it — separate stand, storefront and stand fee.",
+		"rw": "Fungura umwirondoro wa sitandi yawe kuri ryo — sitandi, iduka n'amafaranga ya sitandi byihariye.",
+		"fr": "Créez votre profil de stand pour celle-ci — stand, vitrine et frais de stand séparés.",
+	},
+	"my.join_cta":    {"en": "Join this fair", "rw": "Injira muri iri murikagurisha", "fr": "Rejoindre cette foire"},
+
+	// ---- expo chooser landing ----
+	"chooser.title": {"en": "Choose your fair", "rw": "Hitamo imurikagurisha", "fr": "Choisissez votre foire"},
+	"chooser.sub": {
+		"en": "yoExpoGuide powers Rwanda's major exhibitions. Pick the fair you're visiting or exhibiting at.",
+		"rw": "yoExpoGuide ikoreshwa n'imurikagurisha akomeye yo mu Rwanda. Hitamo iryo ugiye gusura cyangwa kumurikamo.",
+		"fr": "yoExpoGuide propulse les grandes expositions du Rwanda. Choisissez la foire que vous visitez ou où vous exposez.",
+	},
+	"chooser.enter": {"en": "Enter the fair →", "rw": "Injira mu murikagurisha →", "fr": "Entrer dans la foire →"},
 
 	// ---- home hero ----
-	"home.badge": {"en": "28 July – 17 August 2026 · Gikondo, Kigali", "rw": "28 Nyakanga – 17 Kanama 2026 · Gikondo, Kigali", "fr": "28 juillet – 17 août 2026 · Gikondo, Kigali"},
-	"home.h1":    {"en": "The fair, online —<br/>all year round.", "rw": "Imurikagurisha kuri interineti —<br/>umwaka wose.", "fr": "La foire en ligne —<br/>toute l'année."},
+	"home.h1": {"en": "The fair, online —<br/>all year round.", "rw": "Imurikagurisha kuri interineti —<br/>umwaka wose.", "fr": "La foire en ligne —<br/>toute l'année."},
 	"home.sub": {
-		"en": "yoExpoGuide gives every RITF 2026 exhibitor a digital storefront, an interactive booth on the exhibition map and customer enquiries that keep coming — until the next edition.",
-		"rw": "yoExpoGuide iha buri umurika muri RITF 2026 urubuga rwe rwa digitale, sitandi igaragara ku ikarita y'imurikagurisha, n'abakiriya bakomeza kumubaza — kugeza ku murikagurisha rikurikira.",
-		"fr": "yoExpoGuide offre à chaque exposant de la RITF 2026 une vitrine numérique, un stand interactif sur le plan de l'exposition et des demandes clients qui continuent d'arriver — jusqu'à l'édition suivante.",
+		"en": "yoExpoGuide gives every exhibitor a digital storefront, an interactive booth on the exhibition map and customer enquiries that keep coming — until the next edition.",
+		"rw": "yoExpoGuide iha buri umurikabikorwa urubuga rwe rwa digitale, sitandi igaragara ku ikarita y'imurikagurisha, n'abakiriya bakomeza kumubaza — kugeza ku murikagurisha rikurikira.",
+		"fr": "yoExpoGuide offre à chaque exposant une vitrine numérique, un stand interactif sur le plan de l'exposition et des demandes clients qui continuent d'arriver — jusqu'à l'édition suivante.",
 	},
+	"plan.tba": {"en": "Dates to be announced", "rw": "Amatariki azatangazwa", "fr": "Dates à annoncer"},
 	"cta.find":           {"en": "Find an exhibitor", "rw": "Shaka umumurikabikorwa", "fr": "Trouver un exposant"},
 	"cta.live":           {"en": "What's happening now", "rw": "Reba ibiri kuba", "fr": "Ce qui se passe en ce moment"},
 	"cta.register":       {"en": "Register your stand", "rw": "Andikisha sitandi yawe", "fr": "Inscrivez votre stand"},
@@ -142,7 +180,7 @@ var messages = map[string]map[string]string{
 
 	// ---- home sections ----
 	"sectors.h":   {"en": "Browse by sector", "rw": "Reba ku byiciro", "fr": "Parcourir par secteur"},
-	"sectors.sub": {"en": "Fourteen sectors across seven zones of the Gikondo grounds.", "rw": "Ibyiciro cumi na bine mu duce turindwi tw'ikibuga cya Gikondo.", "fr": "Quatorze secteurs répartis sur sept zones du site de Gikondo."},
+	"sectors.sub": {"en": "Every sector and zone of the exhibition grounds, in one directory.", "rw": "Ibyiciro byose n'uduce twose tw'ikibuga, ku rutonde rumwe.", "fr": "Tous les secteurs et zones du site de l'exposition, dans un seul annuaire."},
 	"sectors.all": {"en": "See all exhibitors →", "rw": "Reba abamurikabikorwa bose →", "fr": "Voir tous les exposants →"},
 	"grounds.h":   {"en": "On the grounds", "rw": "Mu kibuga", "fr": "Sur le site"},
 	"grounds.sub": {"en": "A taste of who's exhibiting this year.", "rw": "Bamwe mu bamurika uyu mwaka.", "fr": "Un aperçu des exposants de cette année."},
@@ -150,11 +188,9 @@ var messages = map[string]map[string]string{
 
 	"plan.h":           {"en": "Plan your visit", "rw": "Tegura uruzinduko rwawe", "fr": "Préparez votre visite"},
 	"plan.when":        {"en": "When", "rw": "Igihe", "fr": "Quand"},
-	"plan.when_v":      {"en": "28 July – 17 August 2026", "rw": "28 Nyakanga – 17 Kanama 2026", "fr": "28 juillet – 17 août 2026"},
 	"plan.when_sub":    {"en": "Open every day of the fair, 9:00 – 22:00. Evenings are liveliest.", "rw": "Rifunguye buri munsi, kuva 9:00 kugeza 22:00. Nimugoroba ni ho hasusurutse cyane.", "fr": "Ouverte tous les jours de 9h00 à 22h00. Les soirées sont les plus animées."},
 	"plan.where":       {"en": "Where", "rw": "Aho riberera", "fr": "Où"},
-	"plan.where_v":     {"en": "Gikondo Expo Grounds, Kigali", "rw": "Ikibuga cy'Imurikagurisha, Gikondo, Kigali", "fr": "Terrain d'exposition de Gikondo, Kigali"},
-	"plan.where_sub":   {"en": "On the KK 15 Rd, ten minutes from the city centre. Parking on site.", "rw": "Ku muhanda KK 15, iminota icumi uvuye mu mujyi rwagati. Hari aho guparika imodoka.", "fr": "Sur la route KK 15, à dix minutes du centre-ville. Parking sur place."},
+	"plan.where_sub":   {"en": "Easy to reach from the city centre. Parking on site.", "rw": "Biroroshye kuhagera uvuye mu mujyi rwagati. Hari aho guparika imodoka.", "fr": "Facile d'accès depuis le centre-ville. Parking sur place."},
 	"plan.exhibit":     {"en": "Exhibiting?", "rw": "Urashaka kumurika?", "fr": "Vous exposez ?"},
 	"plan.exhibit_v":   {"en": "Book your stand online", "rw": "Fata sitandi kuri interineti", "fr": "Réservez votre stand en ligne"},
 	"plan.exhibit_sub": {"en": "Register your business and get a public storefront in the directory.", "rw": "Andikisha ubucuruzi bwawe, uhabwe urubuga rugaragara ku rutonde rw'abamurikabikorwa.", "fr": "Inscrivez votre entreprise et obtenez une vitrine publique dans l'annuaire."},
@@ -162,9 +198,8 @@ var messages = map[string]map[string]string{
 
 	// ---- map ----
 	"map.h":    {"en": "Find us", "rw": "Aho turi", "fr": "Nous trouver"},
-	"map.addr": {"en": "Gikondo Expo Grounds · KK 15 Rd, Kigali", "rw": "Ikibuga cy'Imurikagurisha · KK 15 Rd, Gikondo, Kigali", "fr": "Terrain d'exposition de Gikondo · KK 15 Rd, Kigali"},
 	"map.dir":  {"en": "Get directions →", "rw": "Reba inzira →", "fr": "Itinéraire →"},
-	"map.book": {"en": "Your stand will be here — Gikondo Expo Grounds, KK 15 Rd, Kigali.", "rw": "Sitandi yawe izaba hano — Ikibuga cy'Imurikagurisha, KK 15 Rd, Gikondo, Kigali.", "fr": "Votre stand sera ici — Terrain d'exposition de Gikondo, KK 15 Rd, Kigali."},
+	"map.book": {"en": "Your stand will be right here on the grounds.", "rw": "Sitandi yawe izaba hano mu kibuga.", "fr": "Votre stand sera ici, sur le site."},
 
 	// ---- pricing (yoExpoGuide subscription) ----
 	"price.kicker": {"en": "Pricing", "rw": "Ibiciro", "fr": "Tarifs"},
@@ -239,17 +274,15 @@ var messages = map[string]map[string]string{
 
 	// ---- countdown ----
 	"cd.open":     {"en": "Gates open in", "rw": "Hasigaye ngo ritangire", "fr": "Ouverture des portes dans"},
-	"cd.on":       {"en": "Day {d} of 21 · closes in", "rw": "Umunsi wa {d} kuri 21 · hasigaye", "fr": "Jour {d} sur 21 · fermeture dans"},
+	"cd.on":       {"en": "Day {d} of {n} · closes in", "rw": "Umunsi wa {d} kuri {n} · hasigaye", "fr": "Jour {d} sur {n} · fermeture dans"},
 	"cd.days":     {"en": "days", "rw": "iminsi", "fr": "jours"},
 	"cd.hrs":      {"en": "hours", "rw": "amasaha", "fr": "heures"},
 	"cd.min":      {"en": "min", "rw": "iminota", "fr": "min"},
 	"cd.sec":      {"en": "sec", "rw": "amasegonda", "fr": "sec"},
 	"cd.plan_btn": {"en": "Plan your visit", "rw": "Tegura uruzinduko", "fr": "Préparez votre visite"},
 	"cd.enter":    {"en": "Enter the fair →", "rw": "Injira mu murikagurisha →", "fr": "Entrer dans la foire →"},
-	"splash.date": {"en": "28 July – 17 August 2026 · Gikondo Expo Grounds, Kigali", "rw": "28 Nyakanga – 17 Kanama 2026 · Ikibuga cy'Imurikagurisha, Gikondo, Kigali", "fr": "28 juillet – 17 août 2026 · Terrain d'exposition de Gikondo, Kigali"},
-
 	// ---- cookie consent ----
-	"cookie.title": {"en": "Cookies at RITF 2026", "rw": "Cookies kuri RITF 2026", "fr": "Cookies sur RITF 2026"},
+	"cookie.title": {"en": "Cookies on yoExpoGuide", "rw": "Cookies kuri yoExpoGuide", "fr": "Cookies sur yoExpoGuide"},
 	"cookie.body": {
 		"en": "We use a session cookie to keep exhibitors signed in, and anonymous first-party counts of stand visits so organisers can see what's popular. No ads, no third-party trackers.",
 		"rw": "Dukoresha cookie ituma abamurikabikorwa baguma binjiye, n'imibare rusange itaranga umuntu ku giti cye ifasha abateguye kumenya ibikunzwe. Nta kwamamaza, nta bandi badukurikirana.",
@@ -357,27 +390,28 @@ var messages = map[string]map[string]string{
 
 	// ---- footer ----
 	"footer.desc": {
-		"en": "yoExpoGuide — the fair, online, all year round. The official digital platform of the 29th Rwanda International Trade Fair, giving every exhibitor a storefront that works until the next edition.",
-		"rw": "yoExpoGuide — imurikagurisha kuri interineti, umwaka wose. Urubuga rwemewe rwa digitale rw'Imurikagurisha Mpuzamahanga ry'u Rwanda rya 29, ruha buri wese umurika ubucuruzi bwe iduka rya digitale rikora kugeza ku murikagurisha rikurikira.",
-		"fr": "yoExpoGuide — la foire en ligne, toute l'année. La plateforme numérique officielle de la 29e Foire Commerciale Internationale du Rwanda, offrant à chaque exposant une vitrine active jusqu'à la prochaine édition.",
+		"en": "yoExpoGuide — the fair, online, all year round. The official digital platform of Rwanda's major fairs and exhibitions, giving every exhibitor a storefront that works until the next edition.",
+		"rw": "yoExpoGuide — imurikagurisha kuri interineti, umwaka wose. Urubuga rwemewe rwa digitale rw'imurikagurisha akomeye yo mu Rwanda, ruha buri wese umurika ubucuruzi bwe iduka rya digitale rikora kugeza ku murikagurisha rikurikira.",
+		"fr": "yoExpoGuide — la foire en ligne, toute l'année. La plateforme numérique officielle des grandes foires et expositions du Rwanda, offrant à chaque exposant une vitrine active jusqu'à la prochaine édition.",
 	},
 	"footer.visit": {"en": "Visit", "rw": "Uruzinduko", "fr": "Visiter"},
 	"footer.hours": {"en": "Open daily, 9:00 – 22:00", "rw": "Rifunguye buri munsi, 9:00 – 22:00", "fr": "Ouvert tous les jours, 9h00 – 22h00"},
 	"footer.dir":   {"en": "Directory", "rw": "Urutonde", "fr": "Annuaire"},
 	"footer.all":   {"en": "All exhibitors", "rw": "Abamurikabikorwa bose", "fr": "Tous les exposants"},
 	"footer.login": {"en": "Exhibitor login", "rw": "Kwinjira kw'abamurika", "fr": "Connexion exposant"},
-	"footer.copy":  {"en": "© 2026 Private Sector Federation (PSF) · Rwanda International Trade Fair", "rw": "© 2026 Urugaga rw'Abikorera (PSF) · Imurikagurisha Mpuzamahanga ry'u Rwanda", "fr": "© 2026 Fédération du Secteur Privé (PSF) · Foire Commerciale Internationale du Rwanda"},
-	"footer.addr":  {"en": "Gikondo Expo Grounds · Kigali, Rwanda", "rw": "Ikibuga cya Gikondo · Kigali, u Rwanda", "fr": "Site d'exposition de Gikondo · Kigali, Rwanda"},
+	"footer.copy":  {"en": "© 2026 yoExpoGuide · Edupoto Rwanda Ltd", "rw": "© 2026 yoExpoGuide · Edupoto Rwanda Ltd", "fr": "© 2026 yoExpoGuide · Edupoto Rwanda Ltd"},
+	"footer.addr":  {"en": "Kigali, Rwanda", "rw": "Kigali, u Rwanda", "fr": "Kigali, Rwanda"},
 
 	// ---- auth: shared brand panel ----
 	"st.exhibitors": {"en": "Exhibitors", "rw": "Abamurika", "fr": "Exposants"},
 	"st.countries":  {"en": "Countries", "rw": "Ibihugu", "fr": "Pays"},
 	"st.days":       {"en": "Fair days", "rw": "Iminsi", "fr": "Jours"},
+	"st.fairs":      {"en": "Fairs", "rw": "Imurikagurisha", "fr": "Foires"},
 
 	// ---- login ----
-	"login.h1":        {"en": "The 29th Rwanda International Trade Fair.", "rw": "Imurikagurisha Mpuzamahanga ry'u Rwanda rya 29.", "fr": "La 29e Foire Commerciale Internationale du Rwanda."},
+	"login.h1":        {"en": "Rwanda's major fairs, online.", "rw": "Imurikagurisha akomeye yo mu Rwanda, kuri interineti.", "fr": "Les grandes foires du Rwanda, en ligne."},
 	"login.brand_sub": {"en": "Manage your stand, publish your products, and reach the thousands of visitors walking the grounds every day.", "rw": "Genzura sitandi yawe, utangaze ibicuruzwa byawe, ugere ku bashyitsi ibihumbi basura ikibuga buri munsi.", "fr": "Gérez votre stand, publiez vos produits et touchez les milliers de visiteurs qui parcourent le site chaque jour."},
-	"login.orgline":   {"en": "Organised by the Private Sector Federation (PSF) with the Ministry of Trade and Industry.", "rw": "Ryateguwe n'Urugaga rw'Abikorera (PSF) ku bufatanye na Minisiteri y'Ubucuruzi n'Inganda.", "fr": "Organisée par la Fédération du Secteur Privé (PSF) avec le Ministère du Commerce et de l'Industrie."},
+	"login.orgline":   {"en": "Home of the Rwanda International Trade Fair and the Rwanda AgriShow.", "rw": "Aho usanga Imurikagurisha Mpuzamahanga ry'u Rwanda na Rwanda AgriShow.", "fr": "La plateforme de la Foire Commerciale Internationale du Rwanda et du Rwanda AgriShow."},
 	"login.kicker":    {"en": "Sign in", "rw": "Kwinjira", "fr": "Connexion"},
 	"login.h":         {"en": "Welcome back", "rw": "Murakaza neza", "fr": "Bon retour"},
 	"login.sub":       {"en": "Exhibitors and organisers use the same login.", "rw": "Abamurikabikorwa n'abateguye bakoresha uburyo bumwe bwo kwinjira.", "fr": "Exposants et organisateurs utilisent la même connexion."},
@@ -391,12 +425,13 @@ var messages = map[string]map[string]string{
 
 	// ---- register ----
 	"reg.brand_kicker": {"en": "Exhibit at the fair", "rw": "Murika mu imurikagurisha", "fr": "Exposez à la foire"},
-	"reg.brand_h":      {"en": "Put your business in front of 300,000 visitors.", "rw": "Menyekanisha ubucuruzi bwawe ku bashyitsi 300.000.", "fr": "Présentez votre entreprise à 300 000 visiteurs."},
-	"reg.brand_sub":    {"en": "Register your business, publish products and offers, and get discovered by visitors browsing the grounds all three weeks.", "rw": "Andikisha ubucuruzi bwawe, utangaze ibicuruzwa n'ibiciro byihariye, umenyekane ku bashyitsi mu byumweru byose bitatu.", "fr": "Inscrivez votre entreprise, publiez produits et offres, et faites-vous découvrir par les visiteurs pendant les trois semaines."},
+	"reg.brand_h":      {"en": "Put your business in front of thousands of visitors.", "rw": "Menyekanisha ubucuruzi bwawe ku bashyitsi ibihumbi.", "fr": "Présentez votre entreprise à des milliers de visiteurs."},
+	"reg.brand_sub":    {"en": "Register your business, publish products and offers, and get discovered by visitors browsing the grounds throughout the fair.", "rw": "Andikisha ubucuruzi bwawe, utangaze ibicuruzwa n'ibiciro byihariye, umenyekane ku bashyitsi mu gihe cyose cy'imurikagurisha.", "fr": "Inscrivez votre entreprise, publiez produits et offres, et faites-vous découvrir par les visiteurs pendant toute la foire."},
 	"reg.review":       {"en": "Listings are reviewed by the organisers before going public.", "rw": "Ibyatanzwe bisuzumwa n'abateguye mbere yo kugaragara ku rubuga.", "fr": "Les inscriptions sont vérifiées par les organisateurs avant publication."},
 	"reg.kicker":       {"en": "Register", "rw": "Iyandikishe", "fr": "Inscription"},
 	"reg.h":            {"en": "Create your account", "rw": "Fungura konti yawe", "fr": "Créez votre compte"},
-	"reg.sub":          {"en": "For businesses exhibiting at RITF 2026.", "rw": "Ku bucuruzi bumurika muri RITF 2026.", "fr": "Pour les entreprises exposant à la RITF 2026."},
+	"reg.sub":          {"en": "For businesses exhibiting at the fair.", "rw": "Ku bucuruzi bumurika mu imurikagurisha.", "fr": "Pour les entreprises exposant à la foire."},
+	"reg.expo":         {"en": "Which fair are you exhibiting at?", "rw": "Ni irihe murikagurisha umurikamo?", "fr": "À quelle foire exposez-vous ?"},
 	"reg.business":     {"en": "Business name", "rw": "Izina ry'ubucuruzi", "fr": "Nom de l'entreprise"},
 	"reg.business_ph":  {"en": "e.g. Question Coffee", "rw": "urugero: Question Coffee", "fr": "ex. Question Coffee"},
 	"reg.contact":      {"en": "Contact name", "rw": "Izina ry'uhagarariye", "fr": "Nom du contact"},
@@ -444,7 +479,7 @@ var messages = map[string]map[string]string{
 
 	// ---- sponsors page ----
 	"sp.kicker":             {"en": "Partners", "rw": "Abafatanyabikorwa", "fr": "Partenaires"},
-	"sp.h":                  {"en": "Sponsors of RITF 2026", "rw": "Abaterankunga ba RITF 2026", "fr": "Les sponsors de la RITF 2026"},
+	"sp.h":                  {"en": "This year's sponsors", "rw": "Abaterankunga b'uyu mwaka", "fr": "Les sponsors de cette année"},
 	"sp.sub":                {"en": "The organisations backing this year's fair — open a card to visit their stand.", "rw": "Imiryango itera inkunga imurikagurisha ry'uyu mwaka — kanda ku ikarita usure sitandi yabo.", "fr": "Les organisations qui soutiennent la foire cette année — ouvrez une carte pour visiter leur stand."},
 	"sp.none":               {"en": "No sponsors published yet", "rw": "Nta baterankunga baratangazwa", "fr": "Aucun sponsor publié pour le moment"},
 	"sp.none_sub":           {"en": "Sponsors appear here once organisers approve them.", "rw": "Abaterankunga bazagaragara hano abateguye nibabemeza.", "fr": "Les sponsors apparaîtront ici une fois approuvés par les organisateurs."},
@@ -466,7 +501,7 @@ var messages = map[string]map[string]string{
 	"ev.title":              {"en": "Programme", "rw": "Gahunda", "fr": "Programme"},
 	"ev.kicker":             {"en": "What's on", "rw": "Ibiteganyijwe", "fr": "Au programme"},
 	"ev.h":                  {"en": "Fair programme", "rw": "Gahunda y'imurikagurisha", "fr": "Programme de la foire"},
-	"ev.sub":                {"en": "Forums, product launches, workshops and B2B sessions across the 21 days of RITF 2026.", "rw": "Inama, kumurika ibicuruzwa, amahugurwa n'amahuriro y'ubucuruzi mu minsi 21 ya RITF 2026.", "fr": "Forums, lancements de produits, ateliers et sessions B2B pendant les 21 jours de la RITF 2026."},
+	"ev.sub":                {"en": "Forums, product launches, workshops and B2B sessions throughout the fair.", "rw": "Inama, kumurika ibicuruzwa, amahugurwa n'amahuriro y'ubucuruzi mu gihe cyose cy'imurikagurisha.", "fr": "Forums, lancements de produits, ateliers et sessions B2B pendant toute la foire."},
 	"ev.none":               {"en": "The programme is being finalised", "rw": "Gahunda iri gusozwa", "fr": "Le programme est en cours de finalisation"},
 	"ev.none_sub":           {"en": "Sessions appear here as organisers publish them.", "rw": "Gahunda zizagaragara hano abateguye nibazitangaza.", "fr": "Les sessions apparaîtront ici dès leur publication."},
 	"ev.sessions":           {"en": "sessions", "rw": "gahunda", "fr": "sessions"},
@@ -538,7 +573,6 @@ var messages = map[string]map[string]string{
 
 	// ---- floor map ----
 	"map.title":          {"en": "Floor map", "rw": "Ikarita y'ikibuga", "fr": "Plan du site"},
-	"map.kicker":         {"en": "Gikondo Expo Grounds", "rw": "Ikibuga cy'imurikagurisha — Gikondo", "fr": "Site de l'expo — Gikondo"},
 	"map.sub":            {"en": "Find any stand, zoom in, and tap a booth to see who's there.", "rw": "Shakisha sitandi iyo ari yo yose, wegereze, ukande kuri sitandi urebe uwariho.", "fr": "Trouvez chaque stand, zoomez et touchez un stand pour voir qui s'y trouve."},
 	"map.search_ph":      {"en": "Search exhibitor or booth code…", "rw": "Shakisha umumurikabikorwa cyangwa kode ya sitandi…", "fr": "Chercher un exposant ou un code de stand…"},
 	"map.results":        {"en": "stands match", "rw": "sitandi zibonetse", "fr": "stands trouvés"},
@@ -550,7 +584,7 @@ var messages = map[string]map[string]string{
 	"map.hint_title":     {"en": "Tap a booth", "rw": "Kanda kuri sitandi", "fr": "Touchez un stand"},
 	"map.hint_body":      {"en": "Its exhibitor, size, and zone appear here. Pinch or scroll to zoom.", "rw": "Umumurikabikorwa wayo, ingano n'agace bizagaragara hano. Fyonda cyangwa uzunguze urebe hafi.", "fr": "L'exposant, la taille et la zone s'affichent ici. Pincez ou faites défiler pour zoomer."},
 	"map.free_title":     {"en": "This stand is free", "rw": "Iyi sitandi irahari", "fr": "Ce stand est libre"},
-	"map.free_body":      {"en": "Exhibiting at RITF 2026? Book your stand today.", "rw": "Urashaka kumurika muri RITF 2026? Fata sitandi yawe uyu munsi.", "fr": "Vous exposez à la RITF 2026 ? Réservez votre stand dès aujourd'hui."},
+	"map.free_body":      {"en": "Exhibiting at the fair? Book your stand today.", "rw": "Urashaka kumurika? Fata sitandi yawe uyu munsi.", "fr": "Vous exposez à la foire ? Réservez votre stand dès aujourd'hui."},
 	"map.reserved_title": {"en": "Reserved", "rw": "Yarafashwe", "fr": "Réservé"},
 	"map.reserved_body":  {"en": "This stand is being finalised. The exhibitor appears here soon.", "rw": "Iyi sitandi iri gusozwa. Umumurikabikorwa azagaragara hano vuba.", "fr": "Ce stand est en cours d'attribution. L'exposant apparaîtra ici bientôt."},
 	"map.visit":          {"en": "Visit stand →", "rw": "Sura sitandi →", "fr": "Voir le stand →"},
@@ -619,7 +653,7 @@ var messages = map[string]map[string]string{
 	"pay.err_phone":      {"en": "Enter a valid Rwandan phone number", "rw": "Andika numero ya telefoni yo mu Rwanda yemewe", "fr": "Saisissez un numéro de téléphone rwandais valide"},
 	"pay.err_start":      {"en": "The payment could not be started — please try again", "rw": "Ubwishyu ntibwatangiye — ongera ugerageze", "fr": "Le paiement n'a pas pu démarrer — veuillez réessayer"},
 	"pay.due_h":          {"en": "Stand fee due", "rw": "Amafaranga ya sitandi arategerejwe", "fr": "Frais de stand à régler"},
-	"pay.due_sub":        {"en": "Pay RWF 147,000 to secure your stand at the fair.", "rw": "Ishyura 147,000 RWF kugira ngo wizeze sitandi yawe mu murikagurisha.", "fr": "Payez 147 000 RWF pour garantir votre stand à la foire."},
+	"pay.due_sub":        {"en": "Pay the stand fee to secure your stand at the fair.", "rw": "Ishyura amafaranga ya sitandi kugira ngo wizeze sitandi yawe mu murikagurisha.", "fr": "Payez les frais de stand pour garantir votre stand à la foire."},
 	"pay.due_cta":        {"en": "Pay now", "rw": "Ishyura nonaha", "fr": "Payer maintenant"},
 
 	// ---- console: dashboard ----

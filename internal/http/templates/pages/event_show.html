@@ -1,6 +1,6 @@
 {{ define "content" }}
 <section class="space-y-5 max-w-3xl">
-  <a href="/events" class="text-sm font-bold text-brand-700 hover:text-brand-800">{{ t .Lang "ev.back" }}</a>
+  <a href="{{ .Base }}/events" class="text-sm font-bold text-brand-700 hover:text-brand-800">{{ t .Lang "ev.back" }}</a>
 
   {{ if .Page.E.ImageURL }}
   <img src="{{ .Page.E.ImageURL }}" alt="" class="w-full max-h-72 object-cover rounded-lg border border-slate-soft shadow-card" />
@@ -71,7 +71,7 @@
       </span>
     {{ end }}
   </div>
-  <form method="post" action="/events/{{ .Page.E.Slug }}/register" class="mt-4 grid gap-3 sm:grid-cols-[1fr,1fr,auto]">
+  <form method="post" action="{{ .Base }}/events/{{ .Page.E.Slug }}/register" class="mt-4 grid gap-3 sm:grid-cols-[1fr,1fr,auto]">
     <input type="text" name="name" required maxlength="120" placeholder="{{ t .Lang "ev.form_name" }}"
            class="rounded-md border-slate-soft bg-white px-3 py-2.5 text-sm shadow-card focus:border-brand-500 focus:ring-brand-500" />
     <input type="email" name="email" required maxlength="254" placeholder="{{ t .Lang "ev.form_email" }}"

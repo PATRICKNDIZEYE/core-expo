@@ -7,7 +7,7 @@
   </div>
 
   <div id="live-body"
-       hx-get="/live" hx-trigger="every 30s" hx-swap="innerHTML">
+       hx-get="{{ .Base }}/live" hx-trigger="every 30s" hx-swap="innerHTML">
     {{ template "live_body" . }}
   </div>
 </section>

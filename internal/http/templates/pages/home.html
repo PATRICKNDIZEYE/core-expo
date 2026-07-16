@@ -5,7 +5,7 @@
     <div class="px-5 sm:px-10 pt-10 sm:pt-14 pb-8 sm:pb-10">
       <div class="max-w-3xl">
         <div class="inline-flex items-center gap-2 rounded-md bg-brand-600 px-3 py-1 text-[11px] font-bold uppercase tracking-widest text-white">
-          {{ t .Lang "home.badge" }}
+          {{ if and .Expo.StartsOn .Expo.EndsOn }}{{ date_range .Lang .Expo.StartsOn .Expo.EndsOn }}{{ else }}{{ t .Lang "plan.tba" }}{{ end }} · {{ .Expo.Venue }}
         </div>
         <h1 class="mt-5 text-3xl sm:text-6xl font-black tracking-tight leading-[1.05] sm:leading-[1.02]">
           {{ safeHTML (t .Lang "home.h1") }}
@@ -15,10 +15,10 @@
         </p>
 
         <div class="mt-8 flex flex-wrap gap-3">
-          <a href="/register" class="inline-flex items-center gap-2 rounded-md bg-brand-600 hover:bg-brand-500 text-white font-bold px-6 py-3.5 transition">
+          <a href="/register?expo={{ .Expo.ID }}" class="inline-flex items-center justify-center gap-2 min-w-[11rem] rounded-md bg-brand-600 hover:bg-brand-500 text-white font-bold px-6 py-3.5 transition">
             {{ t .Lang "cta.register" }}
           </a>
-          <a href="#pricing" class="inline-flex items-center gap-2 rounded-md border-2 border-white/25 hover:border-white/50 text-white font-bold px-6 py-3.5 transition">
+          <a href="#pricing" class="inline-flex items-center justify-center gap-2 min-w-[11rem] rounded-md border-2 border-white/25 hover:border-white/50 text-white font-bold px-6 py-3.5 transition">
             {{ t .Lang "cta.pricing" }}
           </a>
         </div>
@@ -26,6 +26,7 @@
 
       <!-- Organiser & partner credit -->
       <div class="mt-9 pt-6 border-t border-white/10 flex flex-wrap items-center gap-x-8 gap-y-4">
+        {{ if eq .Expo.ID "ritf" }}
         <div class="flex items-center gap-3">
           <span class="inline-flex items-center justify-center rounded-md bg-white p-1.5">
             <img src="/static/img/psf-logo.png" onerror="this.onerror=null;this.src='/static/img/psf-logo.svg'" alt="Private Sector Federation (PSF) Rwanda" class="h-8 w-auto object-contain" />
@@ -44,22 +45,14 @@
             <div class="text-sm font-extrabold">{{ t .Lang "org.minicom" }}</div>
           </div>
         </div>
-        <a href="/sponsors" class="sm:ml-auto text-sm font-bold text-brand-200 hover:text-white transition">{{ t .Lang "home.sponsors_link" }}</a>
+        {{ end }}
+        <a href="{{ .Base }}/sponsors" class="sm:ml-auto text-sm font-bold text-brand-200 hover:text-white transition">{{ t .Lang "home.sponsors_link" }}</a>
       </div>
     </div>
-    <!-- flat imigongo band -->
-    <svg class="block w-full h-6" aria-hidden="true">
-      <defs>
-        <pattern id="imigongo-zig" width="24" height="24" patternUnits="userSpaceOnUse">
-          <path d="M0 24 12 8 24 24Z" fill="#b5502a"/>
-          <path d="M0 24 12 16 24 24Z" fill="#d96e34"/>
-        </pattern>
-      </defs>
-      <rect width="100%" height="100%" fill="url(#imigongo-zig)"/>
-    </svg>
   </div>
 
-  <!-- Fair facts -->
+  <!-- Fair facts (RITF marketing statics) -->
+  {{ if eq .Expo.ID "ritf" }}
   <div class="grid grid-cols-2 md:grid-cols-4 gap-px bg-slate-soft rounded-lg overflow-hidden border border-slate-soft">
     <div class="bg-white px-6 py-5">
       <div class="text-3xl font-black text-slate-ink">500+</div>
@@ -78,6 +71,7 @@
       <div class="text-sm text-slate-muted font-semibold mt-0.5">{{ t .Lang "facts.since" }}</div>
     </div>
   </div>
+  {{ end }}
 
   {{ if .Page.Promoted }}
   <section>
@@ -89,7 +83,7 @@
     </div>
     <div class="grid gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
       {{ range .Page.Promoted }}
-        {{ template "storefront_card" (dict "E" . "Lang" $.Lang "Badge" (t $.Lang "promo.badge")) }}
+        {{ template "storefront_card" (dict "E" . "Lang" $.Lang "Badge" (t $.Lang "promo.badge") "Base" $.Base) }}
       {{ end }}
     </div>
   </section>
@@ -102,7 +96,7 @@
         <h2 class="text-xl sm:text-2xl font-black tracking-tight text-slate-ink">{{ t .Lang "about.feat_h" }}</h2>
         <p class="text-sm text-slate-muted mt-0.5">{{ t .Lang "about.sol_h" }}</p>
       </div>
-      <a href="/about" class="shrink-0 text-sm font-bold text-brand-700 hover:text-brand-800">{{ t .Lang "feat.more" }} →</a>
+      <a href="{{ .Base }}/about" class="shrink-0 text-sm font-bold text-brand-700 hover:text-brand-800">{{ t .Lang "feat.more" }} →</a>
     </div>
     <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
       {{ range seq 12 }}
@@ -130,15 +124,17 @@
     <div class="mt-8 rounded-lg bg-white border border-slate-soft shadow-card overflow-hidden">
       <div class="grid lg:grid-cols-5">
         <div class="lg:col-span-2 bg-slate-deep text-white p-7 sm:p-10 flex flex-col">
-          <div class="text-[11px] uppercase tracking-widest text-brand-200 font-bold">yoExpoGuide · RITF 2026</div>
-          <div class="mt-4 text-4xl sm:text-5xl font-black tracking-tight">RWF 147,000</div>
+          <div class="text-[11px] uppercase tracking-widest text-brand-200 font-bold">yoExpoGuide · {{ .Expo.ShortName }}</div>
+          <div class="mt-4 text-4xl sm:text-5xl font-black tracking-tight">RWF {{ .Page.FeeFmt }}</div>
           <div class="mt-2 text-sm text-slate-300 font-semibold">{{ t .Lang "price.per" }}</div>
+          {{ if eq .Expo.ID "ritf" }}
           <div class="mt-4 self-start inline-flex items-center gap-2 rounded-full bg-brand-600/20 border border-brand-500/50 px-3.5 py-1.5 text-brand-200 text-sm font-extrabold">
             <svg class="h-4 w-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
             {{ t .Lang "price.daily_badge" }}
           </div>
           <p class="mt-3 text-xs text-slate-300 leading-relaxed">{{ t .Lang "price.daily" }}</p>
-          <a href="/register" class="mt-7 inline-flex items-center justify-center rounded-md bg-brand-600 hover:bg-brand-500 text-white font-bold px-6 py-3.5 transition">
+          {{ end }}
+          <a href="/register?expo={{ .Expo.ID }}" class="mt-7 inline-flex items-center justify-center gap-2 min-w-[11rem] rounded-md bg-brand-600 hover:bg-brand-500 text-white font-bold px-6 py-3.5 transition">
             {{ t .Lang "cta.register" }}
           </a>
           <div class="mt-auto pt-8">
@@ -230,13 +226,10 @@
     <div class="px-6 sm:px-10 py-10 sm:py-14 text-center">
       <h2 class="text-2xl sm:text-4xl font-black tracking-tight">{{ t .Lang "cta2.h" }}</h2>
       <p class="mt-3 text-slate-300 max-w-2xl mx-auto">{{ t .Lang "cta2.sub" }}</p>
-      <a href="/register" class="mt-7 inline-flex items-center gap-2 rounded-md bg-brand-600 hover:bg-brand-500 text-white font-bold px-8 py-3.5 transition">
+      <a href="/register?expo={{ .Expo.ID }}" class="mt-7 inline-flex items-center justify-center gap-2 min-w-[11rem] rounded-md bg-brand-600 hover:bg-brand-500 text-white font-bold px-6 py-3.5 transition">
         {{ t .Lang "cta.register" }}
       </a>
     </div>
-    <svg class="block w-full h-4" aria-hidden="true">
-      <rect width="100%" height="100%" fill="url(#imigongo-zig)"/>
-    </svg>
   </section>
 
   <!-- Plan your visit -->
@@ -245,44 +238,45 @@
     <div class="grid gap-4 md:grid-cols-3">
       <div class="rounded-lg bg-white border border-slate-soft p-6">
         <div class="text-[11px] uppercase tracking-widest text-brand-700 font-bold">{{ t .Lang "plan.when" }}</div>
-        <div class="mt-2 font-extrabold text-slate-ink">{{ t .Lang "plan.when_v" }}</div>
+        <div class="mt-2 font-extrabold text-slate-ink">{{ if and .Expo.StartsOn .Expo.EndsOn }}{{ date_range .Lang .Expo.StartsOn .Expo.EndsOn }}{{ else }}{{ t .Lang "plan.tba" }}{{ end }}</div>
         <p class="text-sm text-slate-muted mt-1">{{ t .Lang "plan.when_sub" }}</p>
       </div>
       <div class="rounded-lg bg-white border border-slate-soft p-6">
         <div class="text-[11px] uppercase tracking-widest text-brand-700 font-bold">{{ t .Lang "plan.where" }}</div>
-        <div class="mt-2 font-extrabold text-slate-ink">{{ t .Lang "plan.where_v" }}</div>
+        <div class="mt-2 font-extrabold text-slate-ink">{{ .Expo.Venue }}</div>
         <p class="text-sm text-slate-muted mt-1">{{ t .Lang "plan.where_sub" }}</p>
       </div>
       <div class="rounded-lg bg-white border border-slate-soft p-6">
         <div class="text-[11px] uppercase tracking-widest text-brand-700 font-bold">{{ t .Lang "plan.exhibit" }}</div>
         <div class="mt-2 font-extrabold text-slate-ink">{{ t .Lang "plan.exhibit_v" }}</div>
-        <p class="text-sm text-slate-muted mt-1">{{ t .Lang "plan.exhibit_sub" }} <a href="/register" class="font-bold text-brand-700 hover:text-brand-800">{{ t .Lang "plan.exhibit_cta" }}</a></p>
+        <p class="text-sm text-slate-muted mt-1">{{ t .Lang "plan.exhibit_sub" }} <a href="/register?expo={{ .Expo.ID }}" class="font-bold text-brand-700 hover:text-brand-800">{{ t .Lang "plan.exhibit_cta" }}</a></p>
       </div>
     </div>
 
-    <!-- Map: Gikondo Expo Grounds, KK 15 Rd -->
+    <!-- Venue map -->
     <div class="mt-4 rounded-lg bg-white border border-slate-soft shadow-card overflow-hidden">
       <div class="px-6 py-4 flex flex-wrap items-center justify-between gap-2 border-b border-slate-soft">
         <div>
           <div class="text-[11px] uppercase tracking-widest text-brand-700 font-bold">{{ t .Lang "map.h" }}</div>
-          <div class="font-extrabold text-slate-ink mt-0.5">{{ t .Lang "map.addr" }}</div>
+          <div class="font-extrabold text-slate-ink mt-0.5">{{ .Expo.Venue }}</div>
         </div>
-        <a href="https://www.google.com/maps/dir/?api=1&destination=Gikondo+Expo+Grounds,+KK+15+Rd,+Kigali,+Rwanda"
+        <a href="https://www.google.com/maps/dir/?api=1&destination={{ .Expo.MapsQuery }}"
            target="_blank" rel="noopener"
            class="inline-flex items-center gap-1.5 rounded-md bg-brand-600 hover:bg-brand-700 text-white text-sm font-bold px-4 py-2 transition">
           <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 21s-7-6.1-7-11a7 7 0 1 1 14 0c0 4.9-7 11-7 11Z"/><circle cx="12" cy="10" r="2.5"/></svg>
           {{ t .Lang "map.dir" }}
         </a>
       </div>
-      <iframe title="Gikondo Expo Grounds"
-              src="https://www.google.com/maps?q=Gikondo+Expo+Grounds,+KK+15+Rd,+Kigali,+Rwanda&z=16&output=embed"
+      <iframe title="{{ .Expo.Venue }}"
+              src="https://www.google.com/maps?q={{ .Expo.MapsQuery }}&z=16&output=embed"
               class="w-full h-64 sm:h-80 block" style="border:0" loading="lazy"
               referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe>
     </div>
   </section>
 </section>
 
-<!-- Floating countdown widget -->
+<!-- Floating countdown widget (only when the fair has published dates) -->
+{{ if and .Expo.StartsOn .Expo.EndsOn }}
 <style>
   @keyframes cd-in { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: translateY(0); } }
   .cd-in { animation: cd-in .5s cubic-bezier(.2,.9,.3,1) both; }
@@ -293,27 +287,14 @@
 
   <!-- Landing splash: full-screen countdown, shown once per session -->
   <div x-show="splash" @keydown.escape.window="enter()" class="fixed inset-0 z-50 bg-slate-deep text-white overflow-y-auto">
-    <svg class="block w-full h-4" aria-hidden="true">
-      <defs>
-        <pattern id="cd-zig-top" width="24" height="16" patternUnits="userSpaceOnUse">
-          <path d="M0 16 12 4 24 16Z" fill="#b5502a"/>
-          <path d="M0 16 12 10 24 16Z" fill="#d96e34"/>
-        </pattern>
-      </defs>
-      <rect width="100%" height="100%" fill="url(#cd-zig-top)"/>
-    </svg>
-
     <button @click="enter()" class="absolute top-8 right-5 sm:top-10 sm:right-8 p-2 rounded-md text-slate-400 hover:text-white hover:bg-white/10 transition" aria-label="Close">
       <svg class="h-7 w-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>
     </button>
 
     <div class="min-h-[calc(100vh-2rem)] flex flex-col items-center justify-center text-center px-6 py-14">
-      <div class="flex items-center gap-3">
-        {{ template "ritf_mark" "h-12 w-12 sm:h-14 sm:w-14" }}
-        <div class="text-left leading-none">
-          <div class="font-black text-2xl sm:text-3xl tracking-tight">RITF <span class="text-brand-500">2026</span></div>
-          <div class="text-[10px] sm:text-xs uppercase tracking-widest text-slate-400 mt-1">{{ t .Lang "site.tagline" }}</div>
-        </div>
+      <div class="text-center leading-none">
+        <div class="font-black text-3xl sm:text-4xl tracking-tight">{{ .Expo.ShortName }}</div>
+        <div class="text-[10px] sm:text-xs uppercase tracking-widest text-slate-400 mt-2">{{ t .Lang "site.tagline" }}</div>
       </div>
 
       <div class="mt-8 sm:mt-10 flex items-center gap-2.5">
@@ -343,13 +324,14 @@
         </div>
       </div>
 
-      <div class="mt-8 text-sm sm:text-base text-slate-300 font-semibold">{{ t .Lang "splash.date" }}</div>
+      <div class="mt-8 text-sm sm:text-base text-slate-300 font-semibold">{{ date_range .Lang .Expo.StartsOn .Expo.EndsOn }} · {{ .Expo.Venue }}</div>
 
       <div class="mt-9 flex flex-wrap justify-center gap-3">
-        <button @click="enter()" class="rounded-md bg-brand-600 hover:bg-brand-500 text-white font-bold px-7 py-3.5 transition">{{ t .Lang "cd.enter" }}</button>
-        <a href="/register" class="rounded-md border-2 border-white/25 hover:border-white/50 text-white font-bold px-7 py-3.5 transition">{{ t .Lang "cta.register" }}</a>
+        <button @click="enter()" class="inline-flex items-center justify-center gap-2 min-w-[11rem] rounded-md bg-brand-600 hover:bg-brand-500 text-white font-bold px-6 py-3.5 transition">{{ t .Lang "cd.enter" }}</button>
+        <a href="/register?expo={{ .Expo.ID }}" class="inline-flex items-center justify-center gap-2 min-w-[11rem] rounded-md border-2 border-white/25 hover:border-white/50 text-white font-bold px-6 py-3.5 transition">{{ t .Lang "cta.register" }}</a>
       </div>
 
+      {{ if eq .Expo.ID "ritf" }}
       <div class="mt-12 flex flex-wrap items-center justify-center gap-x-8 gap-y-4">
         <div class="flex items-center gap-2.5">
           <span class="inline-flex items-center justify-center rounded-md bg-white p-1">
@@ -364,24 +346,12 @@
           <span class="text-xs text-slate-400 font-semibold">{{ t .Lang "org.with" }} <span class="text-white">MINICOM</span></span>
         </div>
       </div>
+      {{ end }}
     </div>
-
-    <svg class="fixed bottom-0 left-0 w-full h-4" aria-hidden="true">
-      <rect width="100%" height="100%" fill="url(#cd-zig-top)"/>
-    </svg>
   </div>
 
   <!-- Desktop: floating card, bottom-right -->
   <div x-show="!min" class="cd-in hidden sm:block fixed bottom-6 right-6 z-40 w-72 rounded-lg overflow-hidden bg-slate-deep text-white shadow-elev border border-white/10">
-    <svg class="block w-full h-2.5" aria-hidden="true">
-      <defs>
-        <pattern id="cd-zig" width="16" height="10" patternUnits="userSpaceOnUse">
-          <path d="M0 10 8 2 16 10Z" fill="#b5502a"/>
-          <path d="M0 10 8 6.5 16 10Z" fill="#d96e34"/>
-        </pattern>
-      </defs>
-      <rect width="100%" height="100%" fill="url(#cd-zig)"/>
-    </svg>
     <div class="p-4">
       <div class="flex items-center justify-between gap-2">
         <div class="flex items-center gap-2 min-w-0">
@@ -413,7 +383,7 @@
           <div class="text-[9px] uppercase tracking-widest text-slate-400 mt-1">{{ t .Lang "cd.sec" }}</div>
         </div>
       </div>
-      <a href="/register" class="mt-3 block text-center rounded-md bg-brand-600 hover:bg-brand-500 text-white text-sm font-bold py-2 transition">{{ t .Lang "nav.book" }}</a>
+      <a href="/register?expo={{ .Expo.ID }}" class="mt-3 block text-center rounded-md bg-brand-600 hover:bg-brand-500 text-white text-sm font-bold py-2 transition">{{ t .Lang "nav.book" }}</a>
     </div>
   </div>
 
@@ -448,20 +418,22 @@
 
 <script>
   function ritfCountdown() {
+    var k = '{{ .Expo.ID }}';
     return {
-      splash: sessionStorage.getItem('ritfCdSeen') !== '1',
-      min: localStorage.getItem('ritfCdMin') === '1',
-      off: sessionStorage.getItem('ritfCdOff') === '1',
-      enter()    { this.splash = false; sessionStorage.setItem('ritfCdSeen', '1'); },
-      minimize() { this.min = true; localStorage.setItem('ritfCdMin', '1'); },
-      expand()   { this.min = false; localStorage.setItem('ritfCdMin', '0'); },
-      dismiss()  { this.off = true; sessionStorage.setItem('ritfCdOff', '1'); }
+      splash: sessionStorage.getItem('cdSeen-' + k) !== '1',
+      min: localStorage.getItem('cdMin-' + k) === '1',
+      off: sessionStorage.getItem('cdOff-' + k) === '1',
+      enter()    { this.splash = false; sessionStorage.setItem('cdSeen-' + k, '1'); },
+      minimize() { this.min = true; localStorage.setItem('cdMin-' + k, '1'); },
+      expand()   { this.min = false; localStorage.setItem('cdMin-' + k, '0'); },
+      dismiss()  { this.off = true; sessionStorage.setItem('cdOff-' + k, '1'); }
     };
   }
 
   (function () {
-    var open = new Date('2026-07-28T09:00:00+02:00').getTime();
-    var close = new Date('2026-08-17T22:00:00+02:00').getTime();
+    var open = new Date('{{ .Expo.StartsOn.Format "2006-01-02" }}T09:00:00+02:00').getTime();
+    var close = new Date('{{ .Expo.EndsOn.Format "2006-01-02" }}T22:00:00+02:00').getTime();
+    var totalDays = Math.round((close - open) / 86400000) + 1;
     var L = {
       open: "{{ t .Lang "cd.open" }}",
       on: "{{ t .Lang "cd.on" }}"
@@ -477,7 +449,7 @@
         target = open;
       } else if (now < close) {
         var day = Math.floor((now - open) / 86400000) + 1;
-        set('label', L.on.replace('{d}', day));
+        set('label', L.on.replace('{d}', day).replace('{n}', totalDays));
         target = close;
       } else {
         var f = document.getElementById('ritf-float');
@@ -494,4 +466,5 @@
     tick();
   })();
 </script>
+{{ end }}
 {{ end }}

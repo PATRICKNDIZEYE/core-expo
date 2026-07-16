@@ -4,7 +4,7 @@
     <div>
       <div class="text-[11px] uppercase tracking-widest text-slate-muted font-bold">Programme & partners</div>
       <h1 class="mt-1 text-xl font-black tracking-tight text-slate-ink">Fair programme</h1>
-      <p class="text-sm text-slate-muted mt-0.5">Forums, launches, workshops and B2B sessions. Capacity 0 = unlimited; capped sessions take public registrations on <a href="/events" class="text-brand-700 font-semibold hover:underline">/events</a>.</p>
+      <p class="text-sm text-slate-muted mt-0.5">Forums, launches, workshops and B2B sessions. Capacity 0 = unlimited; capped sessions take public registrations on <a href="{{ .Base }}/events" class="text-brand-700 font-semibold hover:underline">/events</a>.</p>
     </div>
     <button @click="add = !add"
             class="rounded-md bg-brand-600 hover:bg-brand-700 text-white text-sm font-bold px-4 py-2 transition">
@@ -38,7 +38,7 @@
     </label>
     <label class="block text-sm">
       <span class="font-semibold text-slate-ink">Venue</span>
-      <input name="venue" maxlength="160" value="Gikondo Expo Grounds, Kigali" class="mt-1 w-full rounded-md border-slate-soft text-sm" />
+      <input name="venue" maxlength="160" value="{{ .Expo.Venue }}" class="mt-1 w-full rounded-md border-slate-soft text-sm" />
     </label>
     <label class="block text-sm">
       <span class="font-semibold text-slate-ink">Starts * (Kigali)</span>

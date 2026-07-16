@@ -9,8 +9,8 @@
   </div>
 
   <form class="rounded-lg bg-white border border-slate-soft shadow-card p-4 flex flex-wrap gap-2"
-        method="get" action="/stands"
-        hx-get="/stands"
+        method="get" action="{{ .Base }}/stands"
+        hx-get="{{ .Base }}/stands"
         hx-trigger="input from:input[name=q] delay:200ms, change from:select[name=cat]"
         hx-target="#results" hx-swap="innerHTML" hx-push-url="true"
         hx-include="closest form">

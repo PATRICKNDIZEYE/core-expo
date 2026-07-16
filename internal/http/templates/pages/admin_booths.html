@@ -70,7 +70,7 @@
             <td class="px-5 py-2.5 text-xs text-slate-muted font-mono">{{ if $b.ExhibitorID }}{{ $b.ExhibitorID }}{{ else }}—{{ end }}</td>
             <td class="px-5 py-2.5">
               <div class="flex flex-wrap justify-end items-center gap-1.5">
-                <a class="rounded-md border border-slate-soft bg-white hover:bg-slate-bg text-slate-ink text-xs font-semibold px-2.5 py-1 transition" href="/qr/{{ $b.Code }}" target="_blank">QR</a>
+                <a class="rounded-md border border-slate-soft bg-white hover:bg-slate-bg text-slate-ink text-xs font-semibold px-2.5 py-1 transition" href="{{ $.Base }}/qr/{{ $b.Code }}" target="_blank">QR</a>
                 <form method="post" action="/admin/booths/{{ $b.Code }}/status" class="flex gap-1.5 items-center">
                   <input type="hidden" name="csrf" value="{{ $.CSRF }}" />
                   <select name="status" class="rounded-md border border-slate-ring bg-white text-xs px-2 py-1 focus:outline-none focus:ring-2 focus:ring-brand-500/40">

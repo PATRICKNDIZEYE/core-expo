@@ -50,7 +50,7 @@
         {{ range .Page.Rows }}
         <tr>
           <td class="px-4 py-3 font-semibold text-slate-ink">
-            <a href="/e/{{ .ExhibitorSlug }}" class="hover:text-brand-700">{{ .ExhibitorName }}</a>
+            <a href="{{ $.Base }}/e/{{ .ExhibitorSlug }}" class="hover:text-brand-700">{{ .ExhibitorName }}</a>
           </td>
           <td class="px-4 py-3">
             <span class="inline-flex items-center rounded-full bg-slate-bg border border-slate-soft px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-slate-muted">{{ .Slot }}</span>

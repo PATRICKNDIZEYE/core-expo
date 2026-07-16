@@ -1,15 +1,15 @@
 {{ define "nav" }}
 <header class="sticky top-0 z-30 border-b border-slate-soft bg-white" x-data="{ mnav: false }">
   <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center gap-2 lg:gap-3">
-    <a href="/" class="flex items-center gap-2.5 shrink-0" aria-label="yoExpoGuide — RITF 2026">
+    <a href="{{ or .Base "/" }}" class="flex items-center gap-2.5 shrink-0" aria-label="yoExpoGuide">
       <img src="/static/img/brand/yoexpo-guide.png" alt="yoExpoGuide" class="h-8 w-auto" />
-      <span class="hidden min-[1140px]:inline-flex items-center rounded-full border border-slate-soft bg-slate-bg px-2.5 py-1 text-[10px] font-black tracking-wider text-slate-ink whitespace-nowrap">RITF&nbsp;<span class="text-brand-700">2026</span></span>
+      {{ if .Expo }}<span class="hidden min-[1140px]:inline-flex items-center rounded-full border border-slate-soft bg-slate-bg px-2.5 py-1 text-[10px] font-black tracking-wider text-slate-ink whitespace-nowrap">{{ .Expo.ShortName }}</span>{{ end }}
     </a>
 
     <nav class="hidden lg:flex items-center gap-0.5 text-sm font-semibold text-slate-muted">
-      <a class="whitespace-nowrap px-2.5 py-1.5 rounded-md hover:bg-slate-bg hover:text-slate-ink transition" href="/sponsors">{{ t .Lang "nav.sponsors" }}</a>
-      <a class="whitespace-nowrap px-2.5 py-1.5 rounded-md hover:bg-slate-bg hover:text-slate-ink transition" href="/about">{{ t .Lang "about.title" }}</a>
-      <a class="whitespace-nowrap px-2.5 py-1.5 rounded-md hover:bg-slate-bg hover:text-slate-ink transition" href="/#pricing">{{ t .Lang "nav.pricing" }}</a>
+      <a class="whitespace-nowrap px-2.5 py-1.5 rounded-md hover:bg-slate-bg hover:text-slate-ink transition" href="{{ .Base }}/sponsors">{{ t .Lang "nav.sponsors" }}</a>
+      <a class="whitespace-nowrap px-2.5 py-1.5 rounded-md hover:bg-slate-bg hover:text-slate-ink transition" href="{{ .Base }}/about">{{ t .Lang "about.title" }}</a>
+      <a class="whitespace-nowrap px-2.5 py-1.5 rounded-md hover:bg-slate-bg hover:text-slate-ink transition" href="{{ .Base }}/#pricing">{{ t .Lang "nav.pricing" }}</a>
     </nav>
     <div class="flex-1"></div>
 
@@ -28,7 +28,7 @@
       </form>
     {{ else }}
       <a href="/login" class="whitespace-nowrap text-sm font-bold text-slate-ink border border-slate-soft hover:bg-slate-bg px-3 sm:px-3.5 py-2 rounded-md transition">{{ t .Lang "nav.login" }}</a>
-      <a href="/register" class="hidden sm:inline whitespace-nowrap text-sm font-bold text-white bg-brand-600 hover:bg-brand-700 px-3.5 sm:px-4 py-2 rounded-md transition">{{ t .Lang "nav.book" }}</a>
+      <a href="/register{{ if .Expo }}?expo={{ .Expo.ID }}{{ end }}" class="hidden sm:inline whitespace-nowrap text-sm font-bold text-white bg-brand-600 hover:bg-brand-700 px-3.5 sm:px-4 py-2 rounded-md transition">{{ t .Lang "nav.book" }}</a>
     {{ end }}
 
     <button class="lg:hidden -mr-1 p-2 rounded-md text-slate-ink hover:bg-slate-bg transition" @click="mnav = !mnav" :aria-expanded="mnav" aria-label="Menu">
@@ -40,9 +40,9 @@
   <!-- Mobile menu -->
   <div x-show="mnav" x-cloak x-transition.opacity.duration.150ms @click.outside="mnav = false"
        class="lg:hidden border-t border-slate-soft bg-white px-4 py-3 space-y-1 shadow-card">
-    <a class="block px-3 py-2.5 rounded-md font-semibold text-slate-ink hover:bg-slate-bg transition" href="/sponsors">{{ t .Lang "nav.sponsors" }}</a>
-    <a class="block px-3 py-2.5 rounded-md font-semibold text-slate-ink hover:bg-slate-bg transition" href="/about">{{ t .Lang "about.title" }}</a>
-    <a class="block px-3 py-2.5 rounded-md font-semibold text-slate-ink hover:bg-slate-bg transition" href="/#pricing">{{ t .Lang "nav.pricing" }}</a>
+    <a class="block px-3 py-2.5 rounded-md font-semibold text-slate-ink hover:bg-slate-bg transition" href="{{ .Base }}/sponsors">{{ t .Lang "nav.sponsors" }}</a>
+    <a class="block px-3 py-2.5 rounded-md font-semibold text-slate-ink hover:bg-slate-bg transition" href="{{ .Base }}/about">{{ t .Lang "about.title" }}</a>
+    <a class="block px-3 py-2.5 rounded-md font-semibold text-slate-ink hover:bg-slate-bg transition" href="{{ .Base }}/#pricing">{{ t .Lang "nav.pricing" }}</a>
     <div class="pt-2 mt-1 border-t border-slate-soft">
       {{ if .User }}
         <form method="post" action="/logout">
@@ -51,7 +51,7 @@
         </form>
       {{ else }}
         <a class="block px-3 py-2.5 rounded-md font-semibold text-slate-ink hover:bg-slate-bg transition" href="/login">{{ t .Lang "nav.login" }}</a>
-        <a class="block px-3 py-2.5 rounded-md font-bold text-brand-700 hover:bg-brand-50 transition" href="/register">{{ t .Lang "nav.book" }} →</a>
+        <a class="block px-3 py-2.5 rounded-md font-bold text-brand-700 hover:bg-brand-50 transition" href="/register{{ if .Expo }}?expo={{ .Expo.ID }}{{ end }}">{{ t .Lang "nav.book" }} →</a>
       {{ end }}
     </div>
   </div>

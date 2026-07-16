@@ -27,7 +27,7 @@
         </thead>
         <tbody class="divide-y divide-slate-soft">
           {{ range .Page.Rows }}
-            {{ template "admin_exhibitor_row" (dict "Row" . "CSRF" $.CSRF "Available" $.Page.Available) }}
+            {{ template "admin_exhibitor_row" (dict "Row" . "CSRF" $.CSRF "Available" $.Page.Available "Base" $.Base) }}
           {{ end }}
         </tbody>
       </table>
@@ -38,7 +38,7 @@
   <div class="rounded-lg border border-dashed border-slate-ring bg-white p-10 text-center">
     <svg class="mx-auto h-8 w-8 text-slate-ring" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>
     <div class="font-bold text-slate-ink mt-3">No exhibitors yet</div>
-    <p class="text-slate-muted text-sm mt-1">Share the <a class="text-brand-700 font-semibold hover:text-brand-800" href="/register">registration link</a> so businesses can sign up.</p>
+    <p class="text-slate-muted text-sm mt-1">Share the <a class="text-brand-700 font-semibold hover:text-brand-800" href="/register?expo={{ .Expo.ID }}">registration link</a> so businesses can sign up.</p>
   </div>
   {{ end }}
 </section>

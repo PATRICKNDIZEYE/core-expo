@@ -21,7 +21,7 @@
         </div>
         <div class="space-y-3">
           {{ range .Events }}
-          <a href="/events/{{ .Slug }}"
+          <a href="{{ $.Base }}/events/{{ .Slug }}"
              class="group flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-5 rounded-lg bg-white border border-slate-soft hover:border-brand-200 hover:shadow-elev shadow-card p-4 transition">
             <div class="sm:w-28 shrink-0">
               <div class="font-mono font-bold text-slate-ink text-sm">{{ tclock .StartsAt }}–{{ tclock .EndsAt }}</div>

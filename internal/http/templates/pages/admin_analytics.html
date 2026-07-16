@@ -52,7 +52,7 @@
         <tbody class="divide-y divide-slate-soft">
           {{ range .Page.TopBooths }}
           <tr class="hover:bg-slate-bg/60">
-            <td class="px-5 py-2"><a class="font-mono font-semibold text-brand-700 hover:text-brand-800" href="/stands/{{ .BoothCode }}">{{ .BoothCode }}</a></td>
+            <td class="px-5 py-2"><a class="font-mono font-semibold text-brand-700 hover:text-brand-800" href="{{ $.Base }}/stands/{{ .BoothCode }}">{{ .BoothCode }}</a></td>
             <td class="text-right px-5 py-2 font-semibold">{{ .Views }}</td>
           </tr>
           {{ end }}

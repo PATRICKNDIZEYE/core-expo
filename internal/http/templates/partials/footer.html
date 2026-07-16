@@ -7,26 +7,28 @@
     <div class="sm:col-span-2">
       <div class="flex items-center gap-2.5">
         <img src="/static/img/brand/yoexpo-guide.png" alt="yoExpoGuide" class="h-8 w-auto" />
-        <span class="inline-flex items-center rounded-full border border-slate-soft bg-slate-bg px-2.5 py-1 text-[10px] font-black tracking-wider text-slate-ink whitespace-nowrap">RITF&nbsp;<span class="text-brand-700">2026</span></span>
+        {{ if .Expo }}<span class="inline-flex items-center rounded-full border border-slate-soft bg-slate-bg px-2.5 py-1 text-[10px] font-black tracking-wider text-slate-ink whitespace-nowrap">{{ .Expo.ShortName }}</span>{{ end }}
       </div>
       <p class="text-slate-muted mt-3 leading-relaxed max-w-sm">{{ t .Lang "footer.desc" }}</p>
     </div>
     <div>
       <div class="text-[11px] uppercase tracking-widest text-slate-muted font-bold">{{ t .Lang "footer.visit" }}</div>
       <ul class="mt-3 space-y-2 text-slate-muted">
-        <li class="font-semibold text-slate-ink">{{ t .Lang "plan.when_v" }}</li>
-        <li>{{ t .Lang "plan.where_v" }}</li>
+        {{ if .Expo }}
+        <li class="font-semibold text-slate-ink">{{ if and .Expo.StartsOn .Expo.EndsOn }}{{ date_range .Lang .Expo.StartsOn .Expo.EndsOn }}{{ else }}{{ t .Lang "plan.tba" }}{{ end }}</li>
+        <li>{{ .Expo.Venue }}</li>
+        {{ end }}
         <li>{{ t .Lang "footer.hours" }}</li>
       </ul>
     </div>
     <div>
       <div class="text-[11px] uppercase tracking-widest text-slate-muted font-bold">{{ t .Lang "footer.dir" }}</div>
       <ul class="mt-3 space-y-2 text-slate-muted">
-        <li><a class="hover:text-brand-700 font-medium" href="/stands">{{ t .Lang "footer.all" }}</a></li>
-        <li><a class="hover:text-brand-700 font-medium" href="/sponsors">{{ t .Lang "nav.sponsors" }}</a></li>
-        <li><a class="hover:text-brand-700 font-medium" href="/about">{{ t .Lang "about.title" }}</a></li>
-        <li><a class="hover:text-brand-700 font-medium" href="/#pricing">{{ t .Lang "nav.pricing" }}</a></li>
-        <li><a class="hover:text-brand-700 font-medium" href="/register">{{ t .Lang "nav.book" }}</a></li>
+        <li><a class="hover:text-brand-700 font-medium" href="{{ .Base }}/stands">{{ t .Lang "footer.all" }}</a></li>
+        <li><a class="hover:text-brand-700 font-medium" href="{{ .Base }}/sponsors">{{ t .Lang "nav.sponsors" }}</a></li>
+        <li><a class="hover:text-brand-700 font-medium" href="{{ .Base }}/about">{{ t .Lang "about.title" }}</a></li>
+        <li><a class="hover:text-brand-700 font-medium" href="{{ .Base }}/#pricing">{{ t .Lang "nav.pricing" }}</a></li>
+        <li><a class="hover:text-brand-700 font-medium" href="/register{{ if .Expo }}?expo={{ .Expo.ID }}{{ end }}">{{ t .Lang "nav.book" }}</a></li>
         <li><a class="hover:text-brand-700 font-medium" href="/login">{{ t .Lang "footer.login" }}</a></li>
       </ul>
     </div>

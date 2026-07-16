@@ -4,7 +4,7 @@
   <div class="hidden lg:flex flex-col bg-slate-deep text-white p-8 xl:p-10 relative overflow-hidden">
     <a href="/" class="relative z-10 flex items-center gap-3">
       <span class="inline-flex items-center rounded-md bg-white px-2.5 py-1.5"><img src="/static/img/brand/yoexpo-guide.png" alt="yoExpoGuide" class="h-8 w-auto" /></span>
-      <span class="inline-flex items-center rounded-full border border-white/20 bg-white/10 px-2.5 py-1 text-[10px] font-black tracking-wider whitespace-nowrap">RITF&nbsp;<span class="text-brand-200">2026</span></span>
+      <span class="inline-flex items-center rounded-full border border-white/20 bg-white/10 px-2.5 py-1 text-[10px] font-black tracking-wider whitespace-nowrap">yoExpo<span class="text-brand-200">Guide</span></span>
     </a>
 
     <div class="relative z-10 max-w-md my-auto py-6">
@@ -22,25 +22,14 @@
           </li>
           {{ end }}
         </ul>
-        <div class="mt-4 pt-4 border-t border-white/10 flex items-center justify-between gap-3">
-          <div>
-            <div class="text-xl font-black tracking-tight">RWF 147,000</div>
-            <div class="text-[11px] text-slate-400 font-semibold">{{ t .Lang "price.per" }}</div>
-          </div>
-          <span class="inline-flex items-center rounded-full bg-brand-600 px-3 py-1 text-[11px] font-black whitespace-nowrap">{{ t .Lang "price.daily_badge" }}</span>
+        <div class="mt-4 pt-4 border-t border-white/10">
+          <div class="text-xl font-black tracking-tight">RWF {{ range .Page.Expos }}{{ if eq .ID $.Page.Expo }}{{ rwf .FeeRWF }}{{ end }}{{ end }}</div>
+          <div class="text-[11px] text-slate-400 font-semibold">{{ t .Lang "price.per" }}</div>
         </div>
       </div>
     </div>
 
     <div class="relative z-10 text-xs text-slate-500">{{ t .Lang "reg.review" }}</div>
-    <svg class="absolute bottom-0 left-0 w-full h-5" aria-hidden="true">
-      <defs>
-        <pattern id="auth-zig-r" width="24" height="20" patternUnits="userSpaceOnUse">
-          <path d="M0 20 12 6 24 20Z" fill="#b5502a"/>
-        </pattern>
-      </defs>
-      <rect width="100%" height="100%" fill="url(#auth-zig-r)"/>
-    </svg>
   </div>
 
   <!-- Form panel -->
@@ -48,7 +37,7 @@
     <div class="w-full max-w-lg lg:max-w-xl">
       <a href="/" class="mb-8 lg:hidden flex items-center gap-2.5">
         <img src="/static/img/brand/yoexpo-guide.png" alt="yoExpoGuide" class="h-8 w-auto" />
-        <span class="inline-flex items-center rounded-full border border-slate-soft bg-slate-bg px-2.5 py-1 text-[10px] font-black tracking-wider text-slate-ink whitespace-nowrap">RITF&nbsp;<span class="text-brand-700">2026</span></span>
+        <span class="inline-flex items-center rounded-full border border-slate-soft bg-slate-bg px-2.5 py-1 text-[10px] font-black tracking-wider text-slate-ink whitespace-nowrap">yoExpo<span class="text-brand-700">Guide</span></span>
       </a>
 
       <div class="flex items-start justify-between gap-4">
@@ -68,6 +57,24 @@
       {{ end }}
 
       <form method="post" action="/register" class="mt-6 space-y-5">
+        <!-- 0 · Fair -->
+        <fieldset class="space-y-3">
+          <legend class="text-sm font-bold text-slate-ink mb-1">{{ t .Lang "reg.expo" }}</legend>
+          <div class="grid gap-3 sm:grid-cols-2">
+            {{ range .Page.Expos }}
+            <label class="relative flex cursor-pointer rounded-md border border-slate-soft bg-white p-4 hover:border-brand-500 transition has-[:checked]:border-brand-600 has-[:checked]:ring-2 has-[:checked]:ring-brand-500/30">
+              <input type="radio" name="expo" value="{{ .ID }}" class="peer sr-only" {{ if eq .ID $.Page.Expo }}checked{{ end }} />
+              <span class="min-w-0">
+                <span class="block font-extrabold text-slate-ink leading-snug">{{ .ShortName }}</span>
+                <span class="mt-0.5 block text-xs text-slate-muted">{{ if and .StartsOn .EndsOn }}{{ date_range $.Lang .StartsOn .EndsOn }}{{ else }}{{ t $.Lang "plan.tba" }}{{ end }}</span>
+                <span class="mt-1 block text-xs font-bold text-brand-700">RWF {{ rwf .FeeRWF }}</span>
+              </span>
+              <svg class="absolute top-3 right-3 h-5 w-5 text-brand-600 opacity-0 peer-checked:opacity-100 transition" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M5 13l4 4L19 7"/></svg>
+            </label>
+            {{ end }}
+          </div>
+        </fieldset>
+
         <!-- 1 · Business -->
         <fieldset class="space-y-3">
           <legend class="flex items-center gap-2 text-xs font-black uppercase tracking-widest text-brand-700 mb-1">

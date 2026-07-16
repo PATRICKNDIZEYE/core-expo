@@ -11,7 +11,7 @@
   </td>
   <td class="px-5 py-3">
     {{ if $row.BoothCode }}
-      <a class="inline-flex items-center rounded-md bg-brand-50 text-brand-700 font-mono font-semibold text-xs px-2 py-0.5 hover:bg-brand-100" href="/stands/{{ $row.BoothCode }}">{{ $row.BoothCode }}</a>
+      <a class="inline-flex items-center rounded-md bg-brand-50 text-brand-700 font-mono font-semibold text-xs px-2 py-0.5 hover:bg-brand-100" href="{{ .Base }}/stands/{{ $row.BoothCode }}">{{ $row.BoothCode }}</a>
     {{ else }}<span class="text-slate-muted">—</span>{{ end }}
   </td>
   <td class="px-5 py-3 text-xs text-slate-muted whitespace-nowrap">{{ $row.SubmittedAt }}</td>

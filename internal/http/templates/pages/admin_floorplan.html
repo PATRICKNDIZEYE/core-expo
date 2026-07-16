@@ -259,7 +259,7 @@ function fpEditor() {
       });
     },
     resetDefault() {
-      if (!confirm('Replace the current edits with the default RITF layout? (Nothing is saved until you press Save.)')) return;
+      if (!confirm('Replace the current edits with the default layout? (Nothing is saved until you press Save.)')) return;
       this.spec = JSON.parse(JSON.stringify(this.def));
     },
     queue() {

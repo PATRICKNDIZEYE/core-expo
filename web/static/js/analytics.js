@@ -13,10 +13,12 @@
 
   function payloadFrom(el, kind) {
     var p = { kind: kind };
+    var expo = document.body.getAttribute('data-expo');
     var booth = el.getAttribute('data-a-booth');
     var exhibitor = el.getAttribute('data-a-exhibitor');
     var category = el.getAttribute('data-a-category');
     var q = el.getAttribute('data-a-q');
+    if (expo) p.expo = expo;
     if (booth) p.booth = booth;
     if (exhibitor) p.exhibitor = exhibitor;
     if (category) p.category = parseInt(category, 10) || 0;

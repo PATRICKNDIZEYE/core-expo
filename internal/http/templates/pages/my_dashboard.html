@@ -8,7 +8,7 @@
           <img src="{{ .Page.E.LogoURL }}" alt="" class="h-12 w-12 rounded-lg object-cover border border-slate-soft bg-slate-bg" />
         {{ end }}
         <div>
-          <div class="text-xs uppercase tracking-widest text-slate-muted font-bold">{{ t .Lang "dash.stand" }}</div>
+          <div class="text-xs uppercase tracking-widest text-slate-muted font-bold">{{ t .Lang "dash.stand" }}{{ if .Expo }} · {{ .Expo.ShortName }}{{ end }}</div>
           <div class="mt-1 text-xl font-black tracking-tight text-slate-ink">{{ .Page.E.Name }}</div>
         </div>
       </div>
@@ -73,6 +73,22 @@
       {{ template "checklist_row" (dict "done" (gt .Page.NumImages 0)      "label" (t .Lang "dash.c_photos")   "path" "/my/profile#photos" "open" (t .Lang "dash.open")) }}
     </ul>
   </div>
+
+  <!-- Join the other fair -->
+  {{ range .Page.OtherExpos }}
+  <div class="rounded-lg bg-white border border-slate-soft shadow-card p-5 flex flex-wrap items-center justify-between gap-4">
+    <div>
+      <div class="text-xs uppercase tracking-widest text-brand-700 font-bold">{{ .ShortName }}</div>
+      <div class="font-bold text-slate-ink mt-0.5">{{ t $.Lang "my.join_h" }}</div>
+      <p class="text-sm text-slate-muted mt-0.5">{{ t $.Lang "my.join_sub" }}</p>
+    </div>
+    <form method="post" action="/my/join">
+      <input type="hidden" name="csrf" value="{{ $.CSRF }}" />
+      <input type="hidden" name="expo" value="{{ .ID }}" />
+      <button class="rounded-md bg-brand-600 hover:bg-brand-700 text-white text-sm font-bold px-5 py-2.5 transition">{{ t $.Lang "my.join_cta" }}</button>
+    </form>
+  </div>
+  {{ end }}
 </section>
 {{ end }}
 

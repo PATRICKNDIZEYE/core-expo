@@ -8,7 +8,7 @@
 </style>
 
 <section class="qr-sheet max-w-md mx-auto text-center rounded-lg bg-white border border-slate-soft shadow-card p-8">
-  <div class="text-[11px] uppercase tracking-widest text-slate-muted font-bold">RITF 2026 · Scan for stand info</div>
+  <div class="text-[11px] uppercase tracking-widest text-slate-muted font-bold">{{ .Expo.ShortName }} · Scan for stand info</div>
   <div class="mt-2 font-mono text-4xl font-black tracking-widest text-slate-ink">{{ .Page.Code }}</div>
   {{ if .Page.Name }}<div class="mt-1 font-bold text-slate-ink">{{ .Page.Name }}</div>{{ end }}
   {{ if .Page.Zone }}<div class="text-sm text-slate-muted">Zone {{ .Page.Zone }}</div>{{ end }}

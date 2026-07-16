@@ -27,7 +27,7 @@
       {{ range $i, $b := .Page.TopBooths }}
       <tr class="hover:bg-slate-bg/60">
         <td class="px-5 py-2.5 text-slate-muted font-semibold">{{ add $i 1 }}</td>
-        <td class="px-5 py-2.5"><a class="font-mono font-semibold text-brand-700 hover:text-brand-800" href="/stands/{{ $b.BoothCode }}">{{ $b.BoothCode }}</a></td>
+        <td class="px-5 py-2.5"><a class="font-mono font-semibold text-brand-700 hover:text-brand-800" href="{{ $.Base }}/stands/{{ $b.BoothCode }}">{{ $b.BoothCode }}</a></td>
         <td class="text-right px-5 py-2.5 font-semibold">{{ $b.Views }}</td>
         <td class="text-right px-5 py-2.5 text-slate-muted">{{ $b.Uniques }}</td>
       </tr>

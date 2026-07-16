@@ -1,0 +1,67 @@
+{{ define "content" }}
+<section class="space-y-5 max-w-3xl">
+  <div>
+    <div class="text-[11px] uppercase tracking-widest text-slate-muted font-bold">Fair configuration</div>
+    <h1 class="mt-1 text-xl font-black tracking-tight text-slate-ink">Settings · {{ .Page.E.ShortName }}</h1>
+    <p class="text-sm text-slate-muted mt-0.5">Name, dates, venue and stand fee for this fair. Use the fair switcher in the sidebar to edit the other fair.</p>
+  </div>
+
+  <form method="post" action="/admin/settings"
+        class="rounded-lg bg-white border border-slate-soft shadow-card p-5 grid gap-4 sm:grid-cols-2">
+    <input type="hidden" name="csrf" value="{{ .CSRF }}" />
+
+    <label class="block text-sm">
+      <span class="font-semibold text-slate-ink">Full name *</span>
+      <input name="name" required maxlength="120" value="{{ .Page.E.Name }}"
+             class="mt-1 w-full rounded-md border-slate-soft text-sm" />
+    </label>
+    <label class="block text-sm">
+      <span class="font-semibold text-slate-ink">Short name *</span>
+      <input name="short_name" required maxlength="40" value="{{ .Page.E.ShortName }}"
+             class="mt-1 w-full rounded-md border-slate-soft text-sm" />
+      <span class="mt-1 block text-xs text-slate-muted">Shown in the header badge and page titles, e.g. "RITF 2026".</span>
+    </label>
+
+    <label class="block text-sm sm:col-span-2">
+      <span class="font-semibold text-slate-ink">Tagline</span>
+      <input name="tagline" maxlength="200" value="{{ .Page.E.Tagline }}"
+             class="mt-1 w-full rounded-md border-slate-soft text-sm" />
+    </label>
+
+    <label class="block text-sm">
+      <span class="font-semibold text-slate-ink">Venue</span>
+      <input name="venue" maxlength="160" value="{{ .Page.E.Venue }}"
+             class="mt-1 w-full rounded-md border-slate-soft text-sm" />
+    </label>
+    <label class="block text-sm">
+      <span class="font-semibold text-slate-ink">Google Maps query</span>
+      <input name="maps_query" maxlength="200" value="{{ .Page.E.MapsQuery }}"
+             class="mt-1 w-full rounded-md border-slate-soft text-sm" />
+      <span class="mt-1 block text-xs text-slate-muted">Used for the directions link and embedded map on the homepage.</span>
+    </label>
+
+    <label class="block text-sm">
+      <span class="font-semibold text-slate-ink">Opens</span>
+      <input type="date" name="starts_on" value="{{ .Page.StartsOn }}"
+             class="mt-1 w-full rounded-md border-slate-soft text-sm" />
+    </label>
+    <label class="block text-sm">
+      <span class="font-semibold text-slate-ink">Closes</span>
+      <input type="date" name="ends_on" value="{{ .Page.EndsOn }}"
+             class="mt-1 w-full rounded-md border-slate-soft text-sm" />
+      <span class="mt-1 block text-xs text-slate-muted">Leave both empty to show "Dates to be announced" on the public site.</span>
+    </label>
+
+    <label class="block text-sm">
+      <span class="font-semibold text-slate-ink">Stand fee (RWF) *</span>
+      <input type="number" name="fee_rwf" required min="0" step="1" value="{{ .Page.E.FeeRWF }}"
+             class="mt-1 w-full rounded-md border-slate-soft text-sm" />
+      <span class="mt-1 block text-xs text-slate-muted">Currently RWF {{ rwf .Page.E.FeeRWF }}. Charged to exhibitors registering for this fair.</span>
+    </label>
+
+    <div class="sm:col-span-2 pt-1">
+      <button class="rounded-md bg-brand-600 hover:bg-brand-700 text-white text-sm font-bold px-5 py-2.5 shadow-card transition">Save settings</button>
+    </div>
+  </form>
+</section>
+{{ end }}

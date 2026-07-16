@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="theme-color" content="#3b2a1c" />
-  <title>{{ .Title }} · RITF 2026 — {{ t .Lang "site.tagline" }}</title>
+  <title>{{ .Title }} · {{ if .Expo }}{{ .Expo.ShortName }}{{ else }}yoExpoGuide{{ end }} — {{ t .Lang "site.tagline" }}</title>
   {{ template "favicons" }}
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -75,7 +75,7 @@
   <script src="https://unpkg.com/alpinejs@3.14.1/dist/cdn.min.js" defer crossorigin></script>
   <script src="/static/js/analytics.js" defer></script>
 </head>
-<body class="min-h-screen bg-slate-bg text-slate-ink antialiased">
+<body class="min-h-screen bg-slate-bg text-slate-ink antialiased"{{ if .Expo }} data-expo="{{ .Expo.ID }}"{{ end }}>
   {{ template "nav" . }}
 
   <main class="max-w-6xl mx-auto px-4 sm:px-6 py-8">

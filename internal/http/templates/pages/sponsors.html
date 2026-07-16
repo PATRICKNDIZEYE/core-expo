@@ -36,7 +36,7 @@
                 <a href="{{ .Website }}" target="_blank" rel="noopener" class="text-brand-700 hover:text-brand-800">{{ t $.Lang "sp.website" }}</a>
               {{ end }}
               {{ if .ExhibitorSlug }}
-                <a href="/e/{{ deref_str .ExhibitorSlug }}" class="text-slate-muted hover:text-slate-ink">{{ t $.Lang "map.visit" }}</a>
+                <a href="{{ $.Base }}/e/{{ deref_str .ExhibitorSlug }}" class="text-slate-muted hover:text-slate-ink">{{ t $.Lang "map.visit" }}</a>
               {{ end }}
             </div>
           </div>

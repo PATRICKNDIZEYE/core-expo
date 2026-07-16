@@ -9,6 +9,7 @@ import (
 	"html/template"
 	"io"
 	"strings"
+	"time"
 
 	"github.com/patrickndizeye/expo-hub/internal/http/view"
 	"github.com/patrickndizeye/expo-hub/internal/i18n"
@@ -67,13 +68,22 @@ func funcMap() template.FuncMap {
 			whole := *cents / 100
 			return fmt.Sprintf("%s %s", currency, humanInt(whole))
 		},
+		// rwf renders a whole-RWF amount with thousands separators.
+		"rwf": humanInt,
 		"metersHuman": func(m float64) string {
 			if m >= 1000 {
 				return fmt.Sprintf("%.1f km", m/1000)
 			}
 			return fmt.Sprintf("%d m", int(m))
 		},
-		"tday":     i18n.FormatDay,
+		"tday": i18n.FormatDay,
+		// date_range takes the *time.Time pair straight off domain.Expo.
+		"date_range": func(lang string, a, b *time.Time) string {
+			if a == nil || b == nil {
+				return ""
+			}
+			return i18n.FormatRange(lang, *a, *b)
+		},
 		"tclock":   i18n.FormatClock,
 		"dtlocal":  i18n.FormatDTLocal,
 		"safeHTML": func(s string) template.HTML { return template.HTML(s) },
