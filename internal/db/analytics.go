@@ -14,11 +14,11 @@ type AnalyticsRepo struct{ Pool *pgxpool.Pool }
 func NewAnalyticsRepo(p *pgxpool.Pool) *AnalyticsRepo { return &AnalyticsRepo{Pool: p} }
 
 // InsertEvent inserts a single row. For high-throughput ingest use BatchInsert.
-func (r *AnalyticsRepo) InsertEvent(ctx context.Context, kind string, sessionHash []byte, exhibitorID *uuid.UUID, boothCode *string, categoryID *int, meta []byte, occurredAt time.Time) error {
+func (r *AnalyticsRepo) InsertEvent(ctx context.Context, kind string, sessionHash []byte, expoID *string, exhibitorID *uuid.UUID, boothCode *string, categoryID *int, meta []byte, occurredAt time.Time) error {
 	_, err := r.Pool.Exec(ctx,
-		`INSERT INTO events (kind, session_hash, exhibitor_id, booth_code, category_id, meta, occurred_at)
-		 VALUES ($1,$2,$3,$4,$5,COALESCE($6::jsonb,'{}'::jsonb),$7)`,
-		kind, sessionHash, exhibitorID, boothCode, categoryID, meta, occurredAt)
+		`INSERT INTO events (kind, session_hash, expo_id, exhibitor_id, booth_code, category_id, meta, occurred_at)
+		 VALUES ($1,$2,$3,$4,$5,$6,COALESCE($7::jsonb,'{}'::jsonb),$8)`,
+		kind, sessionHash, expoID, exhibitorID, boothCode, categoryID, meta, occurredAt)
 	return err
 }
 
@@ -26,6 +26,7 @@ func (r *AnalyticsRepo) InsertEvent(ctx context.Context, kind string, sessionHas
 type EventRow struct {
 	Kind        string
 	SessionHash []byte
+	ExpoID      *string
 	ExhibitorID *uuid.UUID
 	BoothCode   *string
 	CategoryID  *int
@@ -42,14 +43,14 @@ func (r *AnalyticsRepo) BatchInsert(ctx context.Context, rows []EventRow) error 
 		return nil
 	}
 	batch := &pgx.Batch{}
-	const q = `INSERT INTO events (kind, session_hash, exhibitor_id, booth_code, category_id, meta, occurred_at)
-	           VALUES ($1,$2,$3,$4,$5,COALESCE($6::jsonb,'{}'::jsonb),$7)`
+	const q = `INSERT INTO events (kind, session_hash, expo_id, exhibitor_id, booth_code, category_id, meta, occurred_at)
+	           VALUES ($1,$2,$3,$4,$5,$6,COALESCE($7::jsonb,'{}'::jsonb),$8)`
 	for _, e := range rows {
 		var meta []byte
 		if len(e.Meta) > 0 {
 			meta = e.Meta
 		}
-		batch.Queue(q, e.Kind, e.SessionHash, e.ExhibitorID, e.BoothCode, e.CategoryID, meta, e.OccurredAt)
+		batch.Queue(q, e.Kind, e.SessionHash, e.ExpoID, e.ExhibitorID, e.BoothCode, e.CategoryID, meta, e.OccurredAt)
 	}
 	br := r.Pool.SendBatch(ctx, batch)
 	defer br.Close()
@@ -71,7 +72,7 @@ type KPIs struct {
 	Searches24h        int64
 }
 
-func (r *AnalyticsRepo) KPIs(ctx context.Context) (KPIs, error) {
+func (r *AnalyticsRepo) KPIs(ctx context.Context, expoID string) (KPIs, error) {
 	var k KPIs
 	err := r.Pool.QueryRow(ctx,
 		`SELECT COUNT(*)::bigint,
@@ -80,7 +81,8 @@ func (r *AnalyticsRepo) KPIs(ctx context.Context) (KPIs, error) {
 		        COUNT(*) FILTER (WHERE kind='directions')::bigint,
 		        COUNT(*) FILTER (WHERE kind='search')::bigint
 		 FROM events
-		 WHERE occurred_at > now() - interval '24 hours'`,
+		 WHERE expo_id = $1
+		   AND occurred_at > now() - interval '24 hours'`, expoID,
 	).Scan(&k.Events24h, &k.Sessions24h, &k.StorefrontViews24h, &k.Directions24h, &k.Searches24h)
 	return k, err
 }
@@ -91,16 +93,17 @@ type BoothRank struct {
 	Uniques   int64
 }
 
-func (r *AnalyticsRepo) TopBooths24h(ctx context.Context, limit int) ([]BoothRank, error) {
+func (r *AnalyticsRepo) TopBooths24h(ctx context.Context, expoID string, limit int) ([]BoothRank, error) {
 	rows, err := r.Pool.Query(ctx,
 		`SELECT booth_code, COUNT(*)::bigint, COUNT(DISTINCT session_hash)::bigint
 		 FROM events
-		 WHERE kind = 'view_storefront'
+		 WHERE expo_id = $1
+		   AND kind = 'view_storefront'
 		   AND booth_code IS NOT NULL
 		   AND occurred_at > now() - interval '24 hours'
 		 GROUP BY booth_code
 		 ORDER BY 3 DESC, 2 DESC
-		 LIMIT $1`, limit)
+		 LIMIT $2`, expoID, limit)
 	if err != nil {
 		return nil, err
 	}
@@ -122,14 +125,15 @@ type CategoryRank struct {
 	Views        int64
 }
 
-func (r *AnalyticsRepo) TopCategories24h(ctx context.Context, limit int) ([]CategoryRank, error) {
+func (r *AnalyticsRepo) TopCategories24h(ctx context.Context, expoID string, limit int) ([]CategoryRank, error) {
 	rows, err := r.Pool.Query(ctx,
 		`SELECT c.id, c.name, COUNT(*)::bigint
 		 FROM events e JOIN categories c ON c.id = e.category_id
-		 WHERE e.occurred_at > now() - interval '24 hours'
+		 WHERE e.expo_id = $1
+		   AND e.occurred_at > now() - interval '24 hours'
 		 GROUP BY c.id, c.name
 		 ORDER BY 3 DESC
-		 LIMIT $1`, limit)
+		 LIMIT $2`, expoID, limit)
 	if err != nil {
 		return nil, err
 	}
@@ -151,12 +155,13 @@ type HourBucket struct {
 	Sessions int64
 }
 
-func (r *AnalyticsRepo) TrafficByHour(ctx context.Context) ([]HourBucket, error) {
+func (r *AnalyticsRepo) TrafficByHour(ctx context.Context, expoID string) ([]HourBucket, error) {
 	rows, err := r.Pool.Query(ctx,
 		`SELECT date_trunc('hour', occurred_at), COUNT(*)::bigint, COUNT(DISTINCT session_hash)::bigint
 		 FROM events
-		 WHERE occurred_at > now() - interval '24 hours'
-		 GROUP BY 1 ORDER BY 1`)
+		 WHERE expo_id = $1
+		   AND occurred_at > now() - interval '24 hours'
+		 GROUP BY 1 ORDER BY 1`, expoID)
 	if err != nil {
 		return nil, err
 	}
@@ -226,16 +231,17 @@ type SearchTerm struct {
 	Count int64
 }
 
-func (r *AnalyticsRepo) TopSearchTerms24h(ctx context.Context, limit int) ([]SearchTerm, error) {
+func (r *AnalyticsRepo) TopSearchTerms24h(ctx context.Context, expoID string, limit int) ([]SearchTerm, error) {
 	rows, err := r.Pool.Query(ctx,
 		`SELECT meta->>'q' AS term, COUNT(*)::bigint
 		 FROM events
-		 WHERE kind = 'search'
+		 WHERE expo_id = $1
+		   AND kind = 'search'
 		   AND occurred_at > now() - interval '24 hours'
 		   AND meta ? 'q'
 		 GROUP BY term
 		 ORDER BY 2 DESC
-		 LIMIT $1`, limit)
+		 LIMIT $2`, expoID, limit)
 	if err != nil {
 		return nil, err
 	}

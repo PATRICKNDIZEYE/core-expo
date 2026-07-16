@@ -27,23 +27,23 @@ func NewProgramRepo(p *pgxpool.Pool) *ProgramRepo { return &ProgramRepo{Pool: p}
 // institutional partners last (they anchor the page footer section).
 const tierRank = `array_position(ARRAY['title','platinum','gold','silver','partner','institutional'], s.tier)`
 
-const sponsorCols = `s.id, s.name, s.tier, s.logo_url, s.website, s.blurb,
+const sponsorCols = `s.id, s.expo_id, s.name, s.tier, s.logo_url, s.website, s.blurb,
 	s.exhibitor_id, s.display_order, s.is_active, s.created_at, e.slug`
 
 func scanSponsor(rows pgx.Rows, s *domain.Sponsor) error {
 	return rows.Scan(
-		&s.ID, &s.Name, &s.Tier, &s.LogoURL, &s.Website, &s.Blurb,
+		&s.ID, &s.ExpoID, &s.Name, &s.Tier, &s.LogoURL, &s.Website, &s.Blurb,
 		&s.ExhibitorID, &s.DisplayOrder, &s.IsActive, &s.CreatedAt, &s.ExhibitorSlug,
 	)
 }
 
-func (r *ProgramRepo) listSponsors(ctx context.Context, where string) ([]domain.Sponsor, error) {
+func (r *ProgramRepo) listSponsors(ctx context.Context, expoID, extra string) ([]domain.Sponsor, error) {
 	rows, err := r.Pool.Query(ctx,
 		`SELECT `+sponsorCols+`
 		 FROM sponsors s
 		 LEFT JOIN exhibitors e ON e.id = s.exhibitor_id AND e.approved_at IS NOT NULL
-		 `+where+`
-		 ORDER BY `+tierRank+`, s.display_order, s.name`)
+		 WHERE s.expo_id = $1 `+extra+`
+		 ORDER BY `+tierRank+`, s.display_order, s.name`, expoID)
 	if err != nil {
 		return nil, err
 	}
@@ -59,19 +59,19 @@ func (r *ProgramRepo) listSponsors(ctx context.Context, where string) ([]domain.
 	return out, rows.Err()
 }
 
-func (r *ProgramRepo) ListActiveSponsors(ctx context.Context) ([]domain.Sponsor, error) {
-	return r.listSponsors(ctx, `WHERE s.is_active`)
+func (r *ProgramRepo) ListActiveSponsors(ctx context.Context, expoID string) ([]domain.Sponsor, error) {
+	return r.listSponsors(ctx, expoID, `AND s.is_active`)
 }
 
-func (r *ProgramRepo) ListSponsorsAdmin(ctx context.Context) ([]domain.Sponsor, error) {
-	return r.listSponsors(ctx, ``)
+func (r *ProgramRepo) ListSponsorsAdmin(ctx context.Context, expoID string) ([]domain.Sponsor, error) {
+	return r.listSponsors(ctx, expoID, ``)
 }
 
 func (r *ProgramRepo) CreateSponsor(ctx context.Context, s domain.Sponsor) error {
 	_, err := r.Pool.Exec(ctx,
-		`INSERT INTO sponsors (name, tier, logo_url, website, blurb, exhibitor_id, display_order, is_active)
-		 VALUES ($1,$2,$3,$4,$5,$6,$7,$8)`,
-		s.Name, s.Tier, s.LogoURL, s.Website, s.Blurb, s.ExhibitorID, s.DisplayOrder, s.IsActive)
+		`INSERT INTO sponsors (expo_id, name, tier, logo_url, website, blurb, exhibitor_id, display_order, is_active)
+		 VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)`,
+		s.ExpoID, s.Name, s.Tier, s.LogoURL, s.Website, s.Blurb, s.ExhibitorID, s.DisplayOrder, s.IsActive)
 	return err
 }
 
@@ -103,12 +103,13 @@ func (r *ProgramRepo) DeleteSponsor(ctx context.Context, id uuid.UUID) error {
 
 // ---- promotions ------------------------------------------------------------
 
-func (r *ProgramRepo) ListPromotionsAdmin(ctx context.Context) ([]domain.Promotion, error) {
+func (r *ProgramRepo) ListPromotionsAdmin(ctx context.Context, expoID string) ([]domain.Promotion, error) {
 	rows, err := r.Pool.Query(ctx,
-		`SELECT p.id, p.exhibitor_id, p.slot, p.starts_at, p.ends_at, p.created_at, e.name, e.slug
+		`SELECT p.id, p.expo_id, p.exhibitor_id, p.slot, p.starts_at, p.ends_at, p.created_at, e.name, e.slug
 		 FROM promotions p
 		 JOIN exhibitors e ON e.id = p.exhibitor_id
-		 ORDER BY p.ends_at DESC, e.name`)
+		 WHERE p.expo_id = $1
+		 ORDER BY p.ends_at DESC, e.name`, expoID)
 	if err != nil {
 		return nil, err
 	}
@@ -116,7 +117,7 @@ func (r *ProgramRepo) ListPromotionsAdmin(ctx context.Context) ([]domain.Promoti
 	var out []domain.Promotion
 	for rows.Next() {
 		var p domain.Promotion
-		if err := rows.Scan(&p.ID, &p.ExhibitorID, &p.Slot, &p.StartsAt, &p.EndsAt, &p.CreatedAt,
+		if err := rows.Scan(&p.ID, &p.ExpoID, &p.ExhibitorID, &p.Slot, &p.StartsAt, &p.EndsAt, &p.CreatedAt,
 			&p.ExhibitorName, &p.ExhibitorSlug); err != nil {
 			return nil, err
 		}
@@ -125,10 +126,10 @@ func (r *ProgramRepo) ListPromotionsAdmin(ctx context.Context) ([]domain.Promoti
 	return out, rows.Err()
 }
 
-func (r *ProgramRepo) CreatePromotion(ctx context.Context, exhibitorID uuid.UUID, slot string, startsAt, endsAt time.Time) error {
+func (r *ProgramRepo) CreatePromotion(ctx context.Context, expoID string, exhibitorID uuid.UUID, slot string, startsAt, endsAt time.Time) error {
 	_, err := r.Pool.Exec(ctx,
-		`INSERT INTO promotions (exhibitor_id, slot, starts_at, ends_at) VALUES ($1,$2,$3,$4)`,
-		exhibitorID, slot, startsAt, endsAt)
+		`INSERT INTO promotions (expo_id, exhibitor_id, slot, starts_at, ends_at) VALUES ($1,$2,$3,$4,$5)`,
+		expoID, exhibitorID, slot, startsAt, endsAt)
 	return err
 }
 
@@ -146,7 +147,7 @@ func (r *ProgramRepo) DeletePromotion(ctx context.Context, id uuid.UUID) error {
 // PromotedExhibitors returns approved exhibitors with a live promotion in the
 // given slot ("" = any slot), shaped like ListPublic rows for reuse of the
 // storefront card partial.
-func (r *ProgramRepo) PromotedExhibitors(ctx context.Context, slot string, limit int) ([]domain.PublicExhibitor, error) {
+func (r *ProgramRepo) PromotedExhibitors(ctx context.Context, expoID, slot string, limit int) ([]domain.PublicExhibitor, error) {
 	sl := any(nil)
 	if slot != "" {
 		sl = slot
@@ -164,10 +165,11 @@ func (r *ProgramRepo) PromotedExhibitors(ctx context.Context, slot string, limit
 		 LEFT JOIN booths b ON b.id = eb.booth_id
 		 LEFT JOIN subcategories sc ON sc.id = e.subcategory_id
 		 LEFT JOIN categories c ON c.id = sc.category_id
-		 WHERE now() BETWEEN p.starts_at AND p.ends_at
-		   AND ($1::text IS NULL OR p.slot = $1)
+		 WHERE p.expo_id = $1
+		   AND now() BETWEEN p.starts_at AND p.ends_at
+		   AND ($2::text IS NULL OR p.slot = $2)
 		 ORDER BY e.id, p.ends_at
-		 LIMIT $2`, sl, limit)
+		 LIMIT $3`, expoID, sl, limit)
 	if err != nil {
 		return nil, err
 	}
@@ -176,7 +178,7 @@ func (r *ProgramRepo) PromotedExhibitors(ctx context.Context, slot string, limit
 	for rows.Next() {
 		var pe domain.PublicExhibitor
 		if err := rows.Scan(
-			&pe.ID, &pe.UserID, &pe.Name, &pe.Slug, &pe.SubcategoryID, &pe.Tagline, &pe.Description,
+			&pe.ID, &pe.UserID, &pe.ExpoID, &pe.Name, &pe.Slug, &pe.SubcategoryID, &pe.Tagline, &pe.Description,
 			&pe.LogoURL, &pe.Phone, &pe.Hours, &pe.Website,
 			&pe.Instagram, &pe.Facebook, &pe.X, &pe.TikTok, &pe.WhatsApp,
 			&pe.ApprovedAt, &pe.SubmittedAt, &pe.CreatedAt, &pe.UpdatedAt,
@@ -191,22 +193,23 @@ func (r *ProgramRepo) PromotedExhibitors(ctx context.Context, slot string, limit
 
 // ---- programme -------------------------------------------------------------
 
-const eventCols = `ev.id, ev.slug, ev.title, ev.kind, ev.description, ev.venue,
+const eventCols = `ev.id, ev.expo_id, ev.slug, ev.title, ev.kind, ev.description, ev.venue,
 	ev.starts_at, ev.ends_at, ev.capacity, ev.audience, ev.entry_fee_cents,
 	ev.host_exhibitor_id, ev.image_url, ev.is_published, ev.created_at,
 	(SELECT count(*) FROM program_registrations pr WHERE pr.event_id = ev.id) AS registered`
 
 func scanEvent(row pgx.Row, ev *domain.ProgramEvent) error {
 	return row.Scan(
-		&ev.ID, &ev.Slug, &ev.Title, &ev.Kind, &ev.Description, &ev.Venue,
+		&ev.ID, &ev.ExpoID, &ev.Slug, &ev.Title, &ev.Kind, &ev.Description, &ev.Venue,
 		&ev.StartsAt, &ev.EndsAt, &ev.Capacity, &ev.Audience, &ev.EntryFeeCents,
 		&ev.HostExhibitorID, &ev.ImageURL, &ev.IsPublished, &ev.CreatedAt, &ev.Registered,
 	)
 }
 
-func (r *ProgramRepo) listEvents(ctx context.Context, where string) ([]domain.ProgramEvent, error) {
+func (r *ProgramRepo) listEvents(ctx context.Context, expoID, extra string) ([]domain.ProgramEvent, error) {
 	rows, err := r.Pool.Query(ctx,
-		`SELECT `+eventCols+` FROM program_events ev `+where+` ORDER BY ev.starts_at`)
+		`SELECT `+eventCols+` FROM program_events ev
+		 WHERE ev.expo_id = $1 `+extra+` ORDER BY ev.starts_at`, expoID)
 	if err != nil {
 		return nil, err
 	}
@@ -222,18 +225,19 @@ func (r *ProgramRepo) listEvents(ctx context.Context, where string) ([]domain.Pr
 	return out, rows.Err()
 }
 
-func (r *ProgramRepo) ListPublishedEvents(ctx context.Context) ([]domain.ProgramEvent, error) {
-	return r.listEvents(ctx, `WHERE ev.is_published`)
+func (r *ProgramRepo) ListPublishedEvents(ctx context.Context, expoID string) ([]domain.ProgramEvent, error) {
+	return r.listEvents(ctx, expoID, `AND ev.is_published`)
 }
 
-func (r *ProgramRepo) ListEventsAdmin(ctx context.Context) ([]domain.ProgramEvent, error) {
-	return r.listEvents(ctx, ``)
+func (r *ProgramRepo) ListEventsAdmin(ctx context.Context, expoID string) ([]domain.ProgramEvent, error) {
+	return r.listEvents(ctx, expoID, ``)
 }
 
-func (r *ProgramRepo) EventBySlug(ctx context.Context, slug string) (domain.ProgramEvent, error) {
+func (r *ProgramRepo) EventBySlug(ctx context.Context, expoID, slug string) (domain.ProgramEvent, error) {
 	var ev domain.ProgramEvent
 	err := scanEvent(r.Pool.QueryRow(ctx,
-		`SELECT `+eventCols+` FROM program_events ev WHERE ev.slug = $1 AND ev.is_published`, slug), &ev)
+		`SELECT `+eventCols+` FROM program_events ev
+		 WHERE ev.expo_id = $1 AND ev.slug = $2 AND ev.is_published`, expoID, slug), &ev)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return ev, ErrNotFound
 	}
@@ -254,9 +258,9 @@ func (r *ProgramRepo) EventByID(ctx context.Context, id uuid.UUID) (domain.Progr
 func (r *ProgramRepo) CreateEvent(ctx context.Context, ev domain.ProgramEvent) error {
 	_, err := r.Pool.Exec(ctx,
 		`INSERT INTO program_events
-		   (slug, title, kind, description, venue, starts_at, ends_at, capacity, audience, entry_fee_cents, image_url, is_published)
-		 VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)`,
-		ev.Slug, ev.Title, ev.Kind, ev.Description, ev.Venue,
+		   (expo_id, slug, title, kind, description, venue, starts_at, ends_at, capacity, audience, entry_fee_cents, image_url, is_published)
+		 VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)`,
+		ev.ExpoID, ev.Slug, ev.Title, ev.Kind, ev.Description, ev.Venue,
 		ev.StartsAt, ev.EndsAt, ev.Capacity, ev.Audience, ev.EntryFeeCents, ev.ImageURL, ev.IsPublished)
 	return err
 }

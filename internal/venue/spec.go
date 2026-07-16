@@ -151,6 +151,25 @@ func pav(x0, x1, y0 float64) Block {
 	}
 }
 
+// BlankSpec is the starting canvas for an expo without a saved floor plan:
+// bare grounds with a gate and plaza, no booth blocks. Admins draw the real
+// plan in /admin/floorplan.
+func BlankSpec() Spec {
+	return Spec{
+		Site:    Rect{-100, -5, 100, 120},
+		Gate:    Gate{X: 0, Y: 0, HalfWidth: 12, Lanes: 6, LaneDepth: 10},
+		Plaza:   Rect{-20, 10, 20, 40},
+		Parking: Rect{-70, -40, 70, -12},
+		Loop:    Loop{West: -80, East: 80, South: 48, North: 100, Width: 6},
+		CrossY:  74,
+		SpineX:  0,
+		POIs: []POI{
+			{ID: "gate", Name: "Main Entrance", Kind: "gate", X: 0, Y: 0},
+			{ID: "parking", Name: "Visitor Parking", Kind: "parking", X: 0, Y: -26},
+		},
+	}
+}
+
 // DefaultSpec is the RITF Gikondo grounds layout ported from the
 // ExpoMaps reference design.
 func DefaultSpec() Spec {

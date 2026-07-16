@@ -14,6 +14,7 @@ type Deps struct {
 	OTP        *OTPRepo
 	Program    *ProgramRepo
 	Payments   *PaymentRepo
+	Expos      *ExpoRepo
 }
 
 func NewDeps(pool *pgxpool.Pool) *Deps {
@@ -27,6 +28,7 @@ func NewDeps(pool *pgxpool.Pool) *Deps {
 		OTP:        NewOTPRepo(pool),
 		Program:    NewProgramRepo(pool),
 		Payments:   NewPaymentRepo(pool),
+		Expos:      NewExpoRepo(pool),
 	}
 }
 

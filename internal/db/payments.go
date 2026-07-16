@@ -17,11 +17,11 @@ type PaymentRepo struct {
 
 func NewPaymentRepo(pool *pgxpool.Pool) *PaymentRepo { return &PaymentRepo{Pool: pool} }
 
-const paymentCols = `id, user_id, exhibitor_id, amount, currency, method, msisdn,
+const paymentCols = `id, user_id, expo_id, exhibitor_id, amount, currency, method, msisdn,
 	refid, tid, customer_ref, status, created_at, updated_at`
 
 func scanPayment(row pgx.Row, p *domain.Payment) error {
-	return row.Scan(&p.ID, &p.UserID, &p.ExhibitorID, &p.Amount, &p.Currency, &p.Method,
+	return row.Scan(&p.ID, &p.UserID, &p.ExpoID, &p.ExhibitorID, &p.Amount, &p.Currency, &p.Method,
 		&p.MSISDN, &p.RefID, &p.TID, &p.CustomerRef, &p.Status, &p.CreatedAt, &p.UpdatedAt)
 }
 
@@ -29,10 +29,10 @@ func scanPayment(row pgx.Row, p *domain.Payment) error {
 func (r *PaymentRepo) Create(ctx context.Context, p domain.Payment) (domain.Payment, error) {
 	var out domain.Payment
 	err := scanPayment(r.Pool.QueryRow(ctx,
-		`INSERT INTO payments (user_id, exhibitor_id, amount, currency, method, msisdn, customer_ref)
-		 VALUES ($1, $2, $3, $4, $5, $6, $7)
+		`INSERT INTO payments (user_id, expo_id, exhibitor_id, amount, currency, method, msisdn, customer_ref)
+		 VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
 		 RETURNING `+paymentCols,
-		p.UserID, p.ExhibitorID, p.Amount, p.Currency, p.Method, p.MSISDN, p.CustomerRef), &out)
+		p.UserID, p.ExpoID, p.ExhibitorID, p.Amount, p.Currency, p.Method, p.MSISDN, p.CustomerRef), &out)
 	return out, err
 }
 
@@ -48,25 +48,26 @@ func (r *PaymentRepo) SetStatus(ctx context.Context, id uuid.UUID, status string
 	return err
 }
 
-// LatestByUser returns the most recent attempt regardless of status.
-func (r *PaymentRepo) LatestByUser(ctx context.Context, userID uuid.UUID) (domain.Payment, error) {
+// LatestByUser returns the user's most recent attempt for one expo,
+// regardless of status.
+func (r *PaymentRepo) LatestByUser(ctx context.Context, userID uuid.UUID, expoID string) (domain.Payment, error) {
 	var p domain.Payment
 	err := scanPayment(r.Pool.QueryRow(ctx,
 		`SELECT `+paymentCols+` FROM payments
-		 WHERE user_id = $1 ORDER BY created_at DESC LIMIT 1`, userID), &p)
+		 WHERE user_id = $1 AND expo_id = $2 ORDER BY created_at DESC LIMIT 1`, userID, expoID), &p)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return p, ErrNotFound
 	}
 	return p, err
 }
 
-// SuccessByUser returns the user's successful payment, if any.
-func (r *PaymentRepo) SuccessByUser(ctx context.Context, userID uuid.UUID) (domain.Payment, error) {
+// SuccessByUser returns the user's successful payment for one expo, if any.
+func (r *PaymentRepo) SuccessByUser(ctx context.Context, userID uuid.UUID, expoID string) (domain.Payment, error) {
 	var p domain.Payment
 	err := scanPayment(r.Pool.QueryRow(ctx,
 		`SELECT `+paymentCols+` FROM payments
-		 WHERE user_id = $1 AND status = 'SUCCESS'
-		 ORDER BY created_at DESC LIMIT 1`, userID), &p)
+		 WHERE user_id = $1 AND expo_id = $2 AND status = 'SUCCESS'
+		 ORDER BY created_at DESC LIMIT 1`, userID, expoID), &p)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return p, ErrNotFound
 	}
@@ -122,7 +123,7 @@ type PaymentTotals struct {
 	Total        int64
 }
 
-func (r *PaymentRepo) Totals(ctx context.Context) (PaymentTotals, error) {
+func (r *PaymentRepo) Totals(ctx context.Context, expoID string) (PaymentTotals, error) {
 	var t PaymentTotals
 	err := r.Pool.QueryRow(ctx,
 		`SELECT COALESCE(SUM(amount) FILTER (WHERE status = 'SUCCESS'), 0)::bigint,
@@ -130,19 +131,20 @@ func (r *PaymentRepo) Totals(ctx context.Context) (PaymentTotals, error) {
 		        COUNT(*) FILTER (WHERE status = 'PENDING')::bigint,
 		        COUNT(*) FILTER (WHERE status = 'FAILED')::bigint,
 		        COUNT(*)::bigint
-		 FROM payments`).Scan(&t.CollectedRWF, &t.Succeeded, &t.Pending, &t.Failed, &t.Total)
+		 FROM payments WHERE expo_id = $1`, expoID).Scan(&t.CollectedRWF, &t.Succeeded, &t.Pending, &t.Failed, &t.Total)
 	return t, err
 }
 
 // CountFiltered counts rows for one status ("" = all).
-func (r *PaymentRepo) CountFiltered(ctx context.Context, status string) (int64, error) {
+func (r *PaymentRepo) CountFiltered(ctx context.Context, expoID, status string) (int64, error) {
 	var n int64
 	err := r.Pool.QueryRow(ctx,
-		`SELECT COUNT(*)::bigint FROM payments WHERE ($1 = '' OR status = $1)`, status).Scan(&n)
+		`SELECT COUNT(*)::bigint FROM payments WHERE expo_id = $1 AND ($2 = '' OR status = $2)`,
+		expoID, status).Scan(&n)
 	return n, err
 }
 
-func (r *PaymentRepo) ListAdmin(ctx context.Context, status string, limit, offset int) ([]AdminPaymentRow, error) {
+func (r *PaymentRepo) ListAdmin(ctx context.Context, expoID, status string, limit, offset int) ([]AdminPaymentRow, error) {
 	rows, err := r.Pool.Query(ctx,
 		`SELECT p.id,
 		        COALESCE(e.name, u.display_name),
@@ -154,9 +156,9 @@ func (r *PaymentRepo) ListAdmin(ctx context.Context, status string, limit, offse
 		 FROM payments p
 		 JOIN users u ON u.id = p.user_id
 		 LEFT JOIN exhibitors e ON e.id = p.exhibitor_id
-		 WHERE ($1 = '' OR p.status = $1)
+		 WHERE p.expo_id = $1 AND ($2 = '' OR p.status = $2)
 		 ORDER BY p.created_at DESC
-		 LIMIT $2 OFFSET $3`, status, limit, offset)
+		 LIMIT $3 OFFSET $4`, expoID, status, limit, offset)
 	if err != nil {
 		return nil, err
 	}

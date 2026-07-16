@@ -15,36 +15,61 @@ type ExhibitorRepo struct{ Pool *pgxpool.Pool }
 
 func NewExhibitorRepo(p *pgxpool.Pool) *ExhibitorRepo { return &ExhibitorRepo{Pool: p} }
 
-const exhibitorCols = `e.id, e.user_id, e.name, e.slug, e.subcategory_id, e.tagline, e.description,
+const exhibitorCols = `e.id, e.user_id, e.expo_id, e.name, e.slug, e.subcategory_id, e.tagline, e.description,
 	e.logo_url, e.phone, e.hours, e.website,
 	e.instagram, e.facebook, e.x, e.tiktok, e.whatsapp,
 	e.approved_at, e.submitted_at, e.created_at, e.updated_at`
 
 func scanExhibitor(row pgx.Row, e *domain.Exhibitor) error {
 	return row.Scan(
-		&e.ID, &e.UserID, &e.Name, &e.Slug, &e.SubcategoryID, &e.Tagline, &e.Description,
+		&e.ID, &e.UserID, &e.ExpoID, &e.Name, &e.Slug, &e.SubcategoryID, &e.Tagline, &e.Description,
 		&e.LogoURL, &e.Phone, &e.Hours, &e.Website,
 		&e.Instagram, &e.Facebook, &e.X, &e.TikTok, &e.WhatsApp,
 		&e.ApprovedAt, &e.SubmittedAt, &e.CreatedAt, &e.UpdatedAt,
 	)
 }
 
-func (r *ExhibitorRepo) Create(ctx context.Context, userID uuid.UUID, name, slug string) (domain.Exhibitor, error) {
+func (r *ExhibitorRepo) Create(ctx context.Context, expoID string, userID uuid.UUID, name, slug string) (domain.Exhibitor, error) {
 	var e domain.Exhibitor
 	err := scanExhibitor(r.Pool.QueryRow(ctx,
-		`INSERT INTO exhibitors AS e (user_id, name, slug) VALUES ($1,$2,$3)
-		 RETURNING `+exhibitorCols, userID, name, slug), &e)
+		`INSERT INTO exhibitors AS e (expo_id, user_id, name, slug) VALUES ($1,$2,$3,$4)
+		 RETURNING `+exhibitorCols, expoID, userID, name, slug), &e)
 	return e, err
 }
 
-func (r *ExhibitorRepo) ByUser(ctx context.Context, userID uuid.UUID) (domain.Exhibitor, error) {
+// ByUserAndExpo returns the user's profile at one specific expo.
+func (r *ExhibitorRepo) ByUserAndExpo(ctx context.Context, userID uuid.UUID, expoID string) (domain.Exhibitor, error) {
 	var e domain.Exhibitor
 	err := scanExhibitor(r.Pool.QueryRow(ctx,
-		`SELECT `+exhibitorCols+` FROM exhibitors e WHERE e.user_id = $1`, userID), &e)
+		`SELECT `+exhibitorCols+` FROM exhibitors e WHERE e.user_id = $1 AND e.expo_id = $2`, userID, expoID), &e)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return e, ErrNotFound
 	}
 	return e, err
+}
+
+// ListByUser returns every profile the user holds (one per expo, in expo
+// display order) — drives the expo switcher in /my.
+func (r *ExhibitorRepo) ListByUser(ctx context.Context, userID uuid.UUID) ([]domain.Exhibitor, error) {
+	rows, err := r.Pool.Query(ctx,
+		`SELECT `+exhibitorCols+`
+		 FROM exhibitors e
+		 JOIN expos x ON x.id = e.expo_id
+		 WHERE e.user_id = $1
+		 ORDER BY x.display_order, x.id`, userID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []domain.Exhibitor
+	for rows.Next() {
+		var e domain.Exhibitor
+		if err := scanExhibitor(rows, &e); err != nil {
+			return nil, err
+		}
+		out = append(out, e)
+	}
+	return out, rows.Err()
 }
 
 func (r *ExhibitorRepo) ByID(ctx context.Context, id uuid.UUID) (domain.Exhibitor, error) {
@@ -58,7 +83,7 @@ func (r *ExhibitorRepo) ByID(ctx context.Context, id uuid.UUID) (domain.Exhibito
 }
 
 // PublicByBoothCode returns a joined view for the storefront page (approved only).
-func (r *ExhibitorRepo) PublicByBoothCode(ctx context.Context, code string) (domain.PublicExhibitor, error) {
+func (r *ExhibitorRepo) PublicByBoothCode(ctx context.Context, expoID, code string) (domain.PublicExhibitor, error) {
 	var pe domain.PublicExhibitor
 	err := r.Pool.QueryRow(ctx,
 		`SELECT `+exhibitorCols+`,
@@ -71,9 +96,9 @@ func (r *ExhibitorRepo) PublicByBoothCode(ctx context.Context, code string) (dom
 		 JOIN booths b ON b.id = eb.booth_id
 		 LEFT JOIN subcategories sc ON sc.id = e.subcategory_id
 		 LEFT JOIN categories c ON c.id = sc.category_id
-		 WHERE b.code = $1 AND e.approved_at IS NOT NULL`, code,
+		 WHERE b.expo_id = $1 AND b.code = $2 AND e.approved_at IS NOT NULL`, expoID, code,
 	).Scan(
-		&pe.ID, &pe.UserID, &pe.Name, &pe.Slug, &pe.SubcategoryID, &pe.Tagline, &pe.Description,
+		&pe.ID, &pe.UserID, &pe.ExpoID, &pe.Name, &pe.Slug, &pe.SubcategoryID, &pe.Tagline, &pe.Description,
 		&pe.LogoURL, &pe.Phone, &pe.Hours, &pe.Website,
 		&pe.Instagram, &pe.Facebook, &pe.X, &pe.TikTok, &pe.WhatsApp,
 		&pe.ApprovedAt, &pe.SubmittedAt, &pe.CreatedAt, &pe.UpdatedAt,
@@ -87,7 +112,7 @@ func (r *ExhibitorRepo) PublicByBoothCode(ctx context.Context, code string) (dom
 
 // PublicBySlug is the storefront lookup for approved exhibitors that may not
 // have a booth yet (booth fields come back empty).
-func (r *ExhibitorRepo) PublicBySlug(ctx context.Context, slug string) (domain.PublicExhibitor, error) {
+func (r *ExhibitorRepo) PublicBySlug(ctx context.Context, expoID, slug string) (domain.PublicExhibitor, error) {
 	var pe domain.PublicExhibitor
 	err := r.Pool.QueryRow(ctx,
 		`SELECT `+exhibitorCols+`,
@@ -101,9 +126,9 @@ func (r *ExhibitorRepo) PublicBySlug(ctx context.Context, slug string) (domain.P
 		 LEFT JOIN booths b ON b.id = eb.booth_id
 		 LEFT JOIN subcategories sc ON sc.id = e.subcategory_id
 		 LEFT JOIN categories c ON c.id = sc.category_id
-		 WHERE e.slug = $1 AND e.approved_at IS NOT NULL`, slug,
+		 WHERE e.expo_id = $1 AND e.slug = $2 AND e.approved_at IS NOT NULL`, expoID, slug,
 	).Scan(
-		&pe.ID, &pe.UserID, &pe.Name, &pe.Slug, &pe.SubcategoryID, &pe.Tagline, &pe.Description,
+		&pe.ID, &pe.UserID, &pe.ExpoID, &pe.Name, &pe.Slug, &pe.SubcategoryID, &pe.Tagline, &pe.Description,
 		&pe.LogoURL, &pe.Phone, &pe.Hours, &pe.Website,
 		&pe.Instagram, &pe.Facebook, &pe.X, &pe.TikTok, &pe.WhatsApp,
 		&pe.ApprovedAt, &pe.SubmittedAt, &pe.CreatedAt, &pe.UpdatedAt,
@@ -165,7 +190,7 @@ type ListPublicFilter struct {
 	Offset     int
 }
 
-func (r *ExhibitorRepo) ListPublic(ctx context.Context, f ListPublicFilter) ([]domain.PublicExhibitor, error) {
+func (r *ExhibitorRepo) ListPublic(ctx context.Context, expoID string, f ListPublicFilter) ([]domain.PublicExhibitor, error) {
 	q := any(nil)
 	if f.Query != "" {
 		q = f.Query
@@ -186,14 +211,14 @@ func (r *ExhibitorRepo) ListPublic(ctx context.Context, f ListPublicFilter) ([]d
 		 LEFT JOIN booths b ON b.id = eb.booth_id
 		 LEFT JOIN subcategories sc ON sc.id = e.subcategory_id
 		 LEFT JOIN categories c ON c.id = sc.category_id
-		 WHERE e.approved_at IS NOT NULL
-		   AND ($1::int  IS NULL OR c.id = $1)
-		   AND ($2::text IS NULL OR
-		        e.name ILIKE '%' || $2 || '%' OR
-		        b.code ILIKE '%' || $2 || '%' OR
-		        sc.label ILIKE '%' || $2 || '%')
+		 WHERE e.expo_id = $1 AND e.approved_at IS NOT NULL
+		   AND ($2::int  IS NULL OR c.id = $2)
+		   AND ($3::text IS NULL OR
+		        e.name ILIKE '%' || $3 || '%' OR
+		        b.code ILIKE '%' || $3 || '%' OR
+		        sc.label ILIKE '%' || $3 || '%')
 		 ORDER BY (b.code IS NULL), e.name
-		 LIMIT $3 OFFSET $4`, cat, q, f.Limit, f.Offset)
+		 LIMIT $4 OFFSET $5`, expoID, cat, q, f.Limit, f.Offset)
 	if err != nil {
 		return nil, err
 	}
@@ -202,7 +227,7 @@ func (r *ExhibitorRepo) ListPublic(ctx context.Context, f ListPublicFilter) ([]d
 	for rows.Next() {
 		var pe domain.PublicExhibitor
 		if err := rows.Scan(
-			&pe.ID, &pe.UserID, &pe.Name, &pe.Slug, &pe.SubcategoryID, &pe.Tagline, &pe.Description,
+			&pe.ID, &pe.UserID, &pe.ExpoID, &pe.Name, &pe.Slug, &pe.SubcategoryID, &pe.Tagline, &pe.Description,
 			&pe.LogoURL, &pe.Phone, &pe.Hours, &pe.Website,
 			&pe.Instagram, &pe.Facebook, &pe.X, &pe.TikTok, &pe.WhatsApp,
 			&pe.ApprovedAt, &pe.SubmittedAt, &pe.CreatedAt, &pe.UpdatedAt,
@@ -215,7 +240,7 @@ func (r *ExhibitorRepo) ListPublic(ctx context.Context, f ListPublicFilter) ([]d
 	return out, rows.Err()
 }
 
-func (r *ExhibitorRepo) CountPublic(ctx context.Context, f ListPublicFilter) (int64, error) {
+func (r *ExhibitorRepo) CountPublic(ctx context.Context, expoID string, f ListPublicFilter) (int64, error) {
 	q := any(nil)
 	if f.Query != "" {
 		q = f.Query
@@ -232,12 +257,12 @@ func (r *ExhibitorRepo) CountPublic(ctx context.Context, f ListPublicFilter) (in
 		 LEFT JOIN booths b ON b.id = eb.booth_id
 		 LEFT JOIN subcategories sc ON sc.id = e.subcategory_id
 		 LEFT JOIN categories c ON c.id = sc.category_id
-		 WHERE e.approved_at IS NOT NULL
-		   AND ($1::int  IS NULL OR c.id = $1)
-		   AND ($2::text IS NULL OR
-		        e.name ILIKE '%' || $2 || '%' OR
-		        b.code ILIKE '%' || $2 || '%' OR
-		        sc.label ILIKE '%' || $2 || '%')`, cat, q).Scan(&n)
+		 WHERE e.expo_id = $1 AND e.approved_at IS NOT NULL
+		   AND ($2::int  IS NULL OR c.id = $2)
+		   AND ($3::text IS NULL OR
+		        e.name ILIKE '%' || $3 || '%' OR
+		        b.code ILIKE '%' || $3 || '%' OR
+		        sc.label ILIKE '%' || $3 || '%')`, expoID, cat, q).Scan(&n)
 	return n, err
 }
 
@@ -277,7 +302,7 @@ func (r *ExhibitorRepo) AdminOne(ctx context.Context, id uuid.UUID) (AdminListRo
 	return row, err
 }
 
-func (r *ExhibitorRepo) ListAdmin(ctx context.Context, limit, offset int) ([]AdminListRow, error) {
+func (r *ExhibitorRepo) ListAdmin(ctx context.Context, expoID string, limit, offset int) ([]AdminListRow, error) {
 	rows, err := r.Pool.Query(ctx,
 		`SELECT e.id, e.name, e.slug,
 		        e.approved_at IS NOT NULL AS approved,
@@ -288,8 +313,9 @@ func (r *ExhibitorRepo) ListAdmin(ctx context.Context, limit, offset int) ([]Adm
 		 JOIN users u ON u.id = e.user_id
 		 LEFT JOIN exhibitor_booths eb ON eb.exhibitor_id = e.id
 		 LEFT JOIN booths b ON b.id = eb.booth_id
+		 WHERE e.expo_id = $1
 		 ORDER BY (e.approved_at IS NULL) DESC, e.submitted_at DESC
-		 LIMIT $1 OFFSET $2`, limit, offset)
+		 LIMIT $2 OFFSET $3`, expoID, limit, offset)
 	if err != nil {
 		return nil, err
 	}
@@ -309,13 +335,13 @@ type ExhibitorCounts struct {
 	Total, Approved, Pending int64
 }
 
-func (r *ExhibitorRepo) Counts(ctx context.Context) (ExhibitorCounts, error) {
+func (r *ExhibitorRepo) Counts(ctx context.Context, expoID string) (ExhibitorCounts, error) {
 	var c ExhibitorCounts
 	err := r.Pool.QueryRow(ctx,
 		`SELECT COUNT(*)::bigint,
 		        COUNT(*) FILTER (WHERE approved_at IS NOT NULL)::bigint,
 		        COUNT(*) FILTER (WHERE approved_at IS NULL)::bigint
-		 FROM exhibitors`).Scan(&c.Total, &c.Approved, &c.Pending)
+		 FROM exhibitors WHERE expo_id = $1`, expoID).Scan(&c.Total, &c.Approved, &c.Pending)
 	return c, err
 }
 

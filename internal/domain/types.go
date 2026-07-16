@@ -15,6 +15,23 @@ const (
 	RoleExhibitor = "exhibitor"
 )
 
+// Expo is one fair hosted on the platform (RITF, AgriShow, …). ID doubles as
+// the URL slug: /{expo}/map. Dates are nil until the organiser announces them.
+type Expo struct {
+	ID           string
+	Name         string
+	ShortName    string
+	Tagline      string
+	Venue        string
+	MapsQuery    string
+	StartsOn     *time.Time
+	EndsOn       *time.Time
+	FeeRWF       int64
+	RefPrefix    string
+	Active       bool
+	DisplayOrder int
+}
+
 type User struct {
 	ID           uuid.UUID
 	Email        string
@@ -55,6 +72,7 @@ type Session struct {
 type Payment struct {
 	ID          uuid.UUID
 	UserID      uuid.UUID
+	ExpoID      string
 	ExhibitorID *uuid.UUID
 	Amount      int64 // whole RWF
 	Currency    string
@@ -109,6 +127,7 @@ type Booth struct {
 type Exhibitor struct {
 	ID             uuid.UUID
 	UserID         uuid.UUID
+	ExpoID         string
 	Name           string
 	Slug           string
 	SubcategoryID  *int
@@ -191,6 +210,7 @@ type ExhibitorImage struct {
 // exhibits.
 type Sponsor struct {
 	ID           uuid.UUID
+	ExpoID       string
 	Name         string
 	Tier         string // title | platinum | gold | silver | partner | institutional
 	LogoURL      string
@@ -209,6 +229,7 @@ type Sponsor struct {
 // ("promoted shop"). Visibility ends with the window.
 type Promotion struct {
 	ID          uuid.UUID
+	ExpoID      string
 	ExhibitorID uuid.UUID
 	Slot        string // home_hero | featured | category_top
 	StartsAt    time.Time
@@ -224,6 +245,7 @@ type Promotion struct {
 // Capacity 0 means unlimited; EntryFeeCents nil means free with gate entry.
 type ProgramEvent struct {
 	ID              uuid.UUID
+	ExpoID          string
 	Slug            string
 	Title           string
 	Kind            string // ceremony | forum | workshop | launch | b2b | entertainment
@@ -257,6 +279,7 @@ type Event struct {
 	ID          int64
 	Kind        string
 	SessionHash []byte
+	ExpoID      *string
 	ExhibitorID *uuid.UUID
 	BoothCode   *string
 	CategoryID  *int

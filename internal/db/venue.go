@@ -13,11 +13,11 @@ import (
 // UnassignBoothByCode clears the exhibitor_booths row for a given booth code.
 // The booth's status column is left unchanged; callers should decide whether
 // to also revert to 'available'.
-func (r *VenueRepo) UnassignBoothByCode(ctx context.Context, code string) error {
+func (r *VenueRepo) UnassignBoothByCode(ctx context.Context, expoID, code string) error {
 	_, err := r.Pool.Exec(ctx,
 		`DELETE FROM exhibitor_booths eb
 		 USING booths b
-		 WHERE eb.booth_id = b.id AND b.code = $1`, code)
+		 WHERE eb.booth_id = b.id AND b.expo_id = $1 AND b.code = $2`, expoID, code)
 	return err
 }
 
@@ -27,9 +27,9 @@ func NewVenueRepo(p *pgxpool.Pool) *VenueRepo { return &VenueRepo{Pool: p} }
 
 // -------------------- Zones --------------------
 
-func (r *VenueRepo) ListZones(ctx context.Context) ([]domain.Zone, error) {
+func (r *VenueRepo) ListZones(ctx context.Context, expoID string) ([]domain.Zone, error) {
 	rows, err := r.Pool.Query(ctx,
-		`SELECT id, name, color, display_order FROM zones ORDER BY display_order, id`)
+		`SELECT id, name, color, display_order FROM zones WHERE expo_id = $1 ORDER BY display_order, id`, expoID)
 	if err != nil {
 		return nil, err
 	}
@@ -45,12 +45,12 @@ func (r *VenueRepo) ListZones(ctx context.Context) ([]domain.Zone, error) {
 	return out, rows.Err()
 }
 
-func (r *VenueRepo) UpsertZone(ctx context.Context, id, name, color string, order int) error {
+func (r *VenueRepo) UpsertZone(ctx context.Context, expoID, id, name, color string, order int) error {
 	_, err := r.Pool.Exec(ctx,
-		`INSERT INTO zones (id, name, color, display_order)
-		 VALUES ($1,$2,$3,$4)
-		 ON CONFLICT (id) DO UPDATE SET name = EXCLUDED.name, color = EXCLUDED.color, display_order = EXCLUDED.display_order`,
-		id, name, color, order)
+		`INSERT INTO zones (expo_id, id, name, color, display_order)
+		 VALUES ($1,$2,$3,$4,$5)
+		 ON CONFLICT (expo_id, id) DO UPDATE SET name = EXCLUDED.name, color = EXCLUDED.color, display_order = EXCLUDED.display_order`,
+		expoID, id, name, color, order)
 	return err
 }
 
@@ -83,25 +83,26 @@ func (r *VenueRepo) ListCategories(ctx context.Context) ([]domain.Category, erro
 	return out, rows.Err()
 }
 
-func (r *VenueRepo) UpsertSubcategory(ctx context.Context, zoneID string, categoryID int, slug, label, keyword string) (domain.Subcategory, error) {
+func (r *VenueRepo) UpsertSubcategory(ctx context.Context, expoID, zoneID string, categoryID int, slug, label, keyword string) (domain.Subcategory, error) {
 	var s domain.Subcategory
 	err := r.Pool.QueryRow(ctx,
-		`INSERT INTO subcategories (zone_id, category_id, slug, label, keyword)
-		 VALUES ($1,$2,$3,$4,$5)
-		 ON CONFLICT (zone_id, slug) DO UPDATE
+		`INSERT INTO subcategories (expo_id, zone_id, category_id, slug, label, keyword)
+		 VALUES ($1,$2,$3,$4,$5,$6)
+		 ON CONFLICT (expo_id, zone_id, slug) DO UPDATE
 		   SET category_id = EXCLUDED.category_id, label = EXCLUDED.label, keyword = EXCLUDED.keyword
 		 RETURNING id, zone_id, category_id, slug, label, keyword`,
-		zoneID, categoryID, slug, label, keyword,
+		expoID, zoneID, categoryID, slug, label, keyword,
 	).Scan(&s.ID, &s.ZoneID, &s.CategoryID, &s.Slug, &s.Label, &s.Keyword)
 	return s, err
 }
 
-func (r *VenueRepo) ListSubcategories(ctx context.Context) ([]domain.Subcategory, error) {
+func (r *VenueRepo) ListSubcategories(ctx context.Context, expoID string) ([]domain.Subcategory, error) {
 	rows, err := r.Pool.Query(ctx,
 		`SELECT sc.id, sc.zone_id, sc.category_id, sc.slug, sc.label, sc.keyword, c.name
 		 FROM subcategories sc
 		 JOIN categories c ON c.id = sc.category_id
-		 ORDER BY sc.zone_id, sc.label`)
+		 WHERE sc.expo_id = $1
+		 ORDER BY sc.zone_id, sc.label`, expoID)
 	if err != nil {
 		return nil, err
 	}
@@ -119,27 +120,27 @@ func (r *VenueRepo) ListSubcategories(ctx context.Context) ([]domain.Subcategory
 
 // -------------------- Booths --------------------
 
-func (r *VenueRepo) UpsertBooth(ctx context.Context, b domain.Booth) (domain.Booth, error) {
+func (r *VenueRepo) UpsertBooth(ctx context.Context, expoID string, b domain.Booth) (domain.Booth, error) {
 	err := r.Pool.QueryRow(ctx,
-		`INSERT INTO booths (code, zone_id, row_num, seat_num, x0, y0, x1, y1, door_x, door_y)
-		 VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)
-		 ON CONFLICT (code) DO UPDATE SET
+		`INSERT INTO booths (expo_id, code, zone_id, row_num, seat_num, x0, y0, x1, y1, door_x, door_y)
+		 VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)
+		 ON CONFLICT (expo_id, code) DO UPDATE SET
 		   zone_id = EXCLUDED.zone_id,
 		   row_num = EXCLUDED.row_num, seat_num = EXCLUDED.seat_num,
 		   x0 = EXCLUDED.x0, y0 = EXCLUDED.y0,
 		   x1 = EXCLUDED.x1, y1 = EXCLUDED.y1,
 		   door_x = EXCLUDED.door_x, door_y = EXCLUDED.door_y
 		 RETURNING id, code, zone_id, row_num, seat_num, x0, y0, x1, y1, door_x, door_y, status, created_at`,
-		b.Code, b.ZoneID, b.RowNum, b.SeatNum, b.X0, b.Y0, b.X1, b.Y1, b.DoorX, b.DoorY,
+		expoID, b.Code, b.ZoneID, b.RowNum, b.SeatNum, b.X0, b.Y0, b.X1, b.Y1, b.DoorX, b.DoorY,
 	).Scan(&b.ID, &b.Code, &b.ZoneID, &b.RowNum, &b.SeatNum, &b.X0, &b.Y0, &b.X1, &b.Y1, &b.DoorX, &b.DoorY, &b.Status, &b.CreatedAt)
 	return b, err
 }
 
-func (r *VenueRepo) BoothByCode(ctx context.Context, code string) (domain.Booth, error) {
+func (r *VenueRepo) BoothByCode(ctx context.Context, expoID, code string) (domain.Booth, error) {
 	var b domain.Booth
 	err := r.Pool.QueryRow(ctx,
 		`SELECT id, code, zone_id, row_num, seat_num, x0, y0, x1, y1, door_x, door_y, status, created_at
-		 FROM booths WHERE code = $1`, code,
+		 FROM booths WHERE expo_id = $1 AND code = $2`, expoID, code,
 	).Scan(&b.ID, &b.Code, &b.ZoneID, &b.RowNum, &b.SeatNum, &b.X0, &b.Y0, &b.X1, &b.Y1, &b.DoorX, &b.DoorY, &b.Status, &b.CreatedAt)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return b, ErrNotFound
@@ -157,7 +158,7 @@ type ListBoothsFilter struct {
 
 // ListBoothsAdmin returns booths with their (possibly nil) exhibitor id,
 // optionally filtered by zone/status and paginated.
-func (r *VenueRepo) ListBoothsAdmin(ctx context.Context, f ListBoothsFilter) ([]domain.Booth, error) {
+func (r *VenueRepo) ListBoothsAdmin(ctx context.Context, expoID string, f ListBoothsFilter) ([]domain.Booth, error) {
 	zone := any(nil)
 	if f.ZoneID != "" {
 		zone = f.ZoneID
@@ -175,10 +176,11 @@ func (r *VenueRepo) ListBoothsAdmin(ctx context.Context, f ListBoothsFilter) ([]
 		        b.door_x, b.door_y, b.status, b.created_at, eb.exhibitor_id
 		 FROM booths b
 		 LEFT JOIN exhibitor_booths eb ON eb.booth_id = b.id
-		 WHERE ($1::text IS NULL OR b.zone_id = $1)
-		   AND ($2::text IS NULL OR b.status  = $2)
+		 WHERE b.expo_id = $1
+		   AND ($2::text IS NULL OR b.zone_id = $2)
+		   AND ($3::text IS NULL OR b.status  = $3)
 		 ORDER BY b.zone_id, b.row_num, b.seat_num
-		 LIMIT $3 OFFSET $4`, zone, status, limit, f.Offset)
+		 LIMIT $4 OFFSET $5`, expoID, zone, status, limit, f.Offset)
 	if err != nil {
 		return nil, err
 	}
@@ -196,7 +198,7 @@ func (r *VenueRepo) ListBoothsAdmin(ctx context.Context, f ListBoothsFilter) ([]
 }
 
 // CountBoothsFiltered mirrors ListBoothsAdmin's filter for the pagination total.
-func (r *VenueRepo) CountBoothsFiltered(ctx context.Context, f ListBoothsFilter) (int64, error) {
+func (r *VenueRepo) CountBoothsFiltered(ctx context.Context, expoID string, f ListBoothsFilter) (int64, error) {
 	zone := any(nil)
 	if f.ZoneID != "" {
 		zone = f.ZoneID
@@ -208,20 +210,21 @@ func (r *VenueRepo) CountBoothsFiltered(ctx context.Context, f ListBoothsFilter)
 	var n int64
 	err := r.Pool.QueryRow(ctx,
 		`SELECT COUNT(*)::bigint FROM booths b
-		 WHERE ($1::text IS NULL OR b.zone_id = $1)
-		   AND ($2::text IS NULL OR b.status  = $2)`, zone, status).Scan(&n)
+		 WHERE b.expo_id = $1
+		   AND ($2::text IS NULL OR b.zone_id = $2)
+		   AND ($3::text IS NULL OR b.status  = $3)`, expoID, zone, status).Scan(&n)
 	return n, err
 }
 
 // ListAvailableBooths returns booths that are 'available' and not assigned.
-func (r *VenueRepo) ListAvailableBooths(ctx context.Context) ([]domain.Booth, error) {
+func (r *VenueRepo) ListAvailableBooths(ctx context.Context, expoID string) ([]domain.Booth, error) {
 	rows, err := r.Pool.Query(ctx,
 		`SELECT b.id, b.code, b.zone_id, b.row_num, b.seat_num, b.x0, b.y0, b.x1, b.y1,
 		        b.door_x, b.door_y, b.status, b.created_at
 		 FROM booths b
 		 LEFT JOIN exhibitor_booths eb ON eb.booth_id = b.id
-		 WHERE eb.booth_id IS NULL AND b.status = 'available'
-		 ORDER BY b.zone_id, b.row_num, b.seat_num`)
+		 WHERE b.expo_id = $1 AND eb.booth_id IS NULL AND b.status = 'available'
+		 ORDER BY b.zone_id, b.row_num, b.seat_num`, expoID)
 	if err != nil {
 		return nil, err
 	}
@@ -242,33 +245,34 @@ type BoothCounts struct {
 	Total, Assigned, Available int64
 }
 
-func (r *VenueRepo) CountBooths(ctx context.Context) (BoothCounts, error) {
+func (r *VenueRepo) CountBooths(ctx context.Context, expoID string) (BoothCounts, error) {
 	var c BoothCounts
 	err := r.Pool.QueryRow(ctx,
 		`SELECT COUNT(*)::bigint,
 		        COUNT(*) FILTER (WHERE eb.booth_id IS NOT NULL)::bigint,
 		        COUNT(*) FILTER (WHERE b.status = 'available' AND eb.booth_id IS NULL)::bigint
 		 FROM booths b
-		 LEFT JOIN exhibitor_booths eb ON eb.booth_id = b.id`,
+		 LEFT JOIN exhibitor_booths eb ON eb.booth_id = b.id
+		 WHERE b.expo_id = $1`, expoID,
 	).Scan(&c.Total, &c.Assigned, &c.Available)
 	return c, err
 }
 
-func (r *VenueRepo) SetBoothStatus(ctx context.Context, code, status string) error {
-	_, err := r.Pool.Exec(ctx, `UPDATE booths SET status = $2 WHERE code = $1`, code, status)
+func (r *VenueRepo) SetBoothStatus(ctx context.Context, expoID, code, status string) error {
+	_, err := r.Pool.Exec(ctx, `UPDATE booths SET status = $3 WHERE expo_id = $1 AND code = $2`, expoID, code, status)
 	return err
 }
 
 // UpdateBoothGeometry moves/resizes a booth (plan editor). The door is kept
 // at the middle of the south edge, matching how the seeder places doors.
-func (r *VenueRepo) UpdateBoothGeometry(ctx context.Context, code string, x0, y0, x1, y1 float64) error {
-	// door_x is computed here: in simple-protocol mode ($2 + $4) reaches
+func (r *VenueRepo) UpdateBoothGeometry(ctx context.Context, expoID, code string, x0, y0, x1, y1 float64) error {
+	// door_x is computed here: in simple-protocol mode ($3 + $5) reaches
 	// Postgres as untyped literals and fails with "operator is not unique".
 	ct, err := r.Pool.Exec(ctx,
 		`UPDATE booths
-		 SET x0 = $2, y0 = $3, x1 = $4, y1 = $5,
-		     door_x = $6, door_y = $3
-		 WHERE code = $1`, code, x0, y0, x1, y1, (x0+x1)/2)
+		 SET x0 = $3, y0 = $4, x1 = $5, y1 = $6,
+		     door_x = $7, door_y = $4
+		 WHERE expo_id = $1 AND code = $2`, expoID, code, x0, y0, x1, y1, (x0+x1)/2)
 	if err != nil {
 		return err
 	}
@@ -292,14 +296,15 @@ type BoothPlanRow struct {
 
 // ListBoothsPlan returns every booth with its exhibitor name (if any).
 // Meant for the /admin/booths/plan view — a single query for the whole grid.
-func (r *VenueRepo) ListBoothsPlan(ctx context.Context) ([]BoothPlanRow, error) {
+func (r *VenueRepo) ListBoothsPlan(ctx context.Context, expoID string) ([]BoothPlanRow, error) {
 	rows, err := r.Pool.Query(ctx,
 		`SELECT b.code, b.zone_id, b.x0, b.y0, b.x1, b.y1, b.door_x, b.door_y, b.status,
 		        eb.exhibitor_id::text, e.name
 		 FROM booths b
 		 LEFT JOIN exhibitor_booths eb ON eb.booth_id = b.id
 		 LEFT JOIN exhibitors e ON e.id = eb.exhibitor_id
-		 ORDER BY b.zone_id, b.row_num, b.seat_num`)
+		 WHERE b.expo_id = $1
+		 ORDER BY b.zone_id, b.row_num, b.seat_num`, expoID)
 	if err != nil {
 		return nil, err
 	}
@@ -324,7 +329,7 @@ type BoothWithExhibitor struct {
 	ExhibitorEmail *string
 }
 
-func (r *VenueRepo) BoothWithExhibitorByCode(ctx context.Context, code string) (BoothWithExhibitor, error) {
+func (r *VenueRepo) BoothWithExhibitorByCode(ctx context.Context, expoID, code string) (BoothWithExhibitor, error) {
 	var b BoothWithExhibitor
 	err := r.Pool.QueryRow(ctx,
 		`SELECT b.id, b.code, b.zone_id, b.row_num, b.seat_num, b.x0, b.y0, b.x1, b.y1,
@@ -334,7 +339,7 @@ func (r *VenueRepo) BoothWithExhibitorByCode(ctx context.Context, code string) (
 		 LEFT JOIN exhibitor_booths eb ON eb.booth_id = b.id
 		 LEFT JOIN exhibitors e ON e.id = eb.exhibitor_id
 		 LEFT JOIN users u ON u.id = e.user_id
-		 WHERE b.code = $1`, code,
+		 WHERE b.expo_id = $1 AND b.code = $2`, expoID, code,
 	).Scan(&b.ID, &b.Code, &b.ZoneID, &b.RowNum, &b.SeatNum, &b.X0, &b.Y0, &b.X1, &b.Y1,
 		&b.DoorX, &b.DoorY, &b.Status, &b.CreatedAt, &b.ExhibitorID,
 		&b.ExhibitorName, &b.ExhibitorSlug, &b.ExhibitorEmail)
@@ -344,28 +349,29 @@ func (r *VenueRepo) BoothWithExhibitorByCode(ctx context.Context, code string) (
 // -------------------- Floor plan --------------------
 
 // GetFloorplanSpec returns the stored spec JSON, or ErrNotFound when the
-// floor plan has never been saved (callers fall back to venue.DefaultSpec).
-func (r *VenueRepo) GetFloorplanSpec(ctx context.Context) ([]byte, error) {
+// floor plan has never been saved for this expo.
+func (r *VenueRepo) GetFloorplanSpec(ctx context.Context, expoID string) ([]byte, error) {
 	var raw []byte
-	err := r.Pool.QueryRow(ctx, `SELECT spec FROM floorplan WHERE id = 1`).Scan(&raw)
+	err := r.Pool.QueryRow(ctx, `SELECT spec FROM floorplan WHERE expo_id = $1`, expoID).Scan(&raw)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, ErrNotFound
 	}
 	return raw, err
 }
 
-func (r *VenueRepo) SaveFloorplanSpec(ctx context.Context, raw []byte) error {
+func (r *VenueRepo) SaveFloorplanSpec(ctx context.Context, expoID string, raw []byte) error {
 	_, err := r.Pool.Exec(ctx,
-		`INSERT INTO floorplan (id, spec, updated_at) VALUES (1, $1, now())
-		 ON CONFLICT (id) DO UPDATE SET spec = EXCLUDED.spec, updated_at = now()`, raw)
+		`INSERT INTO floorplan (expo_id, spec, updated_at) VALUES ($1, $2, now())
+		 ON CONFLICT (expo_id) DO UPDATE SET spec = EXCLUDED.spec, updated_at = now()`, expoID, raw)
 	return err
 }
 
-// ApplyBooths reconciles the booths table with a freshly generated set, in
-// one transaction. Codes are the identity: existing codes get their geometry
-// refreshed (status and assignment untouched), new codes are inserted, and
-// stale codes are deleted — but only when no exhibitor holds them.
-func (r *VenueRepo) ApplyBooths(ctx context.Context, booths []domain.Booth) (upserted, deleted int64, err error) {
+// ApplyBooths reconciles this expo's booths table with a freshly generated
+// set, in one transaction. (expo, code) is the identity: existing codes get
+// their geometry refreshed (status and assignment untouched), new codes are
+// inserted, and stale codes are deleted — but only when no exhibitor holds
+// them. Other expos' booths are never touched.
+func (r *VenueRepo) ApplyBooths(ctx context.Context, expoID string, booths []domain.Booth) (upserted, deleted int64, err error) {
 	tx, err := r.Pool.Begin(ctx)
 	if err != nil {
 		return 0, 0, err
@@ -377,15 +383,15 @@ func (r *VenueRepo) ApplyBooths(ctx context.Context, booths []domain.Booth) (ups
 	for _, b := range booths {
 		codes = append(codes, b.Code)
 		batch.Queue(
-			`INSERT INTO booths (code, zone_id, row_num, seat_num, x0, y0, x1, y1, door_x, door_y)
-			 VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)
-			 ON CONFLICT (code) DO UPDATE SET
+			`INSERT INTO booths (expo_id, code, zone_id, row_num, seat_num, x0, y0, x1, y1, door_x, door_y)
+			 VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)
+			 ON CONFLICT (expo_id, code) DO UPDATE SET
 			   zone_id = EXCLUDED.zone_id,
 			   row_num = EXCLUDED.row_num, seat_num = EXCLUDED.seat_num,
 			   x0 = EXCLUDED.x0, y0 = EXCLUDED.y0,
 			   x1 = EXCLUDED.x1, y1 = EXCLUDED.y1,
 			   door_x = EXCLUDED.door_x, door_y = EXCLUDED.door_y`,
-			b.Code, b.ZoneID, b.RowNum, b.SeatNum, b.X0, b.Y0, b.X1, b.Y1, b.DoorX, b.DoorY)
+			expoID, b.Code, b.ZoneID, b.RowNum, b.SeatNum, b.X0, b.Y0, b.X1, b.Y1, b.DoorX, b.DoorY)
 	}
 	br := tx.SendBatch(ctx, batch)
 	for range booths {
@@ -401,9 +407,10 @@ func (r *VenueRepo) ApplyBooths(ctx context.Context, booths []domain.Booth) (ups
 
 	ct, err := tx.Exec(ctx,
 		`DELETE FROM booths b
-		 WHERE b.code <> ALL($1)
+		 WHERE b.expo_id = $1
+		   AND b.code <> ALL($2)
 		   AND NOT EXISTS (SELECT 1 FROM exhibitor_booths eb WHERE eb.booth_id = b.id)`,
-		codes)
+		expoID, codes)
 	if err != nil {
 		return 0, 0, err
 	}
@@ -419,17 +426,17 @@ type AssignableExhibitor struct {
 	Assigned bool // true if this exhibitor already holds a different booth
 }
 
-// ListAssignableExhibitors returns approved exhibitors sorted by name, with a
-// flag showing whether they're already on the map. Admins can still reassign
-// (the exhibitor_booths PK is booth_id and there's a UNIQUE on exhibitor_id,
-// so an UPSERT moves them).
-func (r *VenueRepo) ListAssignableExhibitors(ctx context.Context) ([]AssignableExhibitor, error) {
+// ListAssignableExhibitors returns this expo's approved exhibitors sorted by
+// name, with a flag showing whether they're already on the map. Admins can
+// still reassign (the exhibitor_booths PK is booth_id and there's a UNIQUE on
+// exhibitor_id, so an UPSERT moves them).
+func (r *VenueRepo) ListAssignableExhibitors(ctx context.Context, expoID string) ([]AssignableExhibitor, error) {
 	rows, err := r.Pool.Query(ctx,
 		`SELECT e.id::text, e.name, eb.booth_id IS NOT NULL
 		 FROM exhibitors e
 		 LEFT JOIN exhibitor_booths eb ON eb.exhibitor_id = e.id
-		 WHERE e.approved_at IS NOT NULL
-		 ORDER BY e.name`)
+		 WHERE e.expo_id = $1 AND e.approved_at IS NOT NULL
+		 ORDER BY e.name`, expoID)
 	if err != nil {
 		return nil, err
 	}

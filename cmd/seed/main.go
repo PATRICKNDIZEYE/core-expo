@@ -116,9 +116,13 @@ func main() {
 	defer pool.Close()
 	deps := db.NewDeps(pool)
 
+	// The seed dataset is the RITF Gikondo layout; other expos start blank
+	// and are configured from /admin.
+	const expoID = "ritf"
+
 	// 1) Zones
 	for i, z := range zones {
-		if err := deps.Venue.UpsertZone(ctx, z.ID, z.Name, z.Color, i); err != nil {
+		if err := deps.Venue.UpsertZone(ctx, expoID, z.ID, z.Name, z.Color, i); err != nil {
 			fatal(log, "upsert zone", err)
 		}
 	}
@@ -140,7 +144,7 @@ func main() {
 
 	// 3) Subcategories
 	for _, s := range subcats {
-		if _, err := deps.Venue.UpsertSubcategory(ctx, s.ZoneID, catByName[s.Category], s.Slug, s.Label, s.Keyword); err != nil {
+		if _, err := deps.Venue.UpsertSubcategory(ctx, expoID, s.ZoneID, catByName[s.Category], s.Slug, s.Label, s.Keyword); err != nil {
 			fatal(log, "upsert subcat", err)
 		}
 	}
@@ -149,13 +153,13 @@ func main() {
 	// 4) Floor plan + booths. The stored spec wins (operators may have edited
 	// it in /admin/floorplan); the default is only written on first run.
 	spec := venue.DefaultSpec()
-	if raw, err := deps.Venue.GetFloorplanSpec(ctx); err == nil {
+	if raw, err := deps.Venue.GetFloorplanSpec(ctx, expoID); err == nil {
 		if s, perr := venue.ParseSpec(raw); perr == nil {
 			spec = s
 		}
 	} else if errors.Is(err, db.ErrNotFound) {
 		raw, _ := json.Marshal(spec)
-		if err := deps.Venue.SaveFloorplanSpec(ctx, raw); err != nil {
+		if err := deps.Venue.SaveFloorplanSpec(ctx, expoID, raw); err != nil {
 			fatal(log, "save floorplan spec", err)
 		}
 		fmt.Println("seed: stored default floor plan spec")
@@ -163,7 +167,7 @@ func main() {
 		fatal(log, "load floorplan spec", err)
 	}
 	booths := venue.GenerateBooths(spec)
-	up, del, err := deps.Venue.ApplyBooths(ctx, booths)
+	up, del, err := deps.Venue.ApplyBooths(ctx, expoID, booths)
 	if err != nil {
 		fatal(log, "apply booths", err)
 	}
