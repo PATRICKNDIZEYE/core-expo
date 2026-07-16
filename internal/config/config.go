@@ -51,7 +51,7 @@ func Load() (Config, error) {
 		SMTPPort:        getenv("SMTP_PORT", "587"),
 		SMTPUser:        os.Getenv("SMTP_USER"),
 		SMTPPass:        os.Getenv("SMTP_PASS"),
-		SMTPFrom:        getenv("SMTP_FROM", "RITF 2026 <no-reply@ritf.rw>"),
+		SMTPFrom:        getenv("SMTP_FROM", "yoExpoGuide <no-reply@edupoto.com>"),
 		WhatsAppToken:   os.Getenv("WHATSAPP_TOKEN"),
 		WhatsAppPhoneID: os.Getenv("WHATSAPP_PHONE_ID"),
 

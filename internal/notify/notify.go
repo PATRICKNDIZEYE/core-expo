@@ -51,8 +51,8 @@ func (s *Sender) SendOTP(ctx context.Context, channel, destination, code string)
 }
 
 func (s *Sender) sendEmail(to, code string) error {
-	msg := fmt.Sprintf("From: %s\r\nTo: %s\r\nSubject: RITF 2026 — your verification code\r\nMIME-Version: 1.0\r\nContent-Type: text/plain; charset=utf-8\r\n\r\n"+
-		"Your RITF 2026 verification code is: %s\r\n\r\nIt expires in 10 minutes. If you did not request this, ignore this email.\r\n",
+	msg := fmt.Sprintf("From: %s\r\nTo: %s\r\nSubject: yoExpoGuide — your verification code\r\nMIME-Version: 1.0\r\nContent-Type: text/plain; charset=utf-8\r\n\r\n"+
+		"Your yoExpoGuide verification code is: %s\r\n\r\nIt expires in 10 minutes. If you did not request this, ignore this email.\r\n",
 		s.Cfg.SMTPFrom, to, code)
 	addr := s.Cfg.SMTPHost + ":" + s.Cfg.SMTPPort
 	var auth smtp.Auth
@@ -73,7 +73,7 @@ func (s *Sender) sendWhatsApp(ctx context.Context, to, code string) error {
 		"to":                to,
 		"type":              "text",
 		"text": map[string]any{
-			"body": "RITF 2026 — your verification code is " + code + ". It expires in 10 minutes.",
+			"body": "yoExpoGuide — your verification code is " + code + ". It expires in 10 minutes.",
 		},
 	})
 	url := "https://graph.facebook.com/v19.0/" + s.Cfg.WhatsAppPhoneID + "/messages"
