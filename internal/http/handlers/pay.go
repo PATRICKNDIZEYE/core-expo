@@ -13,10 +13,9 @@ import (
 	"github.com/patrickndizeye/expo-hub/internal/payments"
 )
 
-// feeRWF is the flat exhibitor registration fee shown across the site.
-const feeRWF = 147000
-
 // ---------- Exhibitor: pay the registration fee ----------
+// The fee and reference prefix are per-expo settings (expos.fee_rwf,
+// expos.ref_prefix), editable in /admin/settings.
 
 type myPayData struct {
 	E        domain.Exhibitor
@@ -35,10 +34,11 @@ func (d *Deps) MyPay(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	sess := d.Session(r)
-	data := myPayData{E: e, FeeFmt: fmtThousands(feeRWF), Enabled: d.Pay.Enabled(), Phone: e.Phone}
-	if p, err := d.DB.Payments.SuccessByUser(r.Context(), sess.UserID); err == nil {
+	expo := d.Expo(r)
+	data := myPayData{E: e, FeeFmt: fmtThousands(expo.FeeRWF), Enabled: d.Pay.Enabled(), Phone: e.Phone}
+	if p, err := d.DB.Payments.SuccessByUser(r.Context(), sess.UserID, expo.ID); err == nil {
 		data.Paid = &p
-	} else if p, err := d.DB.Payments.LatestByUser(r.Context(), sess.UserID); err == nil {
+	} else if p, err := d.DB.Payments.LatestByUser(r.Context(), sess.UserID, expo.ID); err == nil {
 		data.Latest = &p
 	}
 	pendingShown := data.Latest != nil && data.Latest.Status == payments.StatusPending
@@ -53,12 +53,13 @@ func (d *Deps) MyPaySubmit(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	sess := d.Session(r)
+	expo := d.Expo(r)
 	lang := i18n.Resolve(r)
 	if !d.Pay.Enabled() {
 		d.RedirectFlash(w, r, "/my/pay", i18n.T(lang, "pay.not_configured"))
 		return
 	}
-	if _, err := d.DB.Payments.SuccessByUser(r.Context(), sess.UserID); err == nil {
+	if _, err := d.DB.Payments.SuccessByUser(r.Context(), sess.UserID, expo.ID); err == nil {
 		http.Redirect(w, r, "/my/pay", http.StatusSeeOther)
 		return
 	}
@@ -78,9 +79,9 @@ func (d *Deps) MyPaySubmit(w http.ResponseWriter, r *http.Request) {
 
 	exhID := e.ID
 	pmt, err := d.DB.Payments.Create(r.Context(), domain.Payment{
-		UserID: sess.UserID, ExhibitorID: &exhID,
-		Amount: feeRWF, Currency: "RWF", Method: method, MSISDN: msisdn,
-		CustomerRef: randomRef("RITF-"),
+		UserID: sess.UserID, ExpoID: expo.ID, ExhibitorID: &exhID,
+		Amount: expo.FeeRWF, Currency: "RWF", Method: method, MSISDN: msisdn,
+		CustomerRef: randomRef(expo.RefPrefix + "-"),
 	})
 	if err != nil {
 		d.Log.Error("payment create", "err", err)
@@ -90,7 +91,7 @@ func (d *Deps) MyPaySubmit(w http.ResponseWriter, r *http.Request) {
 
 	req := payments.InitiateReq{
 		Email: sess.Email, CName: e.Name,
-		Amount: feeRWF, CNumber: local, MSISDN: msisdn,
+		Amount: expo.FeeRWF, CNumber: local, MSISDN: msisdn,
 		Currency: "RWF", PMethod: method,
 		CustomerRef: pmt.CustomerRef, ChargesIncluded: true,
 	}
@@ -119,7 +120,7 @@ func (d *Deps) MyPaySubmit(w http.ResponseWriter, r *http.Request) {
 // gateway live so the page flips the moment the customer confirms on phone.
 func (d *Deps) MyPayStatus(w http.ResponseWriter, r *http.Request) {
 	sess := d.Session(r)
-	p, err := d.DB.Payments.LatestByUser(r.Context(), sess.UserID)
+	p, err := d.DB.Payments.LatestByUser(r.Context(), sess.UserID, d.Expo(r).ID)
 	if err != nil {
 		http.Error(w, "no payment", http.StatusNotFound)
 		return
@@ -131,7 +132,7 @@ func (d *Deps) MyPayStatus(w http.ResponseWriter, r *http.Request) {
 // MyPayReturn handles the card gateway redirect back to us.
 func (d *Deps) MyPayReturn(w http.ResponseWriter, r *http.Request) {
 	sess := d.Session(r)
-	if p, err := d.DB.Payments.LatestByUser(r.Context(), sess.UserID); err == nil {
+	if p, err := d.DB.Payments.LatestByUser(r.Context(), sess.UserID, d.Expo(r).ID); err == nil {
 		d.refreshPayment(r, &p)
 	}
 	http.Redirect(w, r, "/my/pay", http.StatusSeeOther)
@@ -177,11 +178,12 @@ func (d *Deps) AdminPayments(w http.ResponseWriter, r *http.Request) {
 	}
 	const size = 30
 
-	totals, _ := d.DB.Payments.Totals(r.Context())
-	total, _ := d.DB.Payments.CountFiltered(r.Context(), status)
+	expo := d.Expo(r)
+	totals, _ := d.DB.Payments.Totals(r.Context(), expo.ID)
+	total, _ := d.DB.Payments.CountFiltered(r.Context(), expo.ID, status)
 	pager := BuildPageMeta(r, page, size, total, "status")
 
-	rows, err := d.DB.Payments.ListAdmin(r.Context(), status, size, (pager.Page-1)*size)
+	rows, err := d.DB.Payments.ListAdmin(r.Context(), expo.ID, status, size, (pager.Page-1)*size)
 	if err != nil {
 		d.Log.Error("admin payments", "err", err)
 		http.Error(w, "server error", http.StatusInternalServerError)

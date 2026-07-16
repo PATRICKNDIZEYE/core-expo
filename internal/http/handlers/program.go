@@ -27,7 +27,7 @@ type eventsData struct {
 }
 
 func (d *Deps) EventsList(w http.ResponseWriter, r *http.Request) {
-	rows, err := d.DB.Program.ListPublishedEvents(r.Context())
+	rows, err := d.DB.Program.ListPublishedEvents(r.Context(), d.Expo(r).ID)
 	if err != nil {
 		d.Log.Error("list events", "err", err)
 		http.Error(w, "server error", 500)
@@ -55,7 +55,7 @@ type eventShowData struct {
 
 func (d *Deps) EventShow(w http.ResponseWriter, r *http.Request) {
 	slug := strings.ToLower(chi.URLParam(r, "slug"))
-	ev, err := d.DB.Program.EventBySlug(r.Context(), slug)
+	ev, err := d.DB.Program.EventBySlug(r.Context(), d.Expo(r).ID, slug)
 	if err != nil {
 		if errors.Is(err, db.ErrNotFound) {
 			http.NotFound(w, r)
@@ -79,24 +79,25 @@ func (d *Deps) EventShow(w http.ResponseWriter, r *http.Request) {
 func (d *Deps) EventRegister(w http.ResponseWriter, r *http.Request) {
 	slug := strings.ToLower(chi.URLParam(r, "slug"))
 	lang := i18n.Resolve(r)
-	ev, err := d.DB.Program.EventBySlug(r.Context(), slug)
+	ev, err := d.DB.Program.EventBySlug(r.Context(), d.Expo(r).ID, slug)
 	if err != nil {
 		http.NotFound(w, r)
 		return
 	}
+	back := d.Base(r) + "/events/" + ev.Slug
 	name := strings.TrimSpace(r.PostFormValue("name"))
 	email := strings.ToLower(strings.TrimSpace(r.PostFormValue("email")))
 	if name == "" || len(name) > 120 || !strings.Contains(email, "@") || len(email) > 254 {
-		d.RedirectFlash(w, r, "/events/"+ev.Slug, i18n.T(lang, "ev.flash_invalid"))
+		d.RedirectFlash(w, r, back, i18n.T(lang, "ev.flash_invalid"))
 		return
 	}
 	switch err := d.DB.Program.RegisterForEvent(r.Context(), ev.ID, name, email); {
 	case err == nil:
-		d.RedirectFlash(w, r, "/events/"+ev.Slug, i18n.T(lang, "ev.flash_ok"))
+		d.RedirectFlash(w, r, back, i18n.T(lang, "ev.flash_ok"))
 	case errors.Is(err, db.ErrEventFull):
-		d.RedirectFlash(w, r, "/events/"+ev.Slug, i18n.T(lang, "ev.flash_full"))
+		d.RedirectFlash(w, r, back, i18n.T(lang, "ev.flash_full"))
 	case errors.Is(err, db.ErrAlreadyRegistered):
-		d.RedirectFlash(w, r, "/events/"+ev.Slug, i18n.T(lang, "ev.flash_dup"))
+		d.RedirectFlash(w, r, back, i18n.T(lang, "ev.flash_dup"))
 	default:
 		d.Log.Error("event register", "err", err)
 		http.Error(w, "server error", 500)

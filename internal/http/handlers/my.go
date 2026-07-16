@@ -32,14 +32,68 @@ type myDashboardData struct {
 	Done, Total int
 	Pct         int
 	Paid        bool
+
+	// Profiles across expos; the dashboard shows a switcher when > 1.
+	Profiles []domain.Exhibitor
+	// Fairs the user has no profile at yet — drives the "join" card.
+	OtherExpos []domain.Expo
 }
 
+// currentExhibitor returns the user's profile for the working expo (resolved
+// by myExpoMW from the my_expo cookie / their first profile).
 func (d *Deps) currentExhibitor(r *http.Request) (domain.Exhibitor, error) {
 	sess := d.Session(r)
 	if sess == nil {
 		return domain.Exhibitor{}, errors.New("no session")
 	}
-	return d.DB.Exhibitors.ByUser(r.Context(), sess.UserID)
+	expo := d.Expo(r)
+	if expo == nil {
+		return domain.Exhibitor{}, errors.New("no expo context")
+	}
+	return d.DB.Exhibitors.ByUserAndExpo(r.Context(), sess.UserID, expo.ID)
+}
+
+// MyExpoSwitch stores the exhibitor's working expo in a cookie and returns to
+// the dashboard. myExpoMW validates the value against their actual profiles.
+func (d *Deps) MyExpoSwitch(w http.ResponseWriter, r *http.Request) {
+	id := r.PostFormValue("expo")
+	http.SetCookie(w, &http.Cookie{
+		Name: "my_expo", Value: id, Path: "/my",
+		MaxAge: 180 * 24 * 3600, SameSite: http.SameSiteLaxMode, HttpOnly: true,
+	})
+	http.Redirect(w, r, "/my", http.StatusSeeOther)
+}
+
+// MyJoinExpo creates the user's profile at a second fair (name and slug are
+// carried over from an existing profile) and switches the console to it.
+func (d *Deps) MyJoinExpo(w http.ResponseWriter, r *http.Request) {
+	sess := d.Session(r)
+	id := r.PostFormValue("expo")
+	if !d.knownExpo(r.Context(), id) {
+		http.Redirect(w, r, "/my", http.StatusSeeOther)
+		return
+	}
+	if _, err := d.DB.Exhibitors.ByUserAndExpo(r.Context(), sess.UserID, id); err == nil {
+		// Already there — just switch.
+		d.MyExpoSwitch(w, r)
+		return
+	}
+	profiles, err := d.DB.Exhibitors.ListByUser(r.Context(), sess.UserID)
+	if err != nil || len(profiles) == 0 {
+		http.Redirect(w, r, "/my", http.StatusSeeOther)
+		return
+	}
+	src := profiles[0]
+	if _, err := d.DB.Exhibitors.Create(r.Context(), id, sess.UserID, src.Name, src.Slug); err != nil {
+		d.Log.Error("join expo", "err", err)
+		d.RedirectFlash(w, r, "/my", "Could not join the fair. Please try again.")
+		return
+	}
+	http.SetCookie(w, &http.Cookie{
+		Name: "my_expo", Value: id, Path: "/my",
+		MaxAge: 180 * 24 * 3600, SameSite: http.SameSiteLaxMode, HttpOnly: true,
+	})
+	http.Redirect(w, r, "/my", http.StatusSeeOther)
 }
 
 func hasSocials(e domain.Exhibitor) bool {
@@ -57,11 +111,28 @@ func (d *Deps) MyDashboard(w http.ResponseWriter, r *http.Request) {
 	offers, _ := d.DB.Exhibitors.ListOffers(r.Context(), e.ID)
 	images, _ := d.DB.Exhibitors.ListImages(r.Context(), e.ID)
 
+	profiles, _ := d.DB.Exhibitors.ListByUser(r.Context(), d.Session(r).UserID)
+	var others []domain.Expo
+	if all, err := d.DB.Expos.List(r.Context()); err == nil {
+		for _, ex := range all {
+			joined := false
+			for _, p := range profiles {
+				if p.ExpoID == ex.ID {
+					joined = true
+					break
+				}
+			}
+			if !joined {
+				others = append(others, ex)
+			}
+		}
+	}
 	data := myDashboardData{
 		E: e, Stats: stats,
 		NumProducts: len(products), NumOffers: len(offers), NumImages: len(images),
+		Profiles: profiles, OtherExpos: others,
 	}
-	if _, err := d.DB.Payments.SuccessByUser(r.Context(), d.Session(r).UserID); err == nil {
+	if _, err := d.DB.Payments.SuccessByUser(r.Context(), d.Session(r).UserID, e.ExpoID); err == nil {
 		data.Paid = true
 	}
 	steps := []bool{
@@ -193,7 +264,7 @@ func (d *Deps) MyProfileForm(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "profile not found", 500)
 		return
 	}
-	subs, _ := d.DB.Venue.ListSubcategories(r.Context())
+	subs, _ := d.DB.Venue.ListSubcategories(r.Context(), e.ExpoID)
 	opts := make([]view.Option, 0, len(subs))
 	for _, sc := range subs {
 		opts = append(opts, view.Option{

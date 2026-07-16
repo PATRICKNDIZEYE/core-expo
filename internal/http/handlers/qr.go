@@ -24,20 +24,21 @@ type qrPageData struct {
 
 func (d *Deps) QRSign(w http.ResponseWriter, r *http.Request) {
 	code := strings.ToUpper(chi.URLParam(r, "code"))
+	expo := d.Expo(r)
 	// Look up the exhibitor for a nicer print label. If missing, still render
 	// the QR — a bare code is useful for un-assigned booths too.
 	name := ""
 	zone := ""
-	if e, err := d.DB.Exhibitors.PublicByBoothCode(r.Context(), code); err == nil {
+	if e, err := d.DB.Exhibitors.PublicByBoothCode(r.Context(), expo.ID, code); err == nil {
 		name = e.Name
 		zone = e.ZoneID
-	} else if b, err := d.DB.Venue.BoothByCode(r.Context(), code); err == nil {
+	} else if b, err := d.DB.Venue.BoothByCode(r.Context(), expo.ID, code); err == nil {
 		zone = b.ZoneID
 	}
 
 	// Absolute URL so the QR works when scanned outside the local WiFi/DNS.
 	base := publicBaseURL(r)
-	target := base + "/stands/" + code
+	target := base + "/" + expo.ID + "/stands/" + code
 
 	svg, err := renderQRSVG(target, 260)
 	if err != nil {

@@ -75,26 +75,46 @@ func (s *Server) Handler() http.Handler {
 		Pay:    s.Pay,
 	}
 
-	// Public site
+	// Expo chooser: the landing page picks a fair; everything public lives
+	// under /{expo}/… after that.
 	r.Group(func(r chi.Router) {
 		r.Use(publicCacheMW)
-		r.Get("/", h.Home)
-		r.Get("/stands", h.StandsList)
-		r.Get("/stands/{code}", h.StandsShow)
-		r.Get("/e/{slug}", h.StandBySlug)
-		r.Get("/map", h.MapPage)
-		r.Get("/map/{code}/card", h.MapBoothCard)
-		r.Get("/search", h.Search)
-		r.Get("/sponsors", h.Sponsors)
-		r.Get("/about", h.About)
-		r.Get("/events", h.EventsList)
-		r.Get("/events/{slug}", h.EventShow)
-		r.Get("/live", h.LivePage)
-		r.Get("/qr/{code}", h.QRSign)
+		r.Get("/", h.ExpoChooser)
 	})
 
-	// Public event registration (POST-redirect-GET, no auth needed).
-	r.Post("/events/{slug}/register", h.EventRegister)
+	// Legacy pre-multi-expo URLs (printed QR codes, old links, bookmarks)
+	// permanently redirect to the RITF-scoped equivalents.
+	for _, p := range []string{
+		"/stands", "/stands/{code}", "/e/{slug}", "/map", "/map/{code}/card",
+		"/search", "/sponsors", "/about", "/events", "/events/{slug}",
+		"/live", "/qr/{code}",
+	} {
+		r.Get(p, redirectToRITF)
+	}
+
+	// Public site, scoped to one expo. Static segments (login, my, admin, …)
+	// registered on the root router take precedence over this wildcard.
+	r.Route("/{expo}", func(r chi.Router) {
+		r.Use(expoCtxMW(s.DB.Expos, h.NotFound))
+		r.Group(func(r chi.Router) {
+			r.Use(publicCacheMW)
+			r.Get("/", h.Home)
+			r.Get("/stands", h.StandsList)
+			r.Get("/stands/{code}", h.StandsShow)
+			r.Get("/e/{slug}", h.StandBySlug)
+			r.Get("/map", h.MapPage)
+			r.Get("/map/{code}/card", h.MapBoothCard)
+			r.Get("/search", h.Search)
+			r.Get("/sponsors", h.Sponsors)
+			r.Get("/about", h.About)
+			r.Get("/events", h.EventsList)
+			r.Get("/events/{slug}", h.EventShow)
+			r.Get("/live", h.LivePage)
+			r.Get("/qr/{code}", h.QRSign)
+		})
+		// Public event registration (POST-redirect-GET, no auth needed).
+		r.Post("/events/{slug}/register", h.EventRegister)
+	})
 
 	// Auth (state-changing, so csrf applied inside per-handler where relevant)
 	r.Group(func(r chi.Router) {
@@ -113,7 +133,10 @@ func (s *Server) Handler() http.Handler {
 	r.Route("/my", func(r chi.Router) {
 		r.Use(requireRoleMW("exhibitor"))
 		r.Use(csrfMW)
+		r.Use(myExpoMW(s.DB.Exhibitors, s.DB.Expos))
 		r.Get("/", h.MyDashboard)
+		r.Post("/expo", h.MyExpoSwitch)
+		r.Post("/join", h.MyJoinExpo)
 		r.Get("/profile", h.MyProfileForm)
 		r.Post("/profile", h.MyProfileSubmit)
 		r.Get("/products", h.MyProducts)
@@ -141,7 +164,11 @@ func (s *Server) Handler() http.Handler {
 	r.Route("/admin", func(r chi.Router) {
 		r.Use(requireRoleMW("admin"))
 		r.Use(csrfMW)
+		r.Use(adminExpoMW(s.DB.Expos))
 		r.Get("/", h.AdminDashboard)
+		r.Post("/expo", h.AdminExpoSwitch)
+		r.Get("/settings", h.AdminSettings)
+		r.Post("/settings", h.AdminSettingsSave)
 		r.Get("/exhibitors", h.AdminExhibitors)
 		r.Post("/exhibitors/{id}/approve", h.AdminApprove)
 		r.Post("/exhibitors/{id}/revoke", h.AdminRevoke)
@@ -194,6 +221,16 @@ type handlerCtxAdapter struct{}
 
 func (handlerCtxAdapter) Session(ctx *http.Request) any      { return SessionFromCtx(ctx.Context()) }
 func (handlerCtxAdapter) VisitorID(ctx *http.Request) string { return VisitorIDFromCtx(ctx.Context()) }
+func (handlerCtxAdapter) Expo(ctx *http.Request) any         { return ExpoFromCtx(ctx.Context()) }
+
+// redirectToRITF sends pre-multi-expo URLs to their /ritf equivalents.
+func redirectToRITF(w http.ResponseWriter, r *http.Request) {
+	target := "/ritf" + r.URL.Path
+	if r.URL.RawQuery != "" {
+		target += "?" + r.URL.RawQuery
+	}
+	http.Redirect(w, r, target, http.StatusMovedPermanently)
+}
 
 func (s *Server) staticHandler() http.Handler {
 	dir := s.StaticDir

@@ -8,6 +8,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/go-chi/chi/v5"
+
 	"github.com/patrickndizeye/expo-hub/internal/auth"
 	"github.com/patrickndizeye/expo-hub/internal/db"
 	"github.com/patrickndizeye/expo-hub/internal/domain"
@@ -19,6 +21,7 @@ type contextKey string
 const (
 	ctxSession   contextKey = "session"
 	ctxVisitorID contextKey = "visitor"
+	ctxExpo      contextKey = "expo"
 )
 
 // SessionFromCtx returns the authenticated session, or nil for anonymous.
@@ -29,6 +32,12 @@ func SessionFromCtx(ctx context.Context) *domain.Session {
 
 func VisitorIDFromCtx(ctx context.Context) string {
 	v, _ := ctx.Value(ctxVisitorID).(string)
+	return v
+}
+
+// ExpoFromCtx returns the current expo, or nil on expo-agnostic routes.
+func ExpoFromCtx(ctx context.Context) *domain.Expo {
+	v, _ := ctx.Value(ctxExpo).(*domain.Expo)
 	return v
 }
 
@@ -235,4 +244,79 @@ func publicCacheMW(next http.Handler) http.Handler {
 		}
 		next.ServeHTTP(w, r)
 	})
+}
+
+// ---------- Expo scoping ----------
+
+// expoCtxMW resolves the {expo} URL segment into a domain.Expo for the public
+// site. Unknown or inactive slugs fall through to the styled 404.
+func expoCtxMW(expos *db.ExpoRepo, notFound http.HandlerFunc) func(http.Handler) http.Handler {
+	return func(next http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			id := chi.URLParam(r, "expo")
+			e, err := expos.ByID(r.Context(), id)
+			if err != nil || !e.Active {
+				notFound(w, r)
+				return
+			}
+			next.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), ctxExpo, &e)))
+		})
+	}
+}
+
+// adminExpoMW resolves the admin console's working expo from the "admin_expo"
+// cookie (default "ritf") so every admin page is scoped without URL changes.
+func adminExpoMW(expos *db.ExpoRepo) func(http.Handler) http.Handler {
+	return func(next http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			id := "ritf"
+			if c, err := r.Cookie("admin_expo"); err == nil && c.Value != "" {
+				id = c.Value
+			}
+			e, err := expos.ByID(r.Context(), id)
+			if err != nil && id != "ritf" {
+				e, err = expos.ByID(r.Context(), "ritf")
+			}
+			if err != nil {
+				http.Error(w, "server error", http.StatusInternalServerError)
+				return
+			}
+			next.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), ctxExpo, &e)))
+		})
+	}
+}
+
+// myExpoMW resolves the exhibitor's working expo: the "my_expo" cookie when it
+// matches one of their profiles, otherwise their first profile's expo (ritf as
+// the last resort). Runs after requireRoleMW so the session is present.
+func myExpoMW(exh *db.ExhibitorRepo, expos *db.ExpoRepo) func(http.Handler) http.Handler {
+	return func(next http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			want := ""
+			if c, err := r.Cookie("my_expo"); err == nil {
+				want = c.Value
+			}
+			chosen := ""
+			if s := SessionFromCtx(r.Context()); s != nil {
+				if profiles, err := exh.ListByUser(r.Context(), s.UserID); err == nil && len(profiles) > 0 {
+					chosen = profiles[0].ExpoID
+					for _, p := range profiles {
+						if p.ExpoID == want {
+							chosen = want
+							break
+						}
+					}
+				}
+			}
+			if chosen == "" {
+				chosen = "ritf"
+			}
+			e, err := expos.ByID(r.Context(), chosen)
+			if err != nil {
+				http.Error(w, "server error", http.StatusInternalServerError)
+				return
+			}
+			next.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), ctxExpo, &e)))
+		})
+	}
 }

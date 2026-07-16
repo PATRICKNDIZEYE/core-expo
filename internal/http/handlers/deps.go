@@ -5,10 +5,12 @@ package handlers
 
 import (
 	"bytes"
+	"context"
 	"log/slog"
 	"net/http"
 	"net/url"
 	"strings"
+	"sync"
 
 	"github.com/patrickndizeye/expo-hub/internal/analytics"
 	"github.com/patrickndizeye/expo-hub/internal/auth"
@@ -28,6 +30,7 @@ import (
 type CtxLookup interface {
 	Session(*http.Request) any // returns *domain.Session or nil
 	VisitorID(*http.Request) string
+	Expo(*http.Request) any // returns *domain.Expo or nil
 }
 
 type Deps struct {
@@ -40,12 +43,45 @@ type Deps struct {
 	Ctx    CtxLookup
 	Notify *notify.Sender
 	Pay    *payments.Client
+
+	expoOnce sync.Once
+	expoIDs  map[string]bool
+}
+
+// knownExpo reports whether id is a real, active expo. Expo IDs are fixed at
+// migration time, so one lazy load per process is enough.
+func (d *Deps) knownExpo(ctx context.Context, id string) bool {
+	d.expoOnce.Do(func() {
+		d.expoIDs = map[string]bool{}
+		if list, err := d.DB.Expos.List(ctx); err == nil {
+			for _, e := range list {
+				d.expoIDs[e.ID] = true
+			}
+		}
+	})
+	return d.expoIDs[id]
 }
 
 // Session helper: returns nil for anonymous.
 func (d *Deps) Session(r *http.Request) *domain.Session {
 	s, _ := d.Ctx.Session(r).(*domain.Session)
 	return s
+}
+
+// Expo returns the current fair from the request context, or nil on
+// expo-agnostic routes (chooser, auth pages).
+func (d *Deps) Expo(r *http.Request) *domain.Expo {
+	e, _ := d.Ctx.Expo(r).(*domain.Expo)
+	return e
+}
+
+// Base returns the public URL prefix for the current expo ("/ritf"), or ""
+// when the request carries no expo context.
+func (d *Deps) Base(r *http.Request) string {
+	if e := d.Expo(r); e != nil {
+		return "/" + e.ID
+	}
+	return ""
 }
 
 // VisitorHash returns the HMAC of the visitor cookie (server-side identifier).
@@ -84,10 +120,31 @@ func (d *Deps) RenderWith(w http.ResponseWriter, r *http.Request, page, title st
 		q.Set("lang", l)
 		langURL[l] = r.URL.Path + "?" + q.Encode()
 	}
+	// The sidebar switcher lists every fair for admins, but only the fairs an
+	// exhibitor actually has a profile at (switching elsewhere would no-op).
+	var expos []domain.Expo
+	if layout == "app" && sess != nil {
+		all, _ := d.DB.Expos.List(r.Context())
+		if sess.Role == domain.RoleAdmin {
+			expos = all
+		} else if profiles, err := d.DB.Exhibitors.ListByUser(r.Context(), sess.UserID); err == nil {
+			for _, e := range all {
+				for _, p := range profiles {
+					if p.ExpoID == e.ID {
+						expos = append(expos, e)
+						break
+					}
+				}
+			}
+		}
+	}
 	v := &view.Data{
 		Title:   i18n.T(lang, title),
 		CSRF:    csrf,
 		User:    sess,
+		Expo:    d.Expo(r),
+		Expos:   expos,
+		Base:    d.Base(r),
 		Page:    pageData,
 		Flash:   r.URL.Query().Get("flash"),
 		Layout:  layout,

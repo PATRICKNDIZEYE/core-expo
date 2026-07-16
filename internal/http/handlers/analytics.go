@@ -31,6 +31,7 @@ var allowedEventKinds = map[string]struct{}{
 // ingestPayload is the JSON body the browser can POST to /a/e.
 type ingestPayload struct {
 	Kind        string         `json:"kind"`
+	Expo        string         `json:"expo,omitempty"`
 	BoothCode   string         `json:"booth,omitempty"`
 	ExhibitorID string         `json:"exhibitor,omitempty"` // UUID string
 	CategoryID  int            `json:"category,omitempty"`
@@ -61,6 +62,11 @@ func (d *Deps) AnalyticsIngest(w http.ResponseWriter, r *http.Request) {
 		Kind:        p.Kind,
 		SessionHash: d.VisitorHash(r),
 		OccurredAt:  time.Now().UTC(),
+	}
+	// The expo dimension must pass the FK, so validate against the known set;
+	// bad values are dropped rather than failing the whole ingest batch.
+	if p.Expo != "" && d.knownExpo(r.Context(), p.Expo) {
+		e.ExpoID = &p.Expo
 	}
 	if p.BoothCode != "" {
 		c := strings.ToUpper(p.BoothCode)

@@ -25,12 +25,13 @@ type adminDashboardData struct {
 
 func (d *Deps) AdminDashboard(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
-	kpis, _ := d.DB.Analytics.KPIs(ctx)
-	booths, _ := d.DB.Venue.CountBooths(ctx)
-	exhibs, _ := d.DB.Exhibitors.Counts(ctx)
-	top, _ := d.DB.Analytics.TopBooths24h(ctx, 10)
-	cats, _ := d.DB.Analytics.TopCategories24h(ctx, 8)
-	terms, _ := d.DB.Analytics.TopSearchTerms24h(ctx, 10)
+	expoID := d.Expo(r).ID
+	kpis, _ := d.DB.Analytics.KPIs(ctx, expoID)
+	booths, _ := d.DB.Venue.CountBooths(ctx, expoID)
+	exhibs, _ := d.DB.Exhibitors.Counts(ctx, expoID)
+	top, _ := d.DB.Analytics.TopBooths24h(ctx, expoID, 10)
+	cats, _ := d.DB.Analytics.TopCategories24h(ctx, expoID, 8)
+	terms, _ := d.DB.Analytics.TopSearchTerms24h(ctx, expoID, 10)
 	d.RenderApp(w, r, "admin_dashboard", "Admin", adminDashboardData{
 		KPIs: kpis, Booths: booths, Exhibs: exhibs,
 		TopBooths: top, TopCats: cats, Terms: terms,
@@ -52,16 +53,17 @@ func (d *Deps) AdminExhibitors(w http.ResponseWriter, r *http.Request) {
 	}
 	const size = 30
 
-	counts, _ := d.DB.Exhibitors.Counts(r.Context())
+	expoID := d.Expo(r).ID
+	counts, _ := d.DB.Exhibitors.Counts(r.Context(), expoID)
 	pager := BuildPageMeta(r, page, size, counts.Total)
 
-	rows, err := d.DB.Exhibitors.ListAdmin(r.Context(), size, (pager.Page-1)*size)
+	rows, err := d.DB.Exhibitors.ListAdmin(r.Context(), expoID, size, (pager.Page-1)*size)
 	if err != nil {
 		d.Log.Error("admin list", "err", err)
 		http.Error(w, "server error", 500)
 		return
 	}
-	avail, _ := d.DB.Venue.ListAvailableBooths(r.Context())
+	avail, _ := d.DB.Venue.ListAvailableBooths(r.Context(), expoID)
 	d.RenderApp(w, r, "admin_exhibitors", "Exhibitors", adminExhibitorsData{
 		Rows: rows, Available: avail, Pager: pager,
 	})
@@ -76,14 +78,14 @@ func (d *Deps) renderExhibitorRow(w http.ResponseWriter, r *http.Request, id uui
 			http.Error(w, "not found", 404)
 			return
 		}
-		avail, _ := d.DB.Venue.ListAvailableBooths(r.Context())
+		avail, _ := d.DB.Venue.ListAvailableBooths(r.Context(), d.Expo(r).ID)
 		sess := d.Session(r)
 		csrf := ""
 		if sess != nil {
 			csrf = sess.CSRF
 		}
 		d.Render(w, r, "admin_exhibitor_row", "row",
-			map[string]any{"Row": row, "CSRF": csrf, "Available": avail})
+			map[string]any{"Row": row, "CSRF": csrf, "Available": avail, "Base": d.Base(r)})
 		return
 	}
 	http.Redirect(w, r, "/admin/exhibitors?flash="+redirectFlash, http.StatusSeeOther)
@@ -128,7 +130,8 @@ func (d *Deps) AdminAssignBooth(w http.ResponseWriter, r *http.Request) {
 		d.renderExhibitorRow(w, r, id, "Pick+a+booth")
 		return
 	}
-	b, err := d.DB.Venue.BoothByCode(r.Context(), code)
+	expoID := d.Expo(r).ID
+	b, err := d.DB.Venue.BoothByCode(r.Context(), expoID, code)
 	if err != nil {
 		d.renderExhibitorRow(w, r, id, "Unknown+booth")
 		return
@@ -139,7 +142,7 @@ func (d *Deps) AdminAssignBooth(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	// Mark the booth as assigned in the status column too.
-	_ = d.DB.Venue.SetBoothStatus(r.Context(), code, "assigned")
+	_ = d.DB.Venue.SetBoothStatus(r.Context(), expoID, code, "assigned")
 	d.renderExhibitorRow(w, r, id, "Booth+assigned")
 }
 
@@ -164,14 +167,15 @@ func (d *Deps) AdminBooths(w http.ResponseWriter, r *http.Request) {
 	}
 	const size = 40
 
+	expoID := d.Expo(r).ID
 	filter := db.ListBoothsFilter{ZoneID: zoneID, Status: status, Limit: size}
-	total, _ := d.DB.Venue.CountBoothsFiltered(r.Context(), filter)
+	total, _ := d.DB.Venue.CountBoothsFiltered(r.Context(), expoID, filter)
 	pager := BuildPageMeta(r, page, size, total, "zone", "status")
 	filter.Offset = (pager.Page - 1) * size
 
-	rows, _ := d.DB.Venue.ListBoothsAdmin(r.Context(), filter)
-	counts, _ := d.DB.Venue.CountBooths(r.Context())
-	zones, _ := d.DB.Venue.ListZones(r.Context())
+	rows, _ := d.DB.Venue.ListBoothsAdmin(r.Context(), expoID, filter)
+	counts, _ := d.DB.Venue.CountBooths(r.Context(), expoID)
+	zones, _ := d.DB.Venue.ListZones(r.Context(), expoID)
 	d.RenderApp(w, r, "admin_booths", "Booths", adminBoothsData{
 		Rows: rows, Counts: counts, Zones: zones,
 		Statuses: []string{"available", "reserved", "assigned", "blocked"},
@@ -191,11 +195,12 @@ type adminAnalyticsData struct {
 }
 
 func (d *Deps) AdminAnalytics(w http.ResponseWriter, r *http.Request) {
-	kpis, _ := d.DB.Analytics.KPIs(r.Context())
-	top, _ := d.DB.Analytics.TopBooths24h(r.Context(), 25)
-	cats, _ := d.DB.Analytics.TopCategories24h(r.Context(), 12)
-	terms, _ := d.DB.Analytics.TopSearchTerms24h(r.Context(), 25)
-	hourly, _ := d.DB.Analytics.TrafficByHour(r.Context())
+	expoID := d.Expo(r).ID
+	kpis, _ := d.DB.Analytics.KPIs(r.Context(), expoID)
+	top, _ := d.DB.Analytics.TopBooths24h(r.Context(), expoID, 25)
+	cats, _ := d.DB.Analytics.TopCategories24h(r.Context(), expoID, 12)
+	terms, _ := d.DB.Analytics.TopSearchTerms24h(r.Context(), expoID, 25)
+	hourly, _ := d.DB.Analytics.TrafficByHour(r.Context(), expoID)
 	d.RenderApp(w, r, "admin_analytics", "Analytics", adminAnalyticsData{
 		KPIs: kpis, TopBooths: top, TopCats: cats, Terms: terms, Hourly: hourly,
 	})

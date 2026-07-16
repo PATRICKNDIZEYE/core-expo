@@ -154,9 +154,11 @@ func (d *Deps) MyAccountDeleteConfirm(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// Verified. Remove uploaded files first (the DB row cascade wipes the
-	// exhibitor reference we need to locate the directory).
-	if e, err := d.DB.Exhibitors.ByUser(r.Context(), u.ID); err == nil {
-		_ = os.RemoveAll(filepath.Join(d.Cfg.UploadDir, e.ID.String()))
+	// exhibitor references we need to locate the directories).
+	if profiles, err := d.DB.Exhibitors.ListByUser(r.Context(), u.ID); err == nil {
+		for _, e := range profiles {
+			_ = os.RemoveAll(filepath.Join(d.Cfg.UploadDir, e.ID.String()))
+		}
 	}
 	if err := d.DB.Users.Delete(r.Context(), u.ID); err != nil {
 		d.Log.Error("delete account", "err", err)

@@ -51,16 +51,17 @@ type planData struct {
 
 func (d *Deps) AdminBoothsPlan(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
-	booths, err := d.DB.Venue.ListBoothsPlan(ctx)
+	expo := d.Expo(r)
+	booths, err := d.DB.Venue.ListBoothsPlan(ctx, expo.ID)
 	if err != nil {
 		d.Log.Error("plan list", "err", err)
 		http.Error(w, "server error", 500)
 		return
 	}
-	zones, _ := d.DB.Venue.ListZones(ctx)
-	counts, _ := d.DB.Venue.CountBooths(ctx)
+	zones, _ := d.DB.Venue.ListZones(ctx, expo.ID)
+	counts, _ := d.DB.Venue.CountBooths(ctx, expo.ID)
 
-	spec := d.floorplanSpec(ctx)
+	spec := d.floorplanSpec(ctx, expo.ID)
 	vbX, vbY, vbW, vbH := venue.ViewBox(spec, 10)
 	viewBox := fmt.Sprintf("%.1f %.1f %.1f %.1f", vbX, vbY, vbW, vbH)
 	aspect := fmt.Sprintf("%.1f / %.1f", vbW, vbH)
@@ -77,7 +78,7 @@ func (d *Deps) AdminBoothsPlan(w http.ResponseWriter, r *http.Request) {
 		{"blocked", "Blocked", statusColor["blocked"].Fill},
 	}
 	d.RenderApp(w, r, "admin_booths_plan", "Floor plan", planData{
-		Scene:       venue.Scene(spec, zones, "RITF 2026 · FLOOR PLAN"),
+		Scene:       venue.Scene(spec, zones, strings.ToUpper(expo.ShortName)+" · FLOOR PLAN"),
 		SVGTiles:    tiles,
 		Zones:       zones,
 		Counts:      counts,
@@ -114,12 +115,13 @@ func (d *Deps) AdminBoothPanel(w http.ResponseWriter, r *http.Request) {
 // floor-plan tile recolours in place after status/assign changes.
 func (d *Deps) renderPanel(w http.ResponseWriter, r *http.Request, code, flashOK, flashErr string) {
 	code = strings.ToUpper(strings.TrimSpace(code))
-	b, err := d.DB.Venue.BoothWithExhibitorByCode(r.Context(), code)
+	expoID := d.Expo(r).ID
+	b, err := d.DB.Venue.BoothWithExhibitorByCode(r.Context(), expoID, code)
 	if err != nil {
 		http.Error(w, "booth not found", http.StatusNotFound)
 		return
 	}
-	exhibitors, _ := d.DB.Venue.ListAssignableExhibitors(r.Context())
+	exhibitors, _ := d.DB.Venue.ListAssignableExhibitors(r.Context(), expoID)
 
 	cur := ""
 	if b.ExhibitorID != nil {
@@ -164,7 +166,8 @@ func (d *Deps) AdminBoothStatusFromPlan(w http.ResponseWriter, r *http.Request) 
 		http.Error(w, "bad status", 400)
 		return
 	}
-	if err := d.DB.Venue.SetBoothStatus(r.Context(), code, status); err != nil {
+	expoID := d.Expo(r).ID
+	if err := d.DB.Venue.SetBoothStatus(r.Context(), expoID, code, status); err != nil {
 		d.Log.Error("booth status", "err", err)
 		if r.Header.Get("HX-Request") == "true" {
 			d.renderPanel(w, r, code, "", "Update failed")
@@ -176,7 +179,7 @@ func (d *Deps) AdminBoothStatusFromPlan(w http.ResponseWriter, r *http.Request) 
 	// If moving away from 'assigned', clear the exhibitor link so state stays
 	// consistent (an "assigned" status with no exhibitor is confusing).
 	if status != "assigned" {
-		_ = d.DB.Venue.UnassignBoothByCode(r.Context(), code)
+		_ = d.DB.Venue.UnassignBoothByCode(r.Context(), expoID, code)
 	}
 	if r.Header.Get("HX-Request") == "true" {
 		d.renderPanel(w, r, code, "Status updated", "")
@@ -194,15 +197,16 @@ func (d *Deps) AdminBoothAssign(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	exhIDStr := strings.TrimSpace(r.PostFormValue("exhibitor_id"))
+	expoID := d.Expo(r).ID
 
 	if exhIDStr == "" {
 		// Empty selection = clear assignment.
-		if err := d.DB.Venue.UnassignBoothByCode(r.Context(), code); err != nil {
+		if err := d.DB.Venue.UnassignBoothByCode(r.Context(), expoID, code); err != nil {
 			d.Log.Error("unassign", "err", err)
 			d.renderPanel(w, r, code, "", "Could not unassign")
 			return
 		}
-		_ = d.DB.Venue.SetBoothStatus(r.Context(), code, "available")
+		_ = d.DB.Venue.SetBoothStatus(r.Context(), expoID, code, "available")
 		d.renderPanel(w, r, code, "Cleared", "")
 		return
 	}
@@ -212,7 +216,7 @@ func (d *Deps) AdminBoothAssign(w http.ResponseWriter, r *http.Request) {
 		d.renderPanel(w, r, code, "", "Invalid exhibitor id")
 		return
 	}
-	booth, err := d.DB.Venue.BoothByCode(r.Context(), code)
+	booth, err := d.DB.Venue.BoothByCode(r.Context(), expoID, code)
 	if err != nil {
 		if errors.Is(err, db.ErrNotFound) {
 			http.Error(w, "booth not found", 404)
@@ -226,7 +230,7 @@ func (d *Deps) AdminBoothAssign(w http.ResponseWriter, r *http.Request) {
 		d.renderPanel(w, r, code, "", "Assignment failed")
 		return
 	}
-	_ = d.DB.Venue.SetBoothStatus(r.Context(), code, "assigned")
+	_ = d.DB.Venue.SetBoothStatus(r.Context(), expoID, code, "assigned")
 	d.renderPanel(w, r, code, "Assigned", "")
 }
 
@@ -257,7 +261,7 @@ func (d *Deps) AdminBoothGeometry(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "out of range", 400)
 		return
 	}
-	if err := d.DB.Venue.UpdateBoothGeometry(r.Context(), code, x0, y0, x1, y1); err != nil {
+	if err := d.DB.Venue.UpdateBoothGeometry(r.Context(), d.Expo(r).ID, code, x0, y0, x1, y1); err != nil {
 		if errors.Is(err, db.ErrNotFound) {
 			http.Error(w, "booth not found", 404)
 			return

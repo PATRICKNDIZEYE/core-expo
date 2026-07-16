@@ -40,13 +40,14 @@ type adminSponsorsData struct {
 
 func (d *Deps) AdminSponsors(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
-	rows, err := d.DB.Program.ListSponsorsAdmin(ctx)
+	expoID := d.Expo(r).ID
+	rows, err := d.DB.Program.ListSponsorsAdmin(ctx, expoID)
 	if err != nil {
 		d.Log.Error("admin sponsors", "err", err)
 		http.Error(w, "server error", 500)
 		return
 	}
-	exhibitors, _ := d.DB.Exhibitors.ListPublic(ctx, db.ListPublicFilter{Limit: 500})
+	exhibitors, _ := d.DB.Exhibitors.ListPublic(ctx, expoID, db.ListPublicFilter{Limit: 500})
 	d.RenderApp(w, r, "admin_sponsors", "Sponsors", adminSponsorsData{
 		Rows: rows, Tiers: sponsorTiers, ExhibitorOpts: exhibitorOptions(exhibitors),
 	})
@@ -93,6 +94,7 @@ func (d *Deps) AdminSponsorCreate(w http.ResponseWriter, r *http.Request) {
 	} else if u != "" {
 		s.LogoURL = u
 	}
+	s.ExpoID = d.Expo(r).ID
 	if err := d.DB.Program.CreateSponsor(r.Context(), s); err != nil {
 		d.Log.Error("create sponsor", "err", err)
 		d.RedirectFlash(w, r, "/admin/sponsors", "Could not save — is the name already used?")
@@ -154,13 +156,14 @@ type adminPromotionsData struct {
 
 func (d *Deps) AdminPromotions(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
-	rows, err := d.DB.Program.ListPromotionsAdmin(ctx)
+	expoID := d.Expo(r).ID
+	rows, err := d.DB.Program.ListPromotionsAdmin(ctx, expoID)
 	if err != nil {
 		d.Log.Error("admin promotions", "err", err)
 		http.Error(w, "server error", 500)
 		return
 	}
-	exhibitors, _ := d.DB.Exhibitors.ListPublic(ctx, db.ListPublicFilter{Limit: 500})
+	exhibitors, _ := d.DB.Exhibitors.ListPublic(ctx, expoID, db.ListPublicFilter{Limit: 500})
 	d.RenderApp(w, r, "admin_promotions", "Promotions", adminPromotionsData{
 		Rows: rows, Slots: promotionSlots, ExhibitorOpts: exhibitorOptions(exhibitors), Now: time.Now(),
 	})
@@ -190,7 +193,7 @@ func (d *Deps) AdminPromotionCreate(w http.ResponseWriter, r *http.Request) {
 		d.RedirectFlash(w, r, "/admin/promotions", "End must be after start.")
 		return
 	}
-	if err := d.DB.Program.CreatePromotion(r.Context(), exhID, slot, starts, ends); err != nil {
+	if err := d.DB.Program.CreatePromotion(r.Context(), d.Expo(r).ID, exhID, slot, starts, ends); err != nil {
 		d.Log.Error("create promotion", "err", err)
 		d.RedirectFlash(w, r, "/admin/promotions", "Could not create promotion.")
 		return
@@ -224,7 +227,7 @@ type adminEventsData struct {
 }
 
 func (d *Deps) AdminEvents(w http.ResponseWriter, r *http.Request) {
-	rows, err := d.DB.Program.ListEventsAdmin(r.Context())
+	rows, err := d.DB.Program.ListEventsAdmin(r.Context(), d.Expo(r).ID)
 	if err != nil {
 		d.Log.Error("admin events", "err", err)
 		http.Error(w, "server error", 500)
@@ -299,6 +302,7 @@ func (d *Deps) AdminEventCreate(w http.ResponseWriter, r *http.Request) {
 	} else if u != "" {
 		ev.ImageURL = u
 	}
+	ev.ExpoID = d.Expo(r).ID
 	if err := d.DB.Program.CreateEvent(r.Context(), ev); err != nil {
 		d.Log.Error("create event", "err", err)
 		d.RedirectFlash(w, r, "/admin/events", "Could not save — is the slug already used?")

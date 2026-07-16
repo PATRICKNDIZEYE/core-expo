@@ -35,6 +35,8 @@ type registerPage struct {
 	Phone       string
 	Channel     string // "email" | "whatsapp"
 	Error       string
+	Expo        string        // selected expo id
+	Expos       []domain.Expo // active fairs for the picker
 }
 
 type verifyPage struct {
@@ -267,7 +269,12 @@ func (d *Deps) RegisterForm(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, roleHome(d.Session(r).Role), http.StatusSeeOther)
 		return
 	}
-	d.RenderWith(w, r, "register", "Register", registerPage{}, "auth", nil)
+	expos, _ := d.DB.Expos.List(r.Context())
+	sel := r.URL.Query().Get("expo")
+	if !d.knownExpo(r.Context(), sel) {
+		sel = "ritf"
+	}
+	d.RenderWith(w, r, "register", "Register", registerPage{Expo: sel, Expos: expos}, "auth", nil)
 }
 
 func (d *Deps) RegisterSubmit(w http.ResponseWriter, r *http.Request) {
@@ -280,14 +287,20 @@ func (d *Deps) RegisterSubmit(w http.ResponseWriter, r *http.Request) {
 	business := strings.TrimSpace(r.PostFormValue("business"))
 	phoneRaw := strings.TrimSpace(r.PostFormValue("phone"))
 	pw := r.PostFormValue("password")
+	expoID := r.PostFormValue("expo")
+	if !d.knownExpo(r.Context(), expoID) {
+		expoID = "ritf"
+	}
 
 	// WhatsApp delivery is disabled for now — codes always go by email.
 	channel := notify.ChannelEmail
 
 	fail := func(msg string) {
+		expos, _ := d.DB.Expos.List(r.Context())
 		d.RenderWith(w, r, "register", "Register", registerPage{
 			Email: email, DisplayName: displayName, Business: business,
 			Phone: phoneRaw, Channel: channel, Error: msg,
+			Expo: expoID, Expos: expos,
 		}, "auth", nil)
 	}
 
@@ -329,7 +342,7 @@ func (d *Deps) RegisterSubmit(w http.ResponseWriter, r *http.Request) {
 	if slug == "" {
 		slug = slugify(u.ID.String()[:8])
 	}
-	if _, err := d.DB.Exhibitors.Create(r.Context(), u.ID, business, slug); err != nil {
+	if _, err := d.DB.Exhibitors.Create(r.Context(), expoID, u.ID, business, slug); err != nil {
 		d.Log.Error("create exhibitor", "err", err)
 		// Best-effort: user account exists but exhibitor row failed. /my will
 		// prompt to complete setup once they verify and log in.

@@ -29,34 +29,39 @@ type mapData struct {
 	FocusCode   string // ?b=CODE deep link
 }
 
-// floorplanSpec loads the saved spec, falling back to the built-in default
-// when the floor plan was never saved (or the stored JSON is corrupt).
-func (d *Deps) floorplanSpec(ctx context.Context) venue.Spec {
-	if raw, err := d.DB.Venue.GetFloorplanSpec(ctx); err == nil {
+// floorplanSpec loads the saved spec, falling back to the built-in RITF
+// default (or a blank canvas for other expos) when the floor plan was never
+// saved or the stored JSON is corrupt.
+func (d *Deps) floorplanSpec(ctx context.Context, expoID string) venue.Spec {
+	if raw, err := d.DB.Venue.GetFloorplanSpec(ctx, expoID); err == nil {
 		if s, err := venue.ParseSpec(raw); err == nil {
 			return s
 		}
-		d.Log.Error("floorplan spec unparseable, using default")
+		d.Log.Error("floorplan spec unparseable, using default", "expo", expoID)
 	}
-	return venue.DefaultSpec()
+	if expoID == "ritf" {
+		return venue.DefaultSpec()
+	}
+	return venue.BlankSpec()
 }
 
 func (d *Deps) MapPage(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
-	booths, err := d.DB.Venue.ListBoothsPlan(ctx)
+	expo := d.Expo(r)
+	booths, err := d.DB.Venue.ListBoothsPlan(ctx, expo.ID)
 	if err != nil {
 		d.Log.Error("map list", "err", err)
 		http.Error(w, "server error", 500)
 		return
 	}
-	zones, _ := d.DB.Venue.ListZones(ctx)
-	counts, _ := d.DB.Venue.CountBooths(ctx)
+	zones, _ := d.DB.Venue.ListZones(ctx, expo.ID)
+	counts, _ := d.DB.Venue.CountBooths(ctx, expo.ID)
 
-	spec := d.floorplanSpec(ctx)
+	spec := d.floorplanSpec(ctx, expo.ID)
 	vbX, vbY, vbW, vbH := venue.ViewBox(spec, 10)
 	tiles := make([]string, 0, len(booths))
 	for _, b := range booths {
-		tiles = append(tiles, renderPublicRect(b))
+		tiles = append(tiles, renderPublicRect(b, d.Base(r)))
 	}
 
 	// Search index: every booth; occupied ones carry the exhibitor name.
@@ -81,7 +86,7 @@ func (d *Deps) MapPage(w http.ResponseWriter, r *http.Request) {
 	focus := strings.ToUpper(strings.TrimSpace(r.URL.Query().Get("b")))
 
 	d.Render(w, r, "map", "map.title", mapData{
-		Scene:       venue.Scene(spec, zones, "RITF 2026 · VISITOR MAP"),
+		Scene:       venue.Scene(spec, zones, strings.ToUpper(expo.ShortName)+" · VISITOR MAP"),
 		SVGTiles:    tiles,
 		Zones:       zones,
 		Counts:      counts,
@@ -103,14 +108,15 @@ type mapCardData struct {
 
 func (d *Deps) MapBoothCard(w http.ResponseWriter, r *http.Request) {
 	code := strings.ToUpper(chi.URLParam(r, "code"))
-	b, err := d.DB.Venue.BoothWithExhibitorByCode(r.Context(), code)
+	expo := d.Expo(r)
+	b, err := d.DB.Venue.BoothWithExhibitorByCode(r.Context(), expo.ID, code)
 	if err != nil {
 		http.Error(w, "booth not found", http.StatusNotFound)
 		return
 	}
 	var pub *domain.PublicExhibitor
 	if b.ExhibitorName != nil {
-		if e, err := d.DB.Exhibitors.PublicByBoothCode(r.Context(), code); err == nil {
+		if e, err := d.DB.Exhibitors.PublicByBoothCode(r.Context(), expo.ID, code); err == nil {
 			pub = &e
 		} else if !errors.Is(err, db.ErrNotFound) {
 			d.Log.Error("map card exhibitor", "err", err)
@@ -129,7 +135,7 @@ func (d *Deps) MapBoothCard(w http.ResponseWriter, r *http.Request) {
 // style: occupied booths take a pale wash of their zone colour, free booths
 // stay white, reserved/blocked go muted. A small dot marks the door. Every
 // tile opens the public booth card via HTMX.
-func renderPublicRect(b db.BoothPlanRow) string {
+func renderPublicRect(b db.BoothPlanRow, base string) string {
 	const inset = 0.18
 	w := b.X1 - b.X0
 	h := b.Y1 - b.Y0
@@ -169,7 +175,7 @@ func renderPublicRect(b db.BoothPlanRow) string {
 
 	return fmt.Sprintf(
 		`<g id="tile-%s" class="tile" data-code="%s" data-zone="%s"
-		    hx-get="/map/%s/card" hx-target="#map-card" hx-swap="innerHTML"
+		    hx-get="%s/map/%s/card" hx-target="#map-card" hx-swap="innerHTML"
 		    style="cursor:pointer">
 		  <rect x="%.2f" y="%.2f" width="%.2f" height="%.2f" rx="0.45"
 		        fill="%s" stroke="%s" stroke-width="0.24"%s>
@@ -178,7 +184,7 @@ func renderPublicRect(b db.BoothPlanRow) string {
 		  <circle cx="%.2f" cy="%.2f" r="0.28" fill="%s" opacity="0.7" pointer-events="none"/>%s
 		</g>`,
 		b.Code, b.Code, b.ZoneID,
-		b.Code,
+		base, b.Code,
 		b.X0+inset, svgY+inset, w-2*inset, h-2*inset,
 		fill, stroke, dash,
 		escapeSVG(title),

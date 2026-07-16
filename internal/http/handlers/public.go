@@ -15,6 +15,24 @@ import (
 // pageSize is the number of storefront cards per browse page.
 const pageSize = 24
 
+// ---------- Expo chooser (landing page) ----------
+
+type chooserData struct {
+	Expos []domain.Expo
+}
+
+// ExpoChooser is the root landing page: pick a fair, then everything public
+// lives under /{expo}/….
+func (d *Deps) ExpoChooser(w http.ResponseWriter, r *http.Request) {
+	expos, err := d.DB.Expos.List(r.Context())
+	if err != nil {
+		d.Log.Error("list expos", "err", err)
+		http.Error(w, "server error", 500)
+		return
+	}
+	d.Render(w, r, "expo_chooser", "chooser.title", chooserData{Expos: expos})
+}
+
 // ---------- Home ----------
 
 type homeData struct {
@@ -23,15 +41,17 @@ type homeData struct {
 	Categories []domain.Category
 	Booths     db.BoothCounts
 	Exhibitors db.ExhibitorCounts
+	FeeFmt     string
 }
 
 func (d *Deps) Home(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
-	promoted, _ := d.DB.Program.PromotedExhibitors(ctx, "", 8)
-	featured, _ := d.DB.Exhibitors.ListPublic(ctx, db.ListPublicFilter{Limit: 8})
+	expo := d.Expo(r)
+	promoted, _ := d.DB.Program.PromotedExhibitors(ctx, expo.ID, "", 8)
+	featured, _ := d.DB.Exhibitors.ListPublic(ctx, expo.ID, db.ListPublicFilter{Limit: 8})
 	cats, _ := d.DB.Venue.ListCategories(ctx)
-	boothCounts, _ := d.DB.Venue.CountBooths(ctx)
-	exhCounts, _ := d.DB.Exhibitors.Counts(ctx)
+	boothCounts, _ := d.DB.Venue.CountBooths(ctx, expo.ID)
+	exhCounts, _ := d.DB.Exhibitors.Counts(ctx, expo.ID)
 
 	d.Render(w, r, "home", "Home", homeData{
 		Promoted:   promoted,
@@ -39,6 +59,7 @@ func (d *Deps) Home(w http.ResponseWriter, r *http.Request) {
 		Categories: cats,
 		Booths:     boothCounts,
 		Exhibitors: exhCounts,
+		FeeFmt:     fmtThousands(expo.FeeRWF),
 	})
 }
 
@@ -61,12 +82,13 @@ func (d *Deps) StandsList(w http.ResponseWriter, r *http.Request) {
 		page = 1
 	}
 
+	expo := d.Expo(r)
 	filter := db.ListPublicFilter{Query: q, CategoryID: catID, Limit: pageSize, Offset: (page - 1) * pageSize}
-	total, _ := d.DB.Exhibitors.CountPublic(ctx, filter)
+	total, _ := d.DB.Exhibitors.CountPublic(ctx, expo.ID, filter)
 	pager := BuildPageMeta(r, page, pageSize, total, "q", "cat")
 	// Re-fetch using the clamped page so out-of-range URLs still show real data.
 	filter.Offset = (pager.Page - 1) * pageSize
-	rows, err := d.DB.Exhibitors.ListPublic(ctx, filter)
+	rows, err := d.DB.Exhibitors.ListPublic(ctx, expo.ID, filter)
 	if err != nil {
 		d.Log.Error("list public", "err", err)
 		http.Error(w, "server error", 500)
@@ -98,7 +120,7 @@ type storefrontData struct {
 
 func (d *Deps) StandsShow(w http.ResponseWriter, r *http.Request) {
 	code := strings.ToUpper(chi.URLParam(r, "code"))
-	e, err := d.DB.Exhibitors.PublicByBoothCode(r.Context(), code)
+	e, err := d.DB.Exhibitors.PublicByBoothCode(r.Context(), d.Expo(r).ID, code)
 	d.renderStorefront(w, r, e, err)
 }
 
@@ -106,7 +128,7 @@ func (d *Deps) StandsShow(w http.ResponseWriter, r *http.Request) {
 // booth assigned yet (no booth code to link by).
 func (d *Deps) StandBySlug(w http.ResponseWriter, r *http.Request) {
 	slug := strings.ToLower(chi.URLParam(r, "slug"))
-	e, err := d.DB.Exhibitors.PublicBySlug(r.Context(), slug)
+	e, err := d.DB.Exhibitors.PublicBySlug(r.Context(), d.Expo(r).ID, slug)
 	d.renderStorefront(w, r, e, err)
 }
 
@@ -137,7 +159,7 @@ func (d *Deps) renderStorefront(w http.ResponseWriter, r *http.Request, e domain
 
 func (d *Deps) Search(w http.ResponseWriter, r *http.Request) {
 	// Search is just the stands list with q pre-populated.
-	http.Redirect(w, r, "/stands?"+r.URL.Query().Encode(), http.StatusSeeOther)
+	http.Redirect(w, r, d.Base(r)+"/stands?"+r.URL.Query().Encode(), http.StatusSeeOther)
 }
 
 // ---------- Sponsors ----------
@@ -153,7 +175,7 @@ type sponsorsData struct {
 }
 
 func (d *Deps) Sponsors(w http.ResponseWriter, r *http.Request) {
-	sponsors, err := d.DB.Program.ListActiveSponsors(r.Context())
+	sponsors, err := d.DB.Program.ListActiveSponsors(r.Context(), d.Expo(r).ID)
 	if err != nil {
 		d.Log.Error("list sponsors", "err", err)
 		http.Error(w, "server error", 500)
@@ -195,8 +217,9 @@ type liveData struct {
 
 func (d *Deps) LivePage(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
-	kpis, _ := d.DB.Analytics.KPIs(ctx)
-	top, _ := d.DB.Analytics.TopBooths24h(ctx, 10)
+	expo := d.Expo(r)
+	kpis, _ := d.DB.Analytics.KPIs(ctx, expo.ID)
+	top, _ := d.DB.Analytics.TopBooths24h(ctx, expo.ID, 10)
 	pd := liveData{KPIs: kpis, TopBooths: top}
 
 	if r.Header.Get("HX-Request") == "true" {

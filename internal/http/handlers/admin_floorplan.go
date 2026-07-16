@@ -30,12 +30,19 @@ type floorplanData struct {
 
 func (d *Deps) AdminFloorplan(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
-	spec := d.floorplanSpec(ctx)
-	zones, _ := d.DB.Venue.ListZones(ctx)
+	expo := d.Expo(r)
+	spec := d.floorplanSpec(ctx, expo.ID)
+	zones, _ := d.DB.Venue.ListZones(ctx, expo.ID)
 	booths := venue.GenerateBooths(spec)
 
+	// The "reset" spec matches what a fresh expo would get: the Gikondo
+	// layout for RITF, a blank canvas for everything else.
+	def := venue.BlankSpec()
+	if expo.ID == "ritf" {
+		def = venue.DefaultSpec()
+	}
 	specJSON, _ := json.Marshal(spec) // json.Marshal HTML-escapes <>&, safe to inline
-	defJSON, _ := json.Marshal(venue.DefaultSpec())
+	defJSON, _ := json.Marshal(def)
 	vbX, vbY, vbW, vbH := venue.ViewBox(spec, 10)
 
 	d.RenderApp(w, r, "admin_floorplan", "Plan editor", floorplanData{
@@ -43,7 +50,7 @@ func (d *Deps) AdminFloorplan(w http.ResponseWriter, r *http.Request) {
 		DefaultJSON: string(defJSON),
 		ViewBox:     fmt.Sprintf("%.1f %.1f %.1f %.1f", vbX, vbY, vbW, vbH),
 		AspectRatio: fmt.Sprintf("%.1f / %.1f", vbW, vbH),
-		Scene:       venue.Scene(spec, zones, "RITF 2026 · PLAN PREVIEW") + renderGhostBooths(booths),
+		Scene:       venue.Scene(spec, zones, strings.ToUpper(expo.ShortName)+" · PLAN PREVIEW") + renderGhostBooths(booths),
 		BoothCount:  len(booths),
 		Zones:       zones,
 	})
@@ -64,12 +71,13 @@ func (d *Deps) AdminFloorplanPreview(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, fmt.Sprintf("plan generates %d booths (max %d)", len(booths), maxBooths), http.StatusUnprocessableEntity)
 		return
 	}
-	zones, _ := d.DB.Venue.ListZones(r.Context())
+	expo := d.Expo(r)
+	zones, _ := d.DB.Venue.ListZones(r.Context(), expo.ID)
 	vbX, vbY, vbW, vbH := venue.ViewBox(spec, 10)
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.Header().Set("X-Booth-Count", strconv.Itoa(len(booths)))
 	w.Header().Set("X-View-Box", fmt.Sprintf("%.1f %.1f %.1f %.1f", vbX, vbY, vbW, vbH))
-	_, _ = io.WriteString(w, venue.Scene(spec, zones, "RITF 2026 · PLAN PREVIEW")+renderGhostBooths(booths))
+	_, _ = io.WriteString(w, venue.Scene(spec, zones, strings.ToUpper(expo.ShortName)+" · PLAN PREVIEW")+renderGhostBooths(booths))
 }
 
 // ---------- POST /admin/floorplan ----------
@@ -84,7 +92,8 @@ func (d *Deps) AdminFloorplanSave(w http.ResponseWriter, r *http.Request) {
 		d.RedirectFlash(w, r, "/admin/floorplan", "Invalid plan: "+err.Error())
 		return
 	}
-	zones, _ := d.DB.Venue.ListZones(ctx)
+	expoID := d.Expo(r).ID
+	zones, _ := d.DB.Venue.ListZones(ctx, expoID)
 	known := make(map[string]bool, len(zones))
 	for _, z := range zones {
 		known[z.ID] = true
@@ -105,12 +114,12 @@ func (d *Deps) AdminFloorplanSave(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	raw, _ := json.Marshal(spec)
-	if err := d.DB.Venue.SaveFloorplanSpec(ctx, raw); err != nil {
+	if err := d.DB.Venue.SaveFloorplanSpec(ctx, expoID, raw); err != nil {
 		d.Log.Error("floorplan save", "err", err)
 		d.RedirectFlash(w, r, "/admin/floorplan", "Could not save the plan")
 		return
 	}
-	up, del, err := d.DB.Venue.ApplyBooths(ctx, booths)
+	up, del, err := d.DB.Venue.ApplyBooths(ctx, expoID, booths)
 	if err != nil {
 		d.Log.Error("floorplan apply booths", "err", err)
 		d.RedirectFlash(w, r, "/admin/floorplan", "Plan saved, but booth regeneration failed")
