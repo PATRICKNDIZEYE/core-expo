@@ -16,8 +16,11 @@
         extend: {
           colors: {
             brand: {
-              DEFAULT: '#d96e34', 50: '#fdf3ec', 100: '#fbe3d2', 200: '#f6c6a4',
-              500: '#e07f47', 600: '#d96e34', 700: '#b5502a', 800: '#93401f', 900: '#763317',
+              DEFAULT: 'rgb(var(--brand-600) / <alpha-value>)',
+              50:  'rgb(var(--brand-50) / <alpha-value>)',  100: 'rgb(var(--brand-100) / <alpha-value>)',
+              200: 'rgb(var(--brand-200) / <alpha-value>)', 500: 'rgb(var(--brand-500) / <alpha-value>)',
+              600: 'rgb(var(--brand-600) / <alpha-value>)', 700: 'rgb(var(--brand-700) / <alpha-value>)',
+              800: 'rgb(var(--brand-800) / <alpha-value>)', 900: 'rgb(var(--brand-900) / <alpha-value>)',
             },
             slate: {
               bg: '#fdf8ee', surface: '#ffffff', muted: '#8a7358',
@@ -41,6 +44,7 @@
       }
     }
   </script>
+  {{ template "theme_css" }}
   <style>
     html, body { font-family: 'Montserrat', ui-sans-serif, system-ui, sans-serif; background: #fdf8ee; color: #3b2a1c; }
     .htmx-indicator { opacity: 0; transition: opacity .2s; }
@@ -51,13 +55,13 @@
     ::-webkit-scrollbar-track { background: transparent; }
     [x-cloak] { display: none !important; }
     .sidebar-item.active { background: rgba(255,255,255,.08); color: #fff; }
-    .sidebar-item.active .sidebar-dot { background: #e07f47; }
+    .sidebar-item.active .sidebar-dot { background: rgb(var(--brand-500)); }
   </style>
   <script src="https://unpkg.com/htmx.org@2.0.3/dist/htmx.min.js" defer crossorigin></script>
   <script src="https://unpkg.com/alpinejs@3.14.1/dist/cdn.min.js" defer crossorigin></script>
   <script src="/static/js/analytics.js" defer></script>
 </head>
-<body class="min-h-screen bg-slate-bg text-slate-ink antialiased" x-data="{ open: false }">
+<body class="min-h-screen bg-slate-bg text-slate-ink antialiased" x-data="{ open: false }"{{ if .Expo }} data-expo="{{ .Expo.ID }}"{{ end }}>
 
   <!-- Mobile backdrop -->
   <div x-show="open" x-transition.opacity class="fixed inset-0 z-30 bg-slate-deep/50 lg:hidden" @click="open = false" x-cloak></div>

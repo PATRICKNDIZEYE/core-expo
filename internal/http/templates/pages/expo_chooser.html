@@ -8,7 +8,7 @@
 
   <div class="mt-8 sm:mt-10 grid gap-5 md:grid-cols-2">
     {{ range .Page.Expos }}
-    <a href="/{{ .ID }}"
+    <a href="/{{ .ID }}" data-expo="{{ .ID }}"
        class="group relative flex flex-col rounded-lg bg-white border border-slate-soft hover:border-brand-200 shadow-card hover:shadow-elev p-7 sm:p-8 transition">
       <div class="text-[11px] uppercase tracking-widest text-brand-700 font-bold">{{ .Name }}</div>
       <h2 class="mt-2 text-2xl sm:text-3xl font-black tracking-tight text-slate-ink leading-tight group-hover:text-brand-700 transition">
