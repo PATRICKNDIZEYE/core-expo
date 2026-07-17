@@ -26,6 +26,16 @@ func GenerateBooths(s Spec) []domain.Booth {
 		}
 		rowByZone[b.Zone] = blockBooths(b, row, &out)
 	}
+	for _, fb := range s.FixedBooths {
+		out = append(out, domain.Booth{
+			Code:   fb.Code,
+			ZoneID: fb.Zone,
+			X0:     fb.X0, Y0: fb.Y0, X1: fb.X1, Y1: fb.Y1,
+			DoorX:  fb.DoorX,
+			DoorY:  fb.DoorY,
+			Status: "available",
+		})
+	}
 	return out
 }
 

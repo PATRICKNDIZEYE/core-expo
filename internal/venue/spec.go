@@ -11,6 +11,10 @@ import (
 	"fmt"
 )
 
+// maxFixedBooths caps how many pre-computed booths a spec may carry — mirrors
+// the Blocks/POIs/Corridors caps below, protecting the DB and SVG the same way.
+const maxFixedBooths = 500
+
 // Rect is an axis-aligned rectangle in world metres (y0 south, y1 north).
 type Rect struct {
 	X0 float64 `json:"x0"`
@@ -42,13 +46,13 @@ type Block struct {
 	Y0        float64 `json:"y0"`
 	X1        float64 `json:"x1"`
 	Y1        float64 `json:"y1"`
-	BoothW    float64 `json:"boothW"`    // booth width along the row
-	BoothD    float64 `json:"boothD"`    // booth depth
-	Rows      string  `json:"rows"`      // "double" = back-to-back pairs, "single"
-	RowAisle  float64 `json:"rowAisle"`  // aisle between rows
-	RunBooths int     `json:"runBooths"` // booths per run before a sub-aisle
-	SubAisle  float64 `json:"subAisle"`  // width of sub-aisles
-	Orient    string  `json:"orient"`    // "h" = rows run east-west, "v" = north-south
+	BoothW    float64 `json:"boothW"`         // booth width along the row
+	BoothD    float64 `json:"boothD"`         // booth depth
+	Rows      string  `json:"rows"`           // "double" = back-to-back pairs, "single"
+	RowAisle  float64 `json:"rowAisle"`       // aisle between rows
+	RunBooths int     `json:"runBooths"`      // booths per run before a sub-aisle
+	SubAisle  float64 `json:"subAisle"`       // width of sub-aisles
+	Orient    string  `json:"orient"`         // "h" = rows run east-west, "v" = north-south
 	Face      int     `json:"face,omitempty"` // door side for single rows: 1 or -1 (default -1)
 }
 
@@ -60,23 +64,42 @@ type POI struct {
 	Y    float64 `json:"y"`
 }
 
+// FixedBooth is a pre-computed booth rectangle that bypasses the Block grid
+// algorithm entirely. Some venues (AgriShow's Mulindi ground) are irregular —
+// paired strips, oddly-shaped halls, a livestock row — and don't fit the
+// parametric row/column model that GenerateBooths derives from Blocks. A
+// FixedBooth carries exactly the geometry a Block would have produced, so it
+// flows through the same booth pipeline (ApplyBooths, the admin plan editor,
+// the public map) without every consumer needing to know where it came from.
+type FixedBooth struct {
+	Code  string  `json:"code"`
+	Zone  string  `json:"zone"`
+	X0    float64 `json:"x0"`
+	Y0    float64 `json:"y0"`
+	X1    float64 `json:"x1"`
+	Y1    float64 `json:"y1"`
+	DoorX float64 `json:"doorX"`
+	DoorY float64 `json:"doorY"`
+}
+
 // Spec is the complete editable floor plan. It is persisted as JSONB and
 // regenerating booths from it is idempotent (booth codes are stable).
 type Spec struct {
-	Site      Rect         `json:"site"`
-	Gate      Gate         `json:"gate"`
-	Plaza     Rect         `json:"plaza"`
-	Parking   Rect         `json:"parking"`
-	Gardens   []Rect       `json:"gardens"`
-	Loop      Loop         `json:"loop"`
-	CrossY    float64      `json:"crossY"`
-	SpineX    float64      `json:"spineX"`
-	FoodCourt Rect         `json:"foodCourt"`
-	Arena     Rect         `json:"arena"`
-	AdminBld  Rect         `json:"adminBld"`
-	Blocks    []Block      `json:"blocks"`
-	POIs      []POI        `json:"pois"`
-	Corridors [][4]float64 `json:"corridors"` // x0,y0,x1,y1 centrelines
+	Site        Rect         `json:"site"`
+	Gate        Gate         `json:"gate"`
+	Plaza       Rect         `json:"plaza"`
+	Parking     Rect         `json:"parking"`
+	Gardens     []Rect       `json:"gardens"`
+	Loop        Loop         `json:"loop"`
+	CrossY      float64      `json:"crossY"`
+	SpineX      float64      `json:"spineX"`
+	FoodCourt   Rect         `json:"foodCourt"`
+	Arena       Rect         `json:"arena"`
+	AdminBld    Rect         `json:"adminBld"`
+	Blocks      []Block      `json:"blocks"`
+	FixedBooths []FixedBooth `json:"fixedBooths,omitempty"`
+	POIs        []POI        `json:"pois"`
+	Corridors   [][4]float64 `json:"corridors"` // x0,y0,x1,y1 centrelines
 }
 
 // ParseSpec decodes and lightly validates a JSON spec.
@@ -112,6 +135,26 @@ func (s Spec) Validate() error {
 	}
 	if len(s.Gardens) > 50 {
 		return fmt.Errorf("too many gardens (max 50)")
+	}
+	if len(s.FixedBooths) > maxFixedBooths {
+		return fmt.Errorf("too many fixed booths (max %d)", maxFixedBooths)
+	}
+	seenCode := make(map[string]bool, len(s.FixedBooths))
+	for i, fb := range s.FixedBooths {
+		n := i + 1
+		if fb.Code == "" {
+			return fmt.Errorf("fixed booth %d: code is required", n)
+		}
+		if seenCode[fb.Code] {
+			return fmt.Errorf("fixed booth %d: duplicate code %q", n, fb.Code)
+		}
+		seenCode[fb.Code] = true
+		if fb.Zone == "" {
+			return fmt.Errorf("fixed booth %d (%s): zone is required", n, fb.Code)
+		}
+		if fb.X1 <= fb.X0 || fb.Y1 <= fb.Y0 {
+			return fmt.Errorf("fixed booth %d (%s): x1/y1 must exceed x0/y0", n, fb.Code)
+		}
 	}
 	for i, b := range s.Blocks {
 		n := i + 1

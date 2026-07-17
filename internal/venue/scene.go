@@ -68,6 +68,9 @@ func esc(s string) string {
 
 func parkingLot(s Spec) string {
 	p := s.Parking
+	if p.X1 <= p.X0 || p.Y1 <= p.Y0 {
+		return ""
+	}
 	var b strings.Builder
 	b.WriteString(rect(p.X0, p.Y0, p.X1, p.Y1, 3, `fill="#d9cdb4" stroke="#c4b493" stroke-width="0.6"`))
 	// stall lines: two banks with a drive lane through the middle
@@ -103,6 +106,9 @@ func corridors(s Spec) string {
 
 func plaza(s Spec) string {
 	p := s.Plaza
+	if p.X1 <= p.X0 || p.Y1 <= p.Y0 {
+		return ""
+	}
 	cx, cy := (p.X0+p.X1)/2, (p.Y0+p.Y1)/2
 	var b strings.Builder
 	b.WriteString(rect(p.X0, p.Y0, p.X1, p.Y1, 4, `fill="#f6e3bb" stroke="#e3c98f" stroke-width="0.5"`))
@@ -149,6 +155,9 @@ func gate(s Spec) string {
 
 func foodCourt(s Spec) string {
 	fc := s.FoodCourt
+	if fc.X1 <= fc.X0 || fc.Y1 <= fc.Y0 {
+		return ""
+	}
 	var b strings.Builder
 	b.WriteString(rect(fc.X0, fc.Y0, fc.X1, fc.Y1, 3, `fill="#f2c979" stroke="#d9a03f" stroke-width="0.6"`))
 	colors := []string{"#c75b39", "#4f9153", "#d9a03f", "#a86b7e"}
@@ -166,6 +175,9 @@ func foodCourt(s Spec) string {
 
 func arena(s Spec) string {
 	a := s.Arena
+	if a.X1 <= a.X0 || a.Y1 <= a.Y0 {
+		return ""
+	}
 	cx, cy := (a.X0+a.X1)/2, (a.Y0+a.Y1)/2
 	var b strings.Builder
 	b.WriteString(rect(a.X0, a.Y0, a.X1, a.Y1, 4, `fill="#8a6fb3" stroke="#6f5596" stroke-width="0.6"`))
@@ -178,6 +190,9 @@ func arena(s Spec) string {
 
 func adminBld(s Spec) string {
 	a := s.AdminBld
+	if a.X1 <= a.X0 || a.Y1 <= a.Y0 {
+		return ""
+	}
 	var b strings.Builder
 	b.WriteString(rect(a.X0, a.Y0, a.X1, a.Y1, 3, `fill="#d8c7ae" stroke="#bfa987" stroke-width="0.5"`))
 	b.WriteString(rect(a.X0+4, a.Y0+4, a.X1-4, a.Y1-4, 2, `fill="#e8dcc8"`))
