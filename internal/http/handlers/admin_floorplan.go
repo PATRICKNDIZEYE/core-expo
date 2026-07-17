@@ -53,7 +53,7 @@ func (d *Deps) AdminFloorplan(w http.ResponseWriter, r *http.Request) {
 		DefaultJSON: string(defJSON),
 		ViewBox:     fmt.Sprintf("%.1f %.1f %.1f %.1f", vbX, vbY, vbW, vbH),
 		AspectRatio: fmt.Sprintf("%.1f / %.1f", vbW, vbH),
-		Scene:       venue.Scene(spec, zones, strings.ToUpper(expo.ShortName)+" · PLAN PREVIEW") + renderGhostBooths(booths),
+		Scene:       d.renderScene(expo.ID, spec, zones, strings.ToUpper(expo.ShortName)+" · PLAN PREVIEW") + renderGhostBooths(booths),
 		BoothCount:  len(booths),
 		Zones:       zones,
 	})
@@ -80,7 +80,7 @@ func (d *Deps) AdminFloorplanPreview(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.Header().Set("X-Booth-Count", strconv.Itoa(len(booths)))
 	w.Header().Set("X-View-Box", fmt.Sprintf("%.1f %.1f %.1f %.1f", vbX, vbY, vbW, vbH))
-	_, _ = io.WriteString(w, venue.Scene(spec, zones, strings.ToUpper(expo.ShortName)+" · PLAN PREVIEW")+renderGhostBooths(booths))
+	_, _ = io.WriteString(w, d.renderScene(expo.ID, spec, zones, strings.ToUpper(expo.ShortName)+" · PLAN PREVIEW")+renderGhostBooths(booths))
 }
 
 // ---------- POST /admin/floorplan ----------

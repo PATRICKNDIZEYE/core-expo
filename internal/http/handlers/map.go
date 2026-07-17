@@ -48,6 +48,17 @@ func (d *Deps) floorplanSpec(ctx context.Context, expoID string) venue.Spec {
 	return venue.BlankSpec()
 }
 
+// renderScene picks the backdrop for an expo. AgriShow embeds the real MINAGRI
+// Mulindi site-plan SVG (the same artwork the public yoguide app shows), while
+// every other expo uses the procedural illustrated Scene(). Both the public
+// map and the CMS floor-plan editor go through here so they never diverge.
+func (d *Deps) renderScene(expoID string, spec venue.Spec, zones []domain.Zone, title string) string {
+	if expoID == "agrishow" {
+		return venue.AgriScene(title)
+	}
+	return venue.Scene(spec, zones, title)
+}
+
 func (d *Deps) MapPage(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	expo := d.Expo(r)
@@ -89,7 +100,7 @@ func (d *Deps) MapPage(w http.ResponseWriter, r *http.Request) {
 	focus := strings.ToUpper(strings.TrimSpace(r.URL.Query().Get("b")))
 
 	d.Render(w, r, "map", "map.title", mapData{
-		Scene:       venue.Scene(spec, zones, strings.ToUpper(expo.ShortName)+" · VISITOR MAP"),
+		Scene:       d.renderScene(expo.ID, spec, zones, strings.ToUpper(expo.ShortName)+" · VISITOR MAP"),
 		SVGTiles:    tiles,
 		Zones:       zones,
 		Counts:      counts,
