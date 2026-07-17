@@ -26,6 +26,11 @@ type myDashboardData struct {
 	Stats db.ExhibitorStats
 	Booth *domain.Booth
 
+	// Plot this profile holds: code + status ("reserved" = pending an
+	// organiser's approval, "assigned" = confirmed). Empty when none.
+	BoothCode   string
+	BoothStatus string
+
 	NumProducts int
 	NumOffers   int
 	NumImages   int
@@ -131,6 +136,9 @@ func (d *Deps) MyDashboard(w http.ResponseWriter, r *http.Request) {
 		E: e, Stats: stats,
 		NumProducts: len(products), NumOffers: len(offers), NumImages: len(images),
 		Profiles: profiles, OtherExpos: others,
+	}
+	if code, status, found, err := d.DB.Venue.BoothForExhibitor(r.Context(), e.ID); err == nil && found {
+		data.BoothCode, data.BoothStatus = code, status
 	}
 	if _, err := d.DB.Payments.SuccessByUser(r.Context(), d.Session(r).UserID, e.ExpoID); err == nil {
 		data.Paid = true

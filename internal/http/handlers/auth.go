@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"context"
 	"crypto/rand"
 	"crypto/subtle"
 	"errors"
@@ -37,6 +38,7 @@ type registerPage struct {
 	Error       string
 	Expo        string        // selected expo id
 	Expos       []domain.Expo // active fairs for the picker
+	Booth       string        // plot code being claimed via a map deep-link ("" = none)
 }
 
 type verifyPage struct {
@@ -274,7 +276,24 @@ func (d *Deps) RegisterForm(w http.ResponseWriter, r *http.Request) {
 	if !d.knownExpo(r.Context(), sel) {
 		sel = "ritf"
 	}
-	d.RenderWith(w, r, "register", "Register", registerPage{Expo: sel, Expos: expos}, "auth", nil)
+	d.RenderWith(w, r, "register", "Register", registerPage{
+		Expo: sel, Expos: expos, Booth: d.availableBoothCode(r.Context(), sel, r.URL.Query().Get("booth")),
+	}, "auth", nil)
+}
+
+// availableBoothCode normalises a deep-linked plot code and returns it only
+// when it names a still-available booth in the given expo — so a stale or
+// bogus ?booth=… never surfaces a misleading claim banner. "" means no claim.
+func (d *Deps) availableBoothCode(ctx context.Context, expoID, raw string) string {
+	code := strings.ToUpper(strings.TrimSpace(raw))
+	if code == "" {
+		return ""
+	}
+	b, err := d.DB.Venue.BoothByCode(ctx, expoID, code)
+	if err != nil || b.Status != "available" {
+		return ""
+	}
+	return code
 }
 
 func (d *Deps) RegisterSubmit(w http.ResponseWriter, r *http.Request) {
@@ -291,6 +310,9 @@ func (d *Deps) RegisterSubmit(w http.ResponseWriter, r *http.Request) {
 	if !d.knownExpo(r.Context(), expoID) {
 		expoID = "ritf"
 	}
+	// Plot the visitor deep-linked from the map (re-validated: it may have been
+	// taken between loading the form and submitting it).
+	booth := d.availableBoothCode(r.Context(), expoID, r.PostFormValue("booth"))
 
 	// WhatsApp delivery is disabled for now — codes always go by email.
 	channel := notify.ChannelEmail
@@ -300,7 +322,7 @@ func (d *Deps) RegisterSubmit(w http.ResponseWriter, r *http.Request) {
 		d.RenderWith(w, r, "register", "Register", registerPage{
 			Email: email, DisplayName: displayName, Business: business,
 			Phone: phoneRaw, Channel: channel, Error: msg,
-			Expo: expoID, Expos: expos,
+			Expo: expoID, Expos: expos, Booth: booth,
 		}, "auth", nil)
 	}
 
@@ -342,10 +364,18 @@ func (d *Deps) RegisterSubmit(w http.ResponseWriter, r *http.Request) {
 	if slug == "" {
 		slug = slugify(u.ID.String()[:8])
 	}
-	if _, err := d.DB.Exhibitors.Create(r.Context(), expoID, u.ID, business, slug); err != nil {
+	ex, err := d.DB.Exhibitors.Create(r.Context(), expoID, u.ID, business, slug)
+	if err != nil {
 		d.Log.Error("create exhibitor", "err", err)
 		// Best-effort: user account exists but exhibitor row failed. /my will
 		// prompt to complete setup once they verify and log in.
+	} else if booth != "" {
+		// Hold the deep-linked plot for this new profile (status → reserved,
+		// pending an organiser's approval). Best-effort: a lost race just means
+		// no reservation — the plot stays available and an admin can assign it.
+		if _, cerr := d.DB.Venue.ClaimBooth(r.Context(), expoID, booth, ex.ID); cerr != nil {
+			d.Log.Info("register claim booth", "expo", expoID, "booth", booth, "err", cerr)
+		}
 	}
 
 	// No session yet — the account must be verified with the one-time code first.

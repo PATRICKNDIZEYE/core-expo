@@ -4,10 +4,21 @@ import (
 	"context"
 	"errors"
 
+	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/patrickndizeye/expo-hub/internal/domain"
+)
+
+// Claim errors surfaced to the map's self-service claim flow.
+var (
+	// ErrBoothTaken means the booth is no longer available (someone else got
+	// it, or an admin reserved/blocked it) between page load and claim.
+	ErrBoothTaken = errors.New("booth not available")
+	// ErrAlreadyHoldBooth means the exhibitor already holds (or has a pending
+	// claim on) a booth; one profile may hold only one plot per expo.
+	ErrAlreadyHoldBooth = errors.New("exhibitor already holds a booth")
 )
 
 // UnassignBoothByCode clears the exhibitor_booths row for a given booth code.
@@ -263,6 +274,117 @@ func (r *VenueRepo) SetBoothStatus(ctx context.Context, expoID, code, status str
 	return err
 }
 
+// BoothForExhibitor returns the code and status of the booth this exhibitor
+// holds (assigned) or has claimed (reserved). found is false when they hold
+// none. One profile holds at most one booth (UNIQUE(exhibitor_id)).
+func (r *VenueRepo) BoothForExhibitor(ctx context.Context, exhibitorID uuid.UUID) (code, status string, found bool, err error) {
+	err = r.Pool.QueryRow(ctx,
+		`SELECT b.code, b.status
+		   FROM exhibitor_booths eb
+		   JOIN booths b ON b.id = eb.booth_id
+		  WHERE eb.exhibitor_id = $1`, exhibitorID,
+	).Scan(&code, &status)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return "", "", false, nil
+	}
+	if err != nil {
+		return "", "", false, err
+	}
+	return code, status, true, nil
+}
+
+// ClaimBooth lets an exhibitor self-reserve an available plot. It runs in one
+// transaction with the booth row locked so two exhibitors can't win the same
+// plot: the booth must be 'available', the exhibitor must not already hold one,
+// and on success the booth becomes 'reserved' and is linked to the exhibitor
+// (pending admin approval, which flips it to 'assigned').
+func (r *VenueRepo) ClaimBooth(ctx context.Context, expoID, code string, exhibitorID uuid.UUID) (domain.Booth, error) {
+	var b domain.Booth
+	tx, err := r.Pool.Begin(ctx)
+	if err != nil {
+		return b, err
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+
+	err = tx.QueryRow(ctx,
+		`SELECT id, code, zone_id, row_num, seat_num, x0, y0, x1, y1, door_x, door_y, status, created_at
+		   FROM booths WHERE expo_id = $1 AND code = $2 FOR UPDATE`, expoID, code,
+	).Scan(&b.ID, &b.Code, &b.ZoneID, &b.RowNum, &b.SeatNum, &b.X0, &b.Y0, &b.X1, &b.Y1, &b.DoorX, &b.DoorY, &b.Status, &b.CreatedAt)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return b, ErrNotFound
+	}
+	if err != nil {
+		return b, err
+	}
+	if b.Status != "available" {
+		return b, ErrBoothTaken
+	}
+
+	// One plot per profile.
+	var dummy int
+	err = tx.QueryRow(ctx, `SELECT 1 FROM exhibitor_booths WHERE exhibitor_id = $1`, exhibitorID).Scan(&dummy)
+	if err == nil {
+		return b, ErrAlreadyHoldBooth
+	}
+	if !errors.Is(err, pgx.ErrNoRows) {
+		return b, err
+	}
+
+	// booth_id is the PK of exhibitor_booths, so this also guards against a
+	// racing claim that slipped past the status check.
+	if _, err := tx.Exec(ctx,
+		`INSERT INTO exhibitor_booths (booth_id, exhibitor_id) VALUES ($1, $2)`, b.ID, exhibitorID); err != nil {
+		return b, ErrBoothTaken
+	}
+	if _, err := tx.Exec(ctx, `UPDATE booths SET status = 'reserved' WHERE id = $1`, b.ID); err != nil {
+		return b, err
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return b, err
+	}
+	b.Status = "reserved"
+	return b, nil
+}
+
+// ReleaseClaim cancels an exhibitor's own pending claim: it clears the link and
+// returns the booth to 'available', but only while still 'reserved' (an admin
+// may have approved it to 'assigned' in the meantime, which the exhibitor can't
+// undo). Returns ErrBoothTaken when the booth is no longer the exhibitor's to
+// release.
+func (r *VenueRepo) ReleaseClaim(ctx context.Context, expoID, code string, exhibitorID uuid.UUID) error {
+	tx, err := r.Pool.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+
+	var boothID int
+	var status string
+	var owner uuid.UUID
+	err = tx.QueryRow(ctx,
+		`SELECT b.id, b.status, eb.exhibitor_id
+		   FROM booths b
+		   JOIN exhibitor_booths eb ON eb.booth_id = b.id
+		  WHERE b.expo_id = $1 AND b.code = $2 FOR UPDATE OF b`, expoID, code,
+	).Scan(&boothID, &status, &owner)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return ErrBoothTaken
+	}
+	if err != nil {
+		return err
+	}
+	if owner != exhibitorID || status != "reserved" {
+		return ErrBoothTaken
+	}
+	if _, err := tx.Exec(ctx, `DELETE FROM exhibitor_booths WHERE booth_id = $1`, boothID); err != nil {
+		return err
+	}
+	if _, err := tx.Exec(ctx, `UPDATE booths SET status = 'available' WHERE id = $1`, boothID); err != nil {
+		return err
+	}
+	return tx.Commit(ctx)
+}
+
 // UpdateBoothGeometry moves/resizes a booth (plan editor). The door is kept
 // at the middle of the south edge, matching how the seeder places doors.
 func (r *VenueRepo) UpdateBoothGeometry(ctx context.Context, expoID, code string, x0, y0, x1, y1 float64) error {
@@ -298,10 +420,13 @@ type BoothPlanRow struct {
 // Meant for the /admin/booths/plan view — a single query for the whole grid.
 func (r *VenueRepo) ListBoothsPlan(ctx context.Context, expoID string) ([]BoothPlanRow, error) {
 	rows, err := r.Pool.Query(ctx,
+		// Only surface the exhibitor on 'assigned' booths: a 'reserved' booth is
+		// a pending self-service claim, and the public map must not reveal the
+		// claimant's name before an admin approves it.
 		`SELECT b.code, b.zone_id, b.x0, b.y0, b.x1, b.y1, b.door_x, b.door_y, b.status,
 		        eb.exhibitor_id::text, e.name
 		 FROM booths b
-		 LEFT JOIN exhibitor_booths eb ON eb.booth_id = b.id
+		 LEFT JOIN exhibitor_booths eb ON eb.booth_id = b.id AND b.status = 'assigned'
 		 LEFT JOIN exhibitors e ON e.id = eb.exhibitor_id
 		 WHERE b.expo_id = $1
 		 ORDER BY b.zone_id, b.row_num, b.seat_num`, expoID)

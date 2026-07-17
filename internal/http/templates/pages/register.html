@@ -52,11 +52,22 @@
         </span>
       </div>
 
+      {{ if .Page.Booth }}
+        <div class="mt-5 flex items-start gap-3 rounded-md border border-brand-200 bg-brand-50 px-4 py-3" role="status">
+          <svg class="h-5 w-5 shrink-0 text-brand-600 mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+          <div class="text-sm text-slate-ink">
+            <span class="font-bold">{{ t .Lang "reg.claiming" }} {{ .Page.Booth }}.</span>
+            <span class="block text-slate-muted mt-0.5">{{ t .Lang "reg.claim_note" }}</span>
+          </div>
+        </div>
+      {{ end }}
+
       {{ if .Page.Error }}
         <div class="mt-5 rounded-md border border-state-danger/30 bg-state-danger/5 text-state-danger text-sm font-semibold px-4 py-3" role="alert">{{ .Page.Error }}</div>
       {{ end }}
 
       <form method="post" action="/register" class="mt-6 space-y-5">
+        <input type="hidden" name="booth" value="{{ .Page.Booth }}" />
         <!-- 0 · Fair -->
         <fieldset class="space-y-3">
           <legend class="text-sm font-bold text-slate-ink mb-1">{{ t .Lang "reg.expo" }}</legend>
