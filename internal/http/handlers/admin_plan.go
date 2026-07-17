@@ -30,6 +30,9 @@ var statusColor = map[string]struct {
 var zoneColors = map[string]string{
 	"A": "#c75b39", "B": "#c98a2d", "C": "#4f9153", "D": "#7fa04c",
 	"E": "#8a6fb3", "F": "#d9a03f", "G": "#a86b7e",
+	// AgriShow (Mulindi ground) — prefixed AA/AB/AL/AH so they can't collide
+	// with RITF's A..G above; colors match the real MINAGRI plan.
+	"AA": "#3f8f4f", "AB": "#7fa04c", "AL": "#c98a2d", "AH": "#4f7fa3",
 }
 
 // ---------- Plan page ----------

@@ -42,6 +42,9 @@ func (d *Deps) floorplanSpec(ctx context.Context, expoID string) venue.Spec {
 	if expoID == "ritf" {
 		return venue.DefaultSpec()
 	}
+	if expoID == "agrishow" {
+		return venue.AgriSpec()
+	}
 	return venue.BlankSpec()
 }
 

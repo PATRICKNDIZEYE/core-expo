@@ -41,6 +41,9 @@ func (d *Deps) AdminFloorplan(w http.ResponseWriter, r *http.Request) {
 	if expo.ID == "ritf" {
 		def = venue.DefaultSpec()
 	}
+	if expo.ID == "agrishow" {
+		def = venue.AgriSpec()
+	}
 	specJSON, _ := json.Marshal(spec) // json.Marshal HTML-escapes <>&, safe to inline
 	defJSON, _ := json.Marshal(def)
 	vbX, vbY, vbW, vbH := venue.ViewBox(spec, 10)
