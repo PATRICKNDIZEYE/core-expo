@@ -173,6 +173,37 @@ func main() {
 	}
 	fmt.Printf("seed: %d booths placed, %d stale removed\n", up, del)
 
+	// 4b) AgriShow — real Mulindi zones + floor plan. Categories/subcategories
+	// are exhibitor taxonomy shared across expos and already seeded above.
+	const agriExpoID = "agrishow"
+	for i, z := range venue.AgriZones {
+		if err := deps.Venue.UpsertZone(ctx, agriExpoID, z.ID, z.Name, z.Color, i); err != nil {
+			fatal(log, "upsert agrishow zone", err)
+		}
+	}
+	fmt.Printf("seed: %d agrishow zones\n", len(venue.AgriZones))
+
+	agriSpec := venue.AgriSpec()
+	if raw, err := deps.Venue.GetFloorplanSpec(ctx, agriExpoID); err == nil {
+		if s, perr := venue.ParseSpec(raw); perr == nil {
+			agriSpec = s
+		}
+	} else if errors.Is(err, db.ErrNotFound) {
+		raw, _ := json.Marshal(agriSpec)
+		if err := deps.Venue.SaveFloorplanSpec(ctx, agriExpoID, raw); err != nil {
+			fatal(log, "save agrishow floorplan spec", err)
+		}
+		fmt.Println("seed: stored default agrishow floor plan spec")
+	} else {
+		fatal(log, "load agrishow floorplan spec", err)
+	}
+	agriBooths := venue.GenerateBooths(agriSpec)
+	aup, adel, err := deps.Venue.ApplyBooths(ctx, agriExpoID, agriBooths)
+	if err != nil {
+		fatal(log, "apply agrishow booths", err)
+	}
+	fmt.Printf("seed: %d agrishow booths placed, %d stale removed\n", aup, adel)
+
 	// 5) Demo admin user (env-controlled; default disabled).
 	if email := os.Getenv("ADMIN_EMAIL"); email != "" {
 		pw := os.Getenv("ADMIN_PASSWORD")
