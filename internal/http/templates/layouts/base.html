@@ -8,8 +8,8 @@
   {{ template "favicons" }}
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
-  <script src="https://cdn.tailwindcss.com?plugins=forms,typography"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
+  <script src="/static/vendor/tailwind-play.js"></script>
   <script>
     tailwind.config = {
       darkMode: 'class',
@@ -73,8 +73,8 @@
     ::-webkit-scrollbar-track { background: transparent; }
     [x-cloak] { display: none !important; }
   </style>
-  <script src="https://unpkg.com/htmx.org@2.0.3/dist/htmx.min.js" defer crossorigin></script>
-  <script src="https://unpkg.com/alpinejs@3.14.1/dist/cdn.min.js" defer crossorigin></script>
+  <script src="/static/vendor/htmx.js" defer></script>
+  <script src="/static/vendor/alpine.js" defer></script>
   <script src="/static/js/analytics.js" defer></script>
 </head>
 <body class="min-h-screen bg-slate-bg text-slate-ink antialiased"{{ if .Expo }} data-expo="{{ .Expo.ID }}"{{ end }}>
