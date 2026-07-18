@@ -33,6 +33,7 @@ var zoneColors = map[string]string{
 	// AgriShow (Mulindi ground) — prefixed AA/AB/AL/AH so they can't collide
 	// with RITF's A..G above; colors match the real MINAGRI plan.
 	"AA": "#3f8f4f", "AB": "#7fa04c", "AL": "#c98a2d", "AH": "#4f7fa3",
+	"AD": "#7d5ba6", // demonstration plots (bookable)
 }
 
 // ---------- Plan page ----------

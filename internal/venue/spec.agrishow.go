@@ -134,6 +134,35 @@ func agriHallBooths(out *[]FixedBooth) {
 	}
 }
 
+type agriDemoPlot struct {
+	code           string
+	x0, y0, x1, y1 float64
+	doorX, doorY   float64
+}
+
+// agriDemoPlots are the 5 demonstration plots along the west-approach road.
+// They're drawn on the MINAGRI plan but not numbered; the client keeps them as
+// a POI. Here they're modelled as bookable stands (zone AD, codes D1..D5) so
+// visitors can claim them from the map. Placed as small squares stepped along
+// the plotted strip (128,123)->(111,99) in the source plan's y-up world.
+var agriDemoPlots = []agriDemoPlot{
+	{code: "D1", x0: 123.8, y0: 118.1, x1: 128.8, y1: 123.1, doorX: 126.3, doorY: 120.6},
+	{code: "D2", x0: 120.4, y0: 113.3, x1: 125.4, y1: 118.3, doorX: 122.9, doorY: 115.8},
+	{code: "D3", x0: 117.0, y0: 108.5, x1: 122.0, y1: 113.5, doorX: 119.5, doorY: 111.0},
+	{code: "D4", x0: 113.6, y0: 103.7, x1: 118.6, y1: 108.7, doorX: 116.1, doorY: 106.2},
+	{code: "D5", x0: 110.2, y0: 98.9, x1: 115.2, y1: 103.9, doorX: 112.7, doorY: 101.4},
+}
+
+func agriDemoBooths(out *[]FixedBooth) {
+	for _, d := range agriDemoPlots {
+		*out = append(*out, FixedBooth{
+			Code: d.code, Zone: "AD",
+			X0: agriTX(d.x0), Y0: agriTY(d.y0), X1: agriTX(d.x1), Y1: agriTY(d.y1),
+			DoorX: agriTX(d.doorX), DoorY: agriTY(d.doorY),
+		})
+	}
+}
+
 // agriPath ports path() from spec.agrishow.ts: consecutive points become
 // consecutive centreline segments.
 func agriPath(pts ...[2]float64) [][2][2]float64 {
@@ -206,15 +235,17 @@ func agriCorridors() [][4]float64 {
 	return out
 }
 
-// AgriSpec is the real AgriShow Mulindi Showground layout: 94 fixed booths
-// (78 numbered strip stands, 8 livestock stalls, 8 halls), the real gates,
-// POIs and corridors — everything the parametric Block model can't express.
+// AgriSpec is the real AgriShow Mulindi Showground layout: 99 fixed booths
+// (78 numbered strip stands, 8 livestock stalls, 8 halls, 5 demonstration
+// plots), the real gates, POIs and corridors — everything the parametric
+// Block model can't express.
 func AgriSpec() Spec {
 	var booths []FixedBooth
 	agriStripBooths(agriEastX, agriEastGroups, "AA", &booths)
 	agriStripBooths(agriWestX, agriWestGroups, "AB", &booths)
 	agriLivestockBooths(&booths)
 	agriHallBooths(&booths)
+	agriDemoBooths(&booths)
 
 	return Spec{
 		Site: Rect{X0: -500, Y0: -98, X1: 20, Y1: 272},
@@ -248,4 +279,5 @@ var AgriZones = []AgriZoneDef{
 	{ID: "AB", Name: "Stands 43–84 (West strip)", Color: "#7fa04c"},
 	{ID: "AL", Name: "Livestock stalls 85–92", Color: "#c98a2d"},
 	{ID: "AH", Name: "Halls & Institutions", Color: "#4f7fa3"},
+	{ID: "AD", Name: "Demonstration Plots", Color: "#7d5ba6"},
 }
