@@ -17,8 +17,8 @@ func almostEqual(a, b float64) bool { return math.Abs(a-b) < eps2 }
 
 func TestAgriSpecCounts(t *testing.T) {
 	s := AgriSpec()
-	if len(s.FixedBooths) != 94 {
-		t.Fatalf("want 94 fixed booths, got %d", len(s.FixedBooths))
+	if len(s.FixedBooths) != 99 {
+		t.Fatalf("want 99 fixed booths, got %d", len(s.FixedBooths))
 	}
 	byZone := map[string]int{}
 	seen := map[string]bool{}
@@ -29,7 +29,7 @@ func TestAgriSpecCounts(t *testing.T) {
 		}
 		seen[fb.Code] = true
 	}
-	want := map[string]int{"AA": 36, "AB": 42, "AL": 8, "AH": 8}
+	want := map[string]int{"AA": 36, "AB": 42, "AL": 8, "AH": 8, "AD": 5}
 	for zone, n := range want {
 		if byZone[zone] != n {
 			t.Errorf("zone %s: want %d booths, got %d", zone, n, byZone[zone])
@@ -61,6 +61,8 @@ func TestAgriSpecKnownCoords(t *testing.T) {
 		{"AL/85", -182.96875, 185.0625, -178.640625, 195.40625, -180.8046875, 185.0625},
 		// hall 6
 		{"AH/6", -122.5, 50, -114.5, 58, -122.5, 54},
+		// demonstration plot 1
+		{"AD/D1", -366.2, 30.1, -361.2, 35.1, -363.7, 32.6},
 	}
 	for _, c := range cases {
 		fb, ok := byCode[c.key]

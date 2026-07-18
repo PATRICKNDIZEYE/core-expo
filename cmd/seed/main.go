@@ -187,6 +187,30 @@ func main() {
 	if raw, err := deps.Venue.GetFloorplanSpec(ctx, agriExpoID); err == nil {
 		if s, perr := venue.ParseSpec(raw); perr == nil {
 			agriSpec = s
+			// Existing installations keep their saved floor plan instead of
+			// replacing it with new defaults. Merge only the newly introduced
+			// demonstration plots so admin-edited geometry remains untouched.
+			wanted := map[string]venue.FixedBooth{}
+			for _, b := range venue.AgriSpec().FixedBooths {
+				if strings.HasPrefix(b.Code, "D") {
+					wanted[b.Code] = b
+				}
+			}
+			for _, b := range agriSpec.FixedBooths {
+				delete(wanted, b.Code)
+			}
+			if len(wanted) > 0 {
+				for _, code := range []string{"D1", "D2", "D3", "D4", "D5"} {
+					if b, ok := wanted[code]; ok {
+						agriSpec.FixedBooths = append(agriSpec.FixedBooths, b)
+					}
+				}
+				updated, _ := json.Marshal(agriSpec)
+				if err := deps.Venue.SaveFloorplanSpec(ctx, agriExpoID, updated); err != nil {
+					fatal(log, "merge agrishow demonstration plots", err)
+				}
+				fmt.Printf("seed: merged %d agrishow demonstration plots\n", len(wanted))
+			}
 		}
 	} else if errors.Is(err, db.ErrNotFound) {
 		raw, _ := json.Marshal(agriSpec)
