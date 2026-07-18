@@ -29,12 +29,12 @@ INSERT INTO expos (id, name, short_name, tagline, venue, maps_query,
    'National agriculture and agribusiness exhibition',
    'Mulindi Agri-Show Grounds, Kigali',
    'Mulindi Agri Show Ground, Kigali, Rwanda',
-   NULL, NULL, 147000, 'AGRI', 1),
+   NULL, NULL, 50000, 'AGRI', 1),
   ('ritf', 'Rwanda International Trade Fair', 'RITF 2026',
    'The 29th Rwanda International Trade Fair',
    'Gikondo Expo Grounds, Kigali',
    'Gikondo Expo Grounds, KK 15 Rd, Kigali, Rwanda',
-   '2026-07-28', '2026-08-17', 147000, 'RITF', 2);
+   '2026-07-28', '2026-08-17', 90000, 'RITF', 2);
 
 -- ------------------------------------------------------------
 -- Zones: per-expo (same letters may exist at both fairs).
