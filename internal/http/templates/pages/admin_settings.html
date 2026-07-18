@@ -3,7 +3,7 @@
   <div>
     <div class="text-[11px] uppercase tracking-widest text-slate-muted font-bold">Fair configuration</div>
     <h1 class="mt-1 text-xl font-black tracking-tight text-slate-ink">Settings · {{ .Page.E.ShortName }}</h1>
-    <p class="text-sm text-slate-muted mt-0.5">Name, dates, venue and stand fee for this fair. Use the fair switcher in the sidebar to edit the other fair.</p>
+    <p class="text-sm text-slate-muted mt-0.5">Name, dates, venue and listing fee for this fair. Use the fair switcher in the sidebar to edit the other fair.</p>
   </div>
 
   <form method="post" action="/admin/settings"
@@ -53,10 +53,10 @@
     </label>
 
     <label class="block text-sm">
-      <span class="font-semibold text-slate-ink">Stand fee (RWF) *</span>
+      <span class="font-semibold text-slate-ink">Listing fee (RWF) *</span>
       <input type="number" name="fee_rwf" required min="0" step="1" value="{{ .Page.E.FeeRWF }}"
              class="mt-1 w-full rounded-md border-slate-soft text-sm" />
-      <span class="mt-1 block text-xs text-slate-muted">Currently RWF {{ rwf .Page.E.FeeRWF }}. Charged to exhibitors registering for this fair.</span>
+      <span class="mt-1 block text-xs text-slate-muted">Currently RWF {{ rwf .Page.E.FeeRWF }}. Charged to activate an exhibitor's digital catalogue &amp; expo-navigation listing at this fair.</span>
     </label>
 
     <div class="sm:col-span-2 pt-1">
