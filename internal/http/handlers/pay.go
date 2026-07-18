@@ -148,7 +148,13 @@ func (d *Deps) refreshPayment(r *http.Request, p *domain.Payment) {
 	if err != nil {
 		return
 	}
-	if st.Status == payments.StatusSuccess || st.Status == payments.StatusFailed {
+	switch st.Status {
+	case payments.StatusSuccess:
+		// Settles the payment AND publishes the exhibitor's listing.
+		if err := d.DB.Payments.MarkSuccess(r.Context(), p.ID); err == nil {
+			p.Status = st.Status
+		}
+	case payments.StatusFailed:
 		if err := d.DB.Payments.SetStatus(r.Context(), p.ID, st.Status); err == nil {
 			p.Status = st.Status
 		}

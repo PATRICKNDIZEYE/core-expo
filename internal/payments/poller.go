@@ -36,13 +36,21 @@ func StartPoller(ctx context.Context, c *Client, repo *db.PaymentRepo, log *slog
 						log.Warn("payments poll status", slog.String("refid", p.RefID), slog.Any("err", err))
 						continue
 					}
-					if st.Status == StatusSuccess || st.Status == StatusFailed {
-						if err := repo.SetStatus(ctx, p.ID, st.Status); err != nil {
-							log.Warn("payments poll update", slog.Any("err", err))
-						} else {
-							log.Info("payment reconciled",
-								slog.String("refid", p.RefID), slog.String("status", st.Status))
-						}
+					if st.Status != StatusSuccess && st.Status != StatusFailed {
+						continue
+					}
+					var uerr error
+					if st.Status == StatusSuccess {
+						// Settles the payment AND publishes the exhibitor's listing.
+						uerr = repo.MarkSuccess(ctx, p.ID)
+					} else {
+						uerr = repo.SetStatus(ctx, p.ID, st.Status)
+					}
+					if uerr != nil {
+						log.Warn("payments poll update", slog.Any("err", uerr))
+					} else {
+						log.Info("payment reconciled",
+							slog.String("refid", p.RefID), slog.String("status", st.Status))
 					}
 				}
 			}

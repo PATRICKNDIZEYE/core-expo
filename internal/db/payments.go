@@ -48,6 +48,25 @@ func (r *PaymentRepo) SetStatus(ctx context.Context, id uuid.UUID, status string
 	return err
 }
 
+// MarkSuccess settles a payment and, in the same statement, publishes the
+// exhibitor it belongs to: payment is the activation gate for the digital
+// catalogue listing, so a successful payment auto-approves the profile
+// (approved_at drives public visibility). COALESCE preserves an earlier
+// approval; a NULL exhibitor_id just settles the payment.
+func (r *PaymentRepo) MarkSuccess(ctx context.Context, id uuid.UUID) error {
+	_, err := r.Pool.Exec(ctx,
+		`WITH pay AS (
+		     UPDATE payments SET status = 'SUCCESS', updated_at = now()
+		     WHERE id = $1
+		     RETURNING exhibitor_id
+		 )
+		 UPDATE exhibitors e
+		    SET approved_at = COALESCE(e.approved_at, now()), updated_at = now()
+		   FROM pay
+		  WHERE pay.exhibitor_id IS NOT NULL AND e.id = pay.exhibitor_id`, id)
+	return err
+}
+
 // LatestByUser returns the user's most recent attempt for one expo,
 // regardless of status.
 func (r *PaymentRepo) LatestByUser(ctx context.Context, userID uuid.UUID, expoID string) (domain.Payment, error) {
