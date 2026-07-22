@@ -51,7 +51,7 @@
     </p>
     {{ end }}
   {{ else if and .Page.Latest (eq .Page.Latest.Status "FAILED") }}
-    {{ if not .Page.ShowForm }}{{ template "pay_status" (dict "P" .Page.Latest "Lang" .Lang) }}{{ end }}
+    {{ template "pay_status" (dict "P" .Page.Latest "Lang" .Lang "NoRetry" .Page.ShowForm) }}
   {{ end }}
 
   {{ if .Page.ShowForm }}

@@ -33,7 +33,7 @@
     <div>
       <div class="font-bold text-slate-ink">{{ t .Lang "pay.failed_h" }}</div>
       <p class="text-sm text-slate-muted mt-0.5">{{ t .Lang "pay.failed_sub" }}</p>
-      <a href="/my/pay?retry=1" class="inline-block mt-3 rounded-md bg-slate-ink hover:bg-slate-deep text-white text-sm font-bold px-4 py-2 transition">{{ t .Lang "pay.retry" }}</a>
+      {{ if not .NoRetry }}<a href="/my/pay?retry=1" class="inline-block mt-3 rounded-md bg-slate-ink hover:bg-slate-deep text-white text-sm font-bold px-4 py-2 transition">{{ t .Lang "pay.retry" }}</a>{{ end }}
     </div>
   </div>
 </div>
