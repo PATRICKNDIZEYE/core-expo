@@ -39,6 +39,7 @@ type User struct {
 	Role         string
 	DisplayName  string
 	Phone        *string
+	Country      string // ISO 3166-1 alpha-2
 	VerifiedAt   *time.Time
 	CreatedAt    time.Time
 	LastLoginAt  *time.Time

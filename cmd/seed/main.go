@@ -239,7 +239,7 @@ func main() {
 			if herr != nil {
 				fatal(log, "hash pw", herr)
 			}
-			if _, err := deps.Users.Create(ctx, email, hash, domain.RoleAdmin, "Organiser", ""); err != nil {
+			if _, err := deps.Users.Create(ctx, email, hash, domain.RoleAdmin, "Organiser", "", "RW"); err != nil {
 				fatal(log, "create admin", err)
 			}
 			fmt.Printf("seed: created admin %s (password from ADMIN_PASSWORD or default)\n", email)

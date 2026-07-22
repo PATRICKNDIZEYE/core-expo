@@ -89,8 +89,13 @@ func (d *Deps) MyPaySubmit(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	// Phone-only accounts have no email; the gateway still requires one.
+	payerEmail := sess.Email
+	if payerEmail == "" {
+		payerEmail = msisdn + "@yoexpoguide.rw"
+	}
 	req := payments.InitiateReq{
-		Email: sess.Email, CName: e.Name,
+		Email: payerEmail, CName: e.Name,
 		Amount: expo.FeeRWF, CNumber: local, MSISDN: msisdn,
 		Currency: "RWF", PMethod: method,
 		CustomerRef: pmt.CustomerRef, ChargesIncluded: true,

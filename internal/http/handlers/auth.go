@@ -34,11 +34,14 @@ type registerPage struct {
 	DisplayName string
 	Business    string
 	Phone       string
+	Country     string // ISO 3166-1 alpha-2, default RW
 	Channel     string // "email" | "whatsapp"
 	Error       string
 	Expo        string        // selected expo id
 	Expos       []domain.Expo // active fairs for the picker
+	Locked      bool          // fair was pre-selected — hide the other options
 	Booth       string        // plot code being claimed via a map deep-link ("" = none)
+	Countries   []domain.Country
 }
 
 type verifyPage struct {
@@ -221,36 +224,50 @@ func (d *Deps) LoginSubmit(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "bad form", 400)
 		return
 	}
-	email := strings.ToLower(strings.TrimSpace(r.PostFormValue("email")))
+	id := strings.TrimSpace(r.PostFormValue("identifier"))
 	pw := r.PostFormValue("password")
 	next := r.PostFormValue("next")
 
 	fail := func(msg string) {
-		d.RenderWith(w, r, "login", "Log in", loginPage{Email: email, Error: msg, Next: next}, "auth", nil)
+		d.RenderWith(w, r, "login", "Log in", loginPage{Email: id, Error: msg, Next: next}, "auth", nil)
 	}
 
-	u, err := d.DB.Users.ByEmail(r.Context(), email)
+	// The identifier is either an email address or a phone number.
+	var u domain.User
+	var err error
+	if strings.Contains(id, "@") {
+		u, err = d.DB.Users.ByEmail(r.Context(), strings.ToLower(id))
+	} else if p := normalizePhone(id); p != "" {
+		u, err = d.DB.Users.ByPhone(r.Context(), p)
+	} else {
+		err = db.ErrNotFound
+	}
 	if err != nil {
-		fail("Email or password is incorrect.")
+		fail("Email/phone or password is incorrect.")
 		return
 	}
 	if err := auth.VerifyPassword(pw, u.PasswordHash); err != nil {
-		fail("Email or password is incorrect.")
+		fail("Email/phone or password is incorrect.")
 		return
 	}
 	// Exhibitors must finish OTP verification before their first session.
 	if u.Role == domain.RoleExhibitor && u.VerifiedAt == nil {
-		// WhatsApp delivery is disabled for now — codes always go by email.
-		channel := notify.ChannelEmail
-		if c, err := d.DB.OTP.Latest(r.Context(), u.ID); err == nil && time.Since(c.CreatedAt) < otpResendAfter {
-			// A fresh code is already out — don't burn another one.
+		if u.Email == "" {
+			// Phone-only account — nowhere to send a code; verify on the spot.
+			_ = d.DB.Users.MarkVerified(r.Context(), u.ID)
 		} else {
-			if _, err := d.startVerification(r, u, channel); err != nil {
-				d.Log.Error("start verification at login", "err", err)
+			// WhatsApp delivery is disabled for now — codes always go by email.
+			channel := notify.ChannelEmail
+			if c, err := d.DB.OTP.Latest(r.Context(), u.ID); err == nil && time.Since(c.CreatedAt) < otpResendAfter {
+				// A fresh code is already out — don't burn another one.
+			} else {
+				if _, err := d.startVerification(r, u, channel); err != nil {
+					d.Log.Error("start verification at login", "err", err)
+				}
 			}
+			verifyRedirect(w, r, u.Email)
+			return
 		}
-		verifyRedirect(w, r, u.Email)
-		return
 	}
 	if err := d.issueSession(w, r, u); err != nil {
 		d.Log.Error("issueSession", "err", err)
@@ -273,11 +290,15 @@ func (d *Deps) RegisterForm(w http.ResponseWriter, r *http.Request) {
 	}
 	expos, _ := d.DB.Expos.List(r.Context())
 	sel := r.URL.Query().Get("expo")
-	if !d.knownExpo(r.Context(), sel) {
+	// A valid ?expo= deep-link means the visitor already chose their fair —
+	// show only that one instead of the full picker.
+	locked := d.knownExpo(r.Context(), sel)
+	if !locked {
 		sel = "ritf"
 	}
 	d.RenderWith(w, r, "register", "Register", registerPage{
-		Expo: sel, Expos: expos, Booth: d.availableBoothCode(r.Context(), sel, r.URL.Query().Get("booth")),
+		Expo: sel, Expos: expos, Locked: locked, Country: "RW", Countries: domain.Countries,
+		Booth: d.availableBoothCode(r.Context(), sel, r.URL.Query().Get("booth")),
 	}, "auth", nil)
 }
 
@@ -305,10 +326,15 @@ func (d *Deps) RegisterSubmit(w http.ResponseWriter, r *http.Request) {
 	displayName := strings.TrimSpace(r.PostFormValue("display_name"))
 	business := strings.TrimSpace(r.PostFormValue("business"))
 	phoneRaw := strings.TrimSpace(r.PostFormValue("phone"))
+	country := strings.ToUpper(strings.TrimSpace(r.PostFormValue("country")))
 	pw := r.PostFormValue("password")
 	expoID := r.PostFormValue("expo")
+	locked := r.PostFormValue("locked") == "1"
 	if !d.knownExpo(r.Context(), expoID) {
 		expoID = "ritf"
+	}
+	if !domain.ValidCountry(country) {
+		country = "RW"
 	}
 	// Plot the visitor deep-linked from the map (re-validated: it may have been
 	// taken between loading the form and submitting it).
@@ -321,12 +347,13 @@ func (d *Deps) RegisterSubmit(w http.ResponseWriter, r *http.Request) {
 		expos, _ := d.DB.Expos.List(r.Context())
 		d.RenderWith(w, r, "register", "Register", registerPage{
 			Email: email, DisplayName: displayName, Business: business,
-			Phone: phoneRaw, Channel: channel, Error: msg,
-			Expo: expoID, Expos: expos, Booth: booth,
+			Phone: phoneRaw, Country: country, Channel: channel, Error: msg,
+			Expo: expoID, Expos: expos, Locked: locked, Booth: booth,
+			Countries: domain.Countries,
 		}, "auth", nil)
 	}
 
-	if !emailRe.MatchString(email) {
+	if email != "" && !emailRe.MatchString(email) {
 		fail("Please enter a valid email.")
 		return
 	}
@@ -335,18 +362,38 @@ func (d *Deps) RegisterSubmit(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	phone := normalizePhone(phoneRaw)
-	if !validPassword(pw) {
-		fail("Password must be at least 8 characters and include a letter and a digit.")
+	if phoneRaw != "" && phone == "" {
+		fail("Please enter a valid phone number.")
 		return
 	}
-	// Refuse duplicate emails early with a clean message.
-	if _, err := d.DB.Users.ByEmail(r.Context(), email); err == nil {
-		fail("An account with this email already exists.")
+	if email == "" && phone == "" {
+		fail("Please enter an email address or a phone number.")
 		return
-	} else if !errors.Is(err, db.ErrNotFound) {
-		d.Log.Error("check email", "err", err)
-		fail("Something went wrong. Please try again.")
+	}
+	if !validPassword(pw) {
+		fail("Password must be at least 8 characters and include a letter and a number.")
 		return
+	}
+	// Refuse duplicate emails/phones early with a clean message.
+	if email != "" {
+		if _, err := d.DB.Users.ByEmail(r.Context(), email); err == nil {
+			fail("An account with this email already exists.")
+			return
+		} else if !errors.Is(err, db.ErrNotFound) {
+			d.Log.Error("check email", "err", err)
+			fail("Something went wrong. Please try again.")
+			return
+		}
+	}
+	if phone != "" {
+		if _, err := d.DB.Users.ByPhone(r.Context(), phone); err == nil {
+			fail("An account with this phone number already exists.")
+			return
+		} else if !errors.Is(err, db.ErrNotFound) {
+			d.Log.Error("check phone", "err", err)
+			fail("Something went wrong. Please try again.")
+			return
+		}
 	}
 
 	hash, err := auth.HashPassword(pw)
@@ -354,7 +401,7 @@ func (d *Deps) RegisterSubmit(w http.ResponseWriter, r *http.Request) {
 		fail("Please try a different password.")
 		return
 	}
-	u, err := d.DB.Users.Create(r.Context(), email, hash, domain.RoleExhibitor, displayName, phone)
+	u, err := d.DB.Users.Create(r.Context(), email, hash, domain.RoleExhibitor, displayName, phone, country)
 	if err != nil {
 		d.Log.Error("create user", "err", err)
 		fail("Could not create account. Please try again.")
@@ -376,6 +423,21 @@ func (d *Deps) RegisterSubmit(w http.ResponseWriter, r *http.Request) {
 		if _, cerr := d.DB.Venue.ClaimBooth(r.Context(), expoID, booth, ex.ID); cerr != nil {
 			d.Log.Info("register claim booth", "expo", expoID, "booth", booth, "err", cerr)
 		}
+	}
+
+	// Phone-only accounts can't receive an email code — they're verified on
+	// the spot and go straight to their dashboard.
+	if email == "" {
+		if err := d.DB.Users.MarkVerified(r.Context(), u.ID); err != nil {
+			d.Log.Error("mark verified (phone-only)", "err", err)
+		}
+		if err := d.issueSession(w, r, u); err != nil {
+			d.Log.Error("issueSession (phone-only register)", "err", err)
+			http.Redirect(w, r, "/login?flash=Account+created.+Please+log+in.", http.StatusSeeOther)
+			return
+		}
+		http.Redirect(w, r, "/my?flash=Welcome!+Complete+your+profile+to+get+listed.", http.StatusSeeOther)
+		return
 	}
 
 	// No session yet — the account must be verified with the one-time code first.

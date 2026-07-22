@@ -26,7 +26,7 @@
             </div>
             <div class="leading-tight hidden sm:block text-left">
               <div class="text-sm font-semibold text-slate-ink">{{ .User.DisplayName }}</div>
-              <div class="text-xs text-slate-muted">{{ .User.Email }}</div>
+              {{ if .User.Email }}<div class="text-xs text-slate-muted">{{ .User.Email }}</div>{{ end }}
             </div>
             <svg class="h-4 w-4 text-slate-muted transition-transform" :class="menu && 'rotate-180'"
                  fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>
@@ -38,7 +38,7 @@
                class="absolute right-0 mt-2 w-60 origin-top-right rounded-lg bg-white border border-slate-soft shadow-elev py-1.5 z-30">
             <div class="px-3.5 py-2 border-b border-slate-soft">
               <div class="text-sm font-semibold text-slate-ink truncate">{{ .User.DisplayName }}</div>
-              <div class="text-xs text-slate-muted truncate">{{ .User.Email }}</div>
+              {{ if .User.Email }}<div class="text-xs text-slate-muted truncate">{{ .User.Email }}</div>{{ end }}
               <span class="mt-1.5 inline-flex rounded-md bg-slate-soft px-2 py-0.5 text-[10px] uppercase tracking-widest font-bold text-slate-ink">{{ upper .User.Role }}</span>
             </div>
             <div class="py-1">

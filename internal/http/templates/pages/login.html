@@ -49,8 +49,8 @@
       <form method="post" action="/login" class="mt-8 space-y-5">
         <input type="hidden" name="next" value="{{ .Page.Next }}" />
         <label class="block">
-          <span class="text-sm font-bold text-slate-ink">{{ t .Lang "login.email" }}</span>
-          <input name="email" type="email" required autocomplete="email" value="{{ .Page.Email }}" placeholder="you@company.rw"
+          <span class="text-sm font-bold text-slate-ink">{{ t .Lang "login.id" }}</span>
+          <input name="identifier" type="text" required autocomplete="username" value="{{ .Page.Email }}" placeholder="you@company.rw · 078x xxx xxx"
                  class="mt-1.5 w-full h-12 rounded-md border-slate-soft bg-white px-4 focus:ring-2 focus:ring-brand-500/40 focus:border-brand-600 placeholder:text-slate-ring" />
         </label>
         <label class="block" x-data="{ show: false }">

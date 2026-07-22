@@ -19,23 +19,36 @@ type UserRepo struct{ Pool *pgxpool.Pool }
 
 func NewUserRepo(p *pgxpool.Pool) *UserRepo { return &UserRepo{Pool: p} }
 
-func (r *UserRepo) Create(ctx context.Context, email, hash, role, name, phone string) (domain.User, error) {
+func (r *UserRepo) Create(ctx context.Context, email, hash, role, name, phone, country string) (domain.User, error) {
 	var u domain.User
 	err := r.Pool.QueryRow(ctx,
-		`INSERT INTO users (email, password_hash, role, display_name, phone)
-		 VALUES ($1, $2, $3, $4, NULLIF($5, ''))
-		 RETURNING id, email, password_hash, role, display_name, phone, verified_at, created_at, last_login_at`,
-		email, hash, role, name, phone,
-	).Scan(&u.ID, &u.Email, &u.PasswordHash, &u.Role, &u.DisplayName, &u.Phone, &u.VerifiedAt, &u.CreatedAt, &u.LastLoginAt)
+		`INSERT INTO users (email, password_hash, role, display_name, phone, country)
+		 VALUES (NULLIF($1, ''), $2, $3, $4, NULLIF($5, ''), $6)
+		 RETURNING id, COALESCE(email, ''), password_hash, role, display_name, phone, country, verified_at, created_at, last_login_at`,
+		email, hash, role, name, phone, country,
+	).Scan(&u.ID, &u.Email, &u.PasswordHash, &u.Role, &u.DisplayName, &u.Phone, &u.Country, &u.VerifiedAt, &u.CreatedAt, &u.LastLoginAt)
 	return u, err
 }
 
 func (r *UserRepo) ByEmail(ctx context.Context, email string) (domain.User, error) {
 	var u domain.User
 	err := r.Pool.QueryRow(ctx,
-		`SELECT id, email, password_hash, role, display_name, phone, verified_at, created_at, last_login_at
+		`SELECT id, COALESCE(email, ''), password_hash, role, display_name, phone, country, verified_at, created_at, last_login_at
 		 FROM users WHERE email = $1`, email,
-	).Scan(&u.ID, &u.Email, &u.PasswordHash, &u.Role, &u.DisplayName, &u.Phone, &u.VerifiedAt, &u.CreatedAt, &u.LastLoginAt)
+	).Scan(&u.ID, &u.Email, &u.PasswordHash, &u.Role, &u.DisplayName, &u.Phone, &u.Country, &u.VerifiedAt, &u.CreatedAt, &u.LastLoginAt)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return u, ErrNotFound
+	}
+	return u, err
+}
+
+// ByPhone finds a user by the normalized international phone number.
+func (r *UserRepo) ByPhone(ctx context.Context, phone string) (domain.User, error) {
+	var u domain.User
+	err := r.Pool.QueryRow(ctx,
+		`SELECT id, COALESCE(email, ''), password_hash, role, display_name, phone, country, verified_at, created_at, last_login_at
+		 FROM users WHERE phone = $1`, phone,
+	).Scan(&u.ID, &u.Email, &u.PasswordHash, &u.Role, &u.DisplayName, &u.Phone, &u.Country, &u.VerifiedAt, &u.CreatedAt, &u.LastLoginAt)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return u, ErrNotFound
 	}
@@ -45,9 +58,9 @@ func (r *UserRepo) ByEmail(ctx context.Context, email string) (domain.User, erro
 func (r *UserRepo) ByID(ctx context.Context, id uuid.UUID) (domain.User, error) {
 	var u domain.User
 	err := r.Pool.QueryRow(ctx,
-		`SELECT id, email, password_hash, role, display_name, phone, verified_at, created_at, last_login_at
+		`SELECT id, COALESCE(email, ''), password_hash, role, display_name, phone, country, verified_at, created_at, last_login_at
 		 FROM users WHERE id = $1`, id,
-	).Scan(&u.ID, &u.Email, &u.PasswordHash, &u.Role, &u.DisplayName, &u.Phone, &u.VerifiedAt, &u.CreatedAt, &u.LastLoginAt)
+	).Scan(&u.ID, &u.Email, &u.PasswordHash, &u.Role, &u.DisplayName, &u.Phone, &u.Country, &u.VerifiedAt, &u.CreatedAt, &u.LastLoginAt)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return u, ErrNotFound
 	}
@@ -98,7 +111,7 @@ func (r *SessionRepo) Get(ctx context.Context, tokenHash []byte) (domain.Session
 	var s domain.Session
 	err := r.Pool.QueryRow(ctx,
 		`SELECT s.token_hash, s.user_id, s.csrf_token, s.expires_at,
-		        u.email, u.role, u.display_name
+		        COALESCE(u.email, ''), u.role, u.display_name
 		 FROM sessions s
 		 JOIN users u ON u.id = s.user_id
 		 WHERE s.token_hash = $1 AND s.expires_at > now()`, tokenHash,

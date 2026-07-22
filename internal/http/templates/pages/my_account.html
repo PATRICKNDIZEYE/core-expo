@@ -14,7 +14,7 @@
       </div>
       <div class="leading-tight min-w-0">
         <div class="font-bold text-slate-ink truncate">{{ .Page.U.DisplayName }}</div>
-        <div class="text-sm text-slate-muted truncate">{{ .Page.U.Email }}</div>
+        {{ if .Page.U.Email }}<div class="text-sm text-slate-muted truncate">{{ .Page.U.Email }}</div>{{ end }}
         {{ if .Page.U.Phone }}<div class="text-sm text-slate-muted">{{ deref_str .Page.U.Phone }}</div>{{ end }}
       </div>
     </div>
