@@ -77,9 +77,10 @@ func (d *Deps) AdminBoothsPlan(w http.ResponseWriter, r *http.Request) {
 	viewBox := fmt.Sprintf("%.1f %.1f %.1f %.1f", vbX, vbY, vbW, vbH)
 	aspect := fmt.Sprintf("%.1f / %.1f", vbW, vbH)
 
+	overArt := sitePlanExpo(expo.ID)
 	tiles := make([]string, 0, len(booths))
 	for _, b := range booths {
-		tiles = append(tiles, renderPlanRect(planRectFromRow(b), false))
+		tiles = append(tiles, renderPlanRect(planRectFromRow(b), false, overArt))
 	}
 
 	statuses := []struct{ Key, Label, Fill string }{
@@ -89,7 +90,7 @@ func (d *Deps) AdminBoothsPlan(w http.ResponseWriter, r *http.Request) {
 		{"blocked", "Blocked", statusColor["blocked"].Fill},
 	}
 	d.RenderApp(w, r, "admin_booths_plan", "Floor plan", planData{
-		Scene:       venue.Scene(spec, zones, strings.ToUpper(expo.ShortName)+" · FLOOR PLAN"),
+		Scene:       d.renderScene(expo.ID, spec, zones, strings.ToUpper(expo.ShortName)+" · FLOOR PLAN"),
 		SVGTiles:    tiles,
 		Zones:       zones,
 		Counts:      counts,
@@ -141,6 +142,9 @@ func (d *Deps) renderPanel(w http.ResponseWriter, r *http.Request, code, flashOK
 	opts := make([]view.Option, 0, len(exhibitors))
 	for _, ax := range exhibitors {
 		label := ax.Name
+		if !ax.Approved {
+			label += " · pending approval"
+		}
 		if ax.Assigned && ax.ID != cur {
 			label += " · assigned elsewhere"
 		}
@@ -148,7 +152,7 @@ func (d *Deps) renderPanel(w http.ResponseWriter, r *http.Request, code, flashOK
 	}
 
 	// Pre-render the SVG replacement (out-of-band swap target).
-	svgRect := renderPlanRect(planRectFromWithExhibitor(b), true /*oob*/)
+	svgRect := renderPlanRect(planRectFromWithExhibitor(b), true /*oob*/, sitePlanExpo(expoID))
 
 	d.Render(w, r, "admin_booth_panel", "Booth "+code, boothPanelData{
 		B:             b,
@@ -332,7 +336,12 @@ func planRectFromRow(r db.BoothPlanRow) planRect {
 // renderPlanRect produces a <g> for one booth. When oob=true it includes the
 // HTMX out-of-band swap marker so mutation responses can atomically recolour
 // the tile without a page reload.
-func renderPlanRect(p planRect, oob bool) string {
+//
+// overArt: the expo embeds its real site plan, which already draws and numbers
+// every stand — available booths become near-invisible hit areas (an opaque
+// white tile would hide the artwork) and only status-coloured booths get a
+// translucent wash plus their code label.
+func renderPlanRect(p planRect, oob, overArt bool) string {
 	c, ok := statusColor[p.Status]
 	if !ok {
 		c = statusColor["available"]
@@ -341,10 +350,18 @@ func renderPlanRect(p planRect, oob bool) string {
 	if oob {
 		oobAttr = ` hx-swap-oob="outerHTML"`
 	}
+	fillAttr := fmt.Sprintf(`fill="%s"`, c.Fill)
+	if overArt {
+		if p.Status == "available" {
+			fillAttr = `fill="transparent"`
+		} else {
+			fillAttr = fmt.Sprintf(`fill="%s" fill-opacity="0.78"`, c.Fill)
+		}
+	}
 	// Convert world (y-up) to SVG (y-down): top edge is -Y1.
 	svgY := -(p.Y0 + p.H)
 	label := ""
-	if p.W >= 2.4 && p.H >= 1.6 {
+	if p.W >= 2.4 && p.H >= 1.6 && !(overArt && p.Status == "available") {
 		label = fmt.Sprintf(
 			`<text x="%.2f" y="%.2f" font-size="0.7" font-weight="700" fill="%s"
 			       text-anchor="middle" dominant-baseline="central" pointer-events="none">%s</text>`,
@@ -356,14 +373,14 @@ func renderPlanRect(p planRect, oob bool) string {
 		    hx-get="/admin/booths/%s/panel" hx-target="#booth-panel" hx-swap="innerHTML"
 		    style="cursor:pointer">
 		  <rect x="%.2f" y="%.2f" width="%.2f" height="%.2f" rx="0.4"
-		        fill="%s" stroke="%s" stroke-width="0.15">
+		        %s stroke="%s" stroke-width="0.15">
 		    <title>%s · %s (%s)</title>
 		  </rect>%s
 		</g>`,
 		p.Code, p.Code, oobAttr,
 		p.Code,
 		p.X0, svgY, p.W, p.H,
-		c.Fill, c.Stroke,
+		fillAttr, c.Stroke,
 		p.Code, escapeSVG(p.Label), p.Status, label,
 	)
 }

@@ -48,6 +48,12 @@ func (d *Deps) floorplanSpec(ctx context.Context, expoID string) venue.Spec {
 	return venue.BlankSpec()
 }
 
+// sitePlanExpo reports whether the expo embeds a real site-plan backdrop
+// whose artwork already draws (and numbers) every stand.
+func sitePlanExpo(expoID string) bool {
+	return expoID == "ritf" || expoID == "agrishow"
+}
+
 // renderScene picks the backdrop for an expo. RITF and AgriShow embed their
 // real site-plan SVGs (the same artwork the public yoguide app shows), while
 // every other expo uses the procedural illustrated Scene(). Both the public
@@ -78,7 +84,7 @@ func (d *Deps) MapPage(w http.ResponseWriter, r *http.Request) {
 	vbX, vbY, vbW, vbH := venue.ViewBox(spec, 10)
 	// Expos with a real site-plan backdrop get transparent hit-tiles so the
 	// artwork (which already draws every stand) shows through.
-	overArt := expo.ID == "ritf" || expo.ID == "agrishow"
+	overArt := sitePlanExpo(expo.ID)
 	tiles := make([]string, 0, len(booths))
 	for _, b := range booths {
 		tiles = append(tiles, renderPublicRect(b, d.Base(r), overArt))

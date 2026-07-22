@@ -549,18 +549,20 @@ type AssignableExhibitor struct {
 	ID       string // uuid as text
 	Name     string
 	Assigned bool // true if this exhibitor already holds a different booth
+	Approved bool
 }
 
-// ListAssignableExhibitors returns this expo's approved exhibitors sorted by
-// name, with a flag showing whether they're already on the map. Admins can
-// still reassign (the exhibitor_booths PK is booth_id and there's a UNIQUE on
-// exhibitor_id, so an UPSERT moves them).
+// ListAssignableExhibitors returns ALL of this expo's exhibitors (pending ones
+// included — admins routinely place a stand before the listing is approved)
+// sorted by name, with flags showing whether they're already on the map and
+// whether they're approved. Admins can still reassign (the exhibitor_booths PK
+// is booth_id and there's a UNIQUE on exhibitor_id, so an UPSERT moves them).
 func (r *VenueRepo) ListAssignableExhibitors(ctx context.Context, expoID string) ([]AssignableExhibitor, error) {
 	rows, err := r.Pool.Query(ctx,
-		`SELECT e.id::text, e.name, eb.booth_id IS NOT NULL
+		`SELECT e.id::text, e.name, eb.booth_id IS NOT NULL, e.approved_at IS NOT NULL
 		 FROM exhibitors e
 		 LEFT JOIN exhibitor_booths eb ON eb.exhibitor_id = e.id
-		 WHERE e.expo_id = $1 AND e.approved_at IS NOT NULL
+		 WHERE e.expo_id = $1
 		 ORDER BY e.name`, expoID)
 	if err != nil {
 		return nil, err
@@ -569,7 +571,7 @@ func (r *VenueRepo) ListAssignableExhibitors(ctx context.Context, expoID string)
 	var out []AssignableExhibitor
 	for rows.Next() {
 		var a AssignableExhibitor
-		if err := rows.Scan(&a.ID, &a.Name, &a.Assigned); err != nil {
+		if err := rows.Scan(&a.ID, &a.Name, &a.Assigned, &a.Approved); err != nil {
 			return nil, err
 		}
 		out = append(out, a)
