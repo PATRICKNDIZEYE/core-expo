@@ -28,10 +28,17 @@ var statusColor = map[string]struct {
 }
 
 var zoneColors = map[string]string{
+	// Legacy RITF A..G (kept while any old-layout booths survive with an
+	// exhibitor assigned).
 	"A": "#c75b39", "B": "#c98a2d", "C": "#4f9153", "D": "#7fa04c",
 	"E": "#8a6fb3", "F": "#d9a03f", "G": "#a86b7e",
+	// RITF (Gikondo ground) — the real zones off the PSF plan legend.
+	"PA": "#f57b17", "PL": "#3c4ca8", "GD": "#dac710", "SS": "#8f188f",
+	"H1": "#fab66c", "H2": "#cb581e", "P1": "#a06425", "P2": "#e5a0d5",
+	"IN": "#f1491c", "SV": "#c3309f", "AG": "#aea3d9", "PE": "#ad7ac4",
+	"GT": "#9b9a9a", "FB": "#b2db18", "KC": "#5aa5df", "RC": "#ca9c83",
 	// AgriShow (Mulindi ground) — prefixed AA/AB/AL/AH so they can't collide
-	// with RITF's A..G above; colors match the real MINAGRI plan.
+	// with the two-letter RITF codes above; colors match the real MINAGRI plan.
 	"AA": "#3f8f4f", "AB": "#7fa04c", "AL": "#c98a2d", "AH": "#4f7fa3",
 	"AD": "#7d5ba6", // demonstration plots (bookable)
 }

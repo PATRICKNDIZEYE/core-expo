@@ -12,8 +12,9 @@ import (
 )
 
 // maxFixedBooths caps how many pre-computed booths a spec may carry — mirrors
-// the Blocks/POIs/Corridors caps below, protecting the DB and SVG the same way.
-const maxFixedBooths = 500
+// the Blocks/POIs/Corridors caps below, protecting the DB and SVG the same
+// way. The largest real plan (RITF Gikondo) carries 798 stands.
+const maxFixedBooths = 1000
 
 // Rect is an axis-aligned rectangle in world metres (y0 south, y1 north).
 type Rect struct {
@@ -186,14 +187,6 @@ func (s Spec) Validate() error {
 	return nil
 }
 
-func pav(x0, x1, y0 float64) Block {
-	return Block{
-		Zone: "A", X0: x0, Y0: y0, X1: x1, Y1: y0 + 6,
-		BoothW: 6, BoothD: 6, Rows: "single",
-		RowAisle: 0, RunBooths: 99, SubAisle: 0, Orient: "h",
-	}
-}
-
 // BlankSpec is the starting canvas for an expo without a saved floor plan:
 // bare grounds with a gate and plaza, no booth blocks. Admins draw the real
 // plan in /admin/floorplan.
@@ -209,102 +202,6 @@ func BlankSpec() Spec {
 		POIs: []POI{
 			{ID: "gate", Name: "Main Entrance", Kind: "gate", X: 0, Y: 0},
 			{ID: "parking", Name: "Visitor Parking", Kind: "parking", X: 0, Y: -26},
-		},
-	}
-}
-
-// DefaultSpec is the RITF Gikondo grounds layout ported from the
-// ExpoMaps reference design.
-func DefaultSpec() Spec {
-	const (
-		loopWest  = -113.0
-		loopEast  = 113.0
-		loopSouth = 60.0
-		loopNorth = 124.0
-		crossY    = 96.0
-		spineX    = 0.0
-	)
-	return Spec{
-		Site:    Rect{-160, -5, 160, 156},
-		Gate:    Gate{X: 0, Y: 0, HalfWidth: 15, Lanes: 8, LaneDepth: 12},
-		Plaza:   Rect{-25, 12, 25, 52},
-		Parking: Rect{-95, -46, 95, -14},
-		Gardens: []Rect{
-			{-152, 4, -122, 50},
-			{122, 4, 152, 50},
-			{-25, 54, 25, 58},
-			{-152, 128, -122, 152},
-			{122, 128, 152, 152},
-		},
-		Loop:      Loop{West: loopWest, East: loopEast, South: loopSouth, North: loopNorth, Width: 6},
-		CrossY:    crossY,
-		SpineX:    spineX,
-		FoodCourt: Rect{-30, 102, 30, 118},
-		Arena:     Rect{-80, 131, -10, 151},
-		AdminBld:  Rect{10, 131, 80, 151},
-		Blocks: []Block{
-			// A — Country Pavilions: six 6 m pavilion strips
-			pav(-105, -35, 14), pav(-105, -35, 29), pav(-105, -35, 44),
-			pav(35, 105, 14), pav(35, 105, 29), pav(35, 105, 44),
-			// B — Manufacturing & Industry
-			{Zone: "B", X0: -105, Y0: 66, X1: -9, Y1: 92, BoothW: 3, BoothD: 3, Rows: "double", RowAisle: 4, RunBooths: 10, SubAisle: 3, Orient: "h"},
-			// C — SMEs & Made in Rwanda
-			{Zone: "C", X0: 9, Y0: 66, X1: 105, Y1: 92, BoothW: 3, BoothD: 3, Rows: "double", RowAisle: 4, RunBooths: 10, SubAisle: 3, Orient: "h"},
-			// D — Agriculture & Agro-processing
-			{Zone: "D", X0: -105, Y0: 102, X1: -34, Y1: 118, BoothW: 3, BoothD: 3, Rows: "double", RowAisle: 4, RunBooths: 11, SubAisle: 3, Orient: "h"},
-			// E — Services & Fintech
-			{Zone: "E", X0: 34, Y0: 102, X1: 105, Y1: 118, BoothW: 3, BoothD: 3, Rows: "double", RowAisle: 4, RunBooths: 11, SubAisle: 3, Orient: "h"},
-			// F — International Exhibitors (vertical strip, east)
-			{Zone: "F", X0: 120, Y0: 66, X1: 126, Y1: 120, BoothW: 3, BoothD: 3, Rows: "double", RowAisle: 0, RunBooths: 18, SubAisle: 0, Orient: "v"},
-			// G — Government & Institutions (vertical strip, west)
-			{Zone: "G", X0: -126, Y0: 66, X1: -120, Y1: 120, BoothW: 6, BoothD: 6, Rows: "single", RowAisle: 0, RunBooths: 99, SubAisle: 0, Orient: "v", Face: 1},
-		},
-		POIs: []POI{
-			{ID: "gate", Name: "Main Entrance", Kind: "gate", X: 0, Y: 0},
-			{ID: "parking", Name: "Visitor Parking", Kind: "parking", X: 0, Y: -30},
-			{ID: "info", Name: "Info Desk", Kind: "info", X: 10, Y: 32},
-			{ID: "cafe-w", Name: "Café Ikawa", Kind: "cafe", X: -60, Y: 55},
-			{ID: "cafe-e", Name: "Café Urwibutso", Kind: "cafe", X: 60, Y: 55},
-			{ID: "cafe-n", Name: "Juice & Brochettes", Kind: "cafe", X: -70, Y: 99},
-			{ID: "wc-sw", Name: "Toilets SW", Kind: "toilet", X: -140, Y: 60},
-			{ID: "wc-se", Name: "Toilets SE", Kind: "toilet", X: 140, Y: 60},
-			{ID: "wc-nw", Name: "Toilets NW", Kind: "toilet", X: -140, Y: 96},
-			{ID: "wc-ne", Name: "Toilets NE", Kind: "toilet", X: 140, Y: 96},
-			{ID: "aid", Name: "First Aid", Kind: "firstaid", X: -30, Y: 8},
-			{ID: "exit-w", Name: "Emergency Exit W", Kind: "exit", X: -160, Y: 96},
-			{ID: "exit-e", Name: "Emergency Exit E", Kind: "exit", X: 160, Y: 96},
-			{ID: "exit-n", Name: "Emergency Exit N", Kind: "exit", X: 0, Y: 156},
-			{ID: "food", Name: "Food Court", Kind: "food", X: 0, Y: 110},
-			{ID: "arena", Name: "Events Arena", Kind: "arena", X: -45, Y: 141},
-		},
-		Corridors: [][4]float64{
-			// spine: gate → plaza → avenue → north emergency exit
-			{spineX, 0, spineX, 156},
-			// loop boulevard ring (sides extended south to serve Zone A aisles)
-			{loopWest, 11, loopWest, loopNorth},
-			{loopEast, 11, loopEast, loopNorth},
-			{loopWest, loopSouth, loopEast, loopSouth},
-			{loopWest, loopNorth, loopEast, loopNorth},
-			// Zone A pavilion aisles
-			{loopWest, 11, loopEast, 11},
-			{loopWest, 26, loopEast, 26},
-			{loopWest, 41, loopEast, 41},
-			// B/C row aisles
-			{loopWest, 74, loopEast, 74},
-			{loopWest, 84, loopEast, 84},
-			// main cross aisle, extended to emergency exits
-			{-160, crossY, 160, crossY},
-			// D/E row aisle (skips the food court)
-			{loopWest, 110, -32, 110},
-			{32, 110, loopEast, 110},
-			// food court perimeter connectors
-			{-32, crossY, -32, loopNorth},
-			{32, crossY, 32, loopNorth},
-			// arena / admin door links
-			{-45, loopNorth, -45, 131},
-			{45, loopNorth, 45, 131},
-			// F strip service corridor (east side, ties into cross aisle)
-			{128, loopSouth, 128, loopNorth},
 		},
 	}
 }

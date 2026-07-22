@@ -35,11 +35,11 @@ func (d *Deps) AdminFloorplan(w http.ResponseWriter, r *http.Request) {
 	zones, _ := d.DB.Venue.ListZones(ctx, expo.ID)
 	booths := venue.GenerateBooths(spec)
 
-	// The "reset" spec matches what a fresh expo would get: the Gikondo
-	// layout for RITF, a blank canvas for everything else.
+	// The "reset" spec matches what a fresh expo would get: the real Gikondo
+	// plan for RITF, a blank canvas for everything else.
 	def := venue.BlankSpec()
 	if expo.ID == "ritf" {
-		def = venue.DefaultSpec()
+		def = venue.RitfSpec()
 	}
 	if expo.ID == "agrishow" {
 		def = venue.AgriSpec()

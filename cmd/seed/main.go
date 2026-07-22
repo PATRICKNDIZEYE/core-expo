@@ -21,20 +21,17 @@ import (
 
 // ---------- Seed data (ported from YoGuide src/layout/spec.ts) ----------
 
-type zoneSpec struct {
-	ID    string
-	Name  string
-	Color string
-}
-
-var zones = []zoneSpec{
-	{"A", "Country Pavilions", "#c75b39"},
-	{"B", "Manufacturing & Industry", "#c98a2d"},
-	{"C", "SMEs & Made in Rwanda", "#4f9153"},
-	{"D", "Agriculture & Agro-processing", "#7fa04c"},
-	{"E", "Services & Fintech", "#8a6fb3"},
-	{"F", "International Exhibitors", "#d9a03f"},
-	{"G", "Government & Institutions", "#a86b7e"},
+// legacyZoneMap moves existing subcategory rows off the retired parametric
+// zones (A..G) onto the real PSF-plan zones, in place, so exhibitors keeping
+// a subcategory_id reference are untouched.
+var legacyZoneMap = map[string]string{
+	"A": "H1", // Country Pavilions → Hall 1 · Foreign Exhibitors
+	"B": "IN", // Manufacturing & Industry → Industry Pavilion
+	"C": "GT", // SMEs & Made in Rwanda → General Trading
+	"D": "AG", // Agriculture & Agro-processing → Agriculture Pavilion
+	"E": "SV", // Services & Fintech → Service Pavilion
+	"F": "H1", // International Exhibitors → Hall 1 · Foreign Exhibitors
+	"G": "PA", // Government & Institutions → Partners Area
 }
 
 type subcatSpec struct {
@@ -48,39 +45,37 @@ type subcatSpec struct {
 // A subset of the SUBCATS list from YoGuide. Enough variety to make the
 // category filters meaningful without shipping a novel.
 var subcats = []subcatSpec{
-	// A — Country Pavilions
-	{"A", "country", "Country Pavilion", "Country Pavilions", "africa market"},
+	// H1 — Hall 1 · Foreign Exhibitors
+	{"H1", "country", "Country Pavilion", "Country Pavilions", "africa market"},
+	{"H1", "international", "International", "International", "international-trade"},
 
-	// B — Manufacturing & Industry
-	{"B", "furniture", "Furniture", "Furniture & Home", "furniture"},
-	{"B", "construction", "Construction Materials", "Construction", "construction"},
-	{"B", "beverages", "Beverages", "Food & Beverages", "beverage"},
-	{"B", "foods", "Packaged Foods", "Food & Beverages", "food-factory"},
-	{"B", "textiles", "Textiles", "Fashion & Textiles", "textile"},
+	// IN — Industry Pavilion
+	{"IN", "furniture", "Furniture", "Furniture & Home", "furniture"},
+	{"IN", "construction", "Construction Materials", "Construction", "construction"},
+	{"IN", "beverages", "Beverages", "Food & Beverages", "beverage"},
+	{"IN", "foods", "Packaged Foods", "Food & Beverages", "food-factory"},
+	{"IN", "textiles", "Textiles", "Fashion & Textiles", "textile"},
 
-	// C — SMEs & Made in Rwanda
-	{"C", "coffee", "Coffee", "Coffee & Tea", "coffee"},
-	{"C", "fashion", "Fashion", "Fashion & Textiles", "fashion"},
-	{"C", "crafts", "Crafts", "Crafts & Souvenirs", "african-craft"},
-	{"C", "cosmetics", "Cosmetics", "Health & Beauty", "cosmetics"},
+	// GT — General Trading (SMEs & Made in Rwanda)
+	{"GT", "coffee", "Coffee", "Coffee & Tea", "coffee"},
+	{"GT", "fashion", "Fashion", "Fashion & Textiles", "fashion"},
+	{"GT", "crafts", "Crafts", "Crafts & Souvenirs", "african-craft"},
+	{"GT", "cosmetics", "Cosmetics", "Health & Beauty", "cosmetics"},
 
-	// D — Agriculture & Agro-processing
-	{"D", "horticulture", "Horticulture", "Agriculture", "farm"},
-	{"D", "seeds", "Seeds & Grains", "Agriculture", "grain-market"},
-	{"D", "dairy", "Dairy", "Food & Beverages", "dairy"},
-	{"D", "vegetables", "Vegetables", "Agriculture", "vegetables-market"},
+	// AG — Agriculture Pavilion
+	{"AG", "horticulture", "Horticulture", "Agriculture", "farm"},
+	{"AG", "seeds", "Seeds & Grains", "Agriculture", "grain-market"},
+	{"AG", "dairy", "Dairy", "Food & Beverages", "dairy"},
+	{"AG", "vegetables", "Vegetables", "Agriculture", "vegetables-market"},
 
-	// E — Services & Fintech
-	{"E", "bank", "Bank", "Banking & Fintech", "bank"},
-	{"E", "telecom", "Telecom", "Telecom & Digital", "telecom"},
-	{"E", "fintech", "Fintech", "Banking & Fintech", "fintech"},
-	{"E", "travel", "Travel", "Travel & Hospitality", "travel"},
+	// SV — Service Pavilion
+	{"SV", "bank", "Bank", "Banking & Fintech", "bank"},
+	{"SV", "telecom", "Telecom", "Telecom & Digital", "telecom"},
+	{"SV", "fintech", "Fintech", "Banking & Fintech", "fintech"},
+	{"SV", "travel", "Travel", "Travel & Hospitality", "travel"},
 
-	// F — International Exhibitors
-	{"F", "international", "International", "International", "international-trade"},
-
-	// G — Government & Institutions
-	{"G", "government", "Government Institution", "Government & Institutions", "government-office"},
+	// PA — Partners Area
+	{"PA", "government", "Government Institution", "Government & Institutions", "government-office"},
 }
 
 func slugifyCategory(s string) string {
@@ -120,13 +115,32 @@ func main() {
 	// and are configured from /admin.
 	const expoID = "ritf"
 
-	// 1) Zones
-	for i, z := range zones {
+	// 1) Zones — the real PSF-plan zones. Legacy subcategory rows still on
+	// the retired parametric A..G zones are moved in place (row ids
+	// preserved) so exhibitors' subcategory references survive.
+	for i, z := range venue.RitfZones {
 		if err := deps.Venue.UpsertZone(ctx, expoID, z.ID, z.Name, z.Color, i); err != nil {
 			fatal(log, "upsert zone", err)
 		}
 	}
-	fmt.Printf("seed: %d zones\n", len(zones))
+	fmt.Printf("seed: %d zones\n", len(venue.RitfZones))
+
+	var remapped int64
+	for old, next := range legacyZoneMap {
+		ct, err := pool.Exec(ctx, `
+			UPDATE subcategories s SET zone_id = $3
+			 WHERE s.expo_id = $1 AND s.zone_id = $2
+			   AND NOT EXISTS (SELECT 1 FROM subcategories d
+			                   WHERE d.expo_id = $1 AND d.zone_id = $3 AND d.slug = s.slug)`,
+			expoID, old, next)
+		if err != nil {
+			fatal(log, "remap legacy subcategory zone", err)
+		}
+		remapped += ct.RowsAffected()
+	}
+	if remapped > 0 {
+		fmt.Printf("seed: %d subcategories moved off legacy zones\n", remapped)
+	}
 
 	// 2) Categories (deduped from subcats + a catch-all)
 	catByName := map[string]int{}
@@ -150,12 +164,22 @@ func main() {
 	}
 	fmt.Printf("seed: %d subcategories\n", len(subcats))
 
-	// 4) Floor plan + booths. The stored spec wins (operators may have edited
-	// it in /admin/floorplan); the default is only written on first run.
-	spec := venue.DefaultSpec()
+	// 4) Floor plan + booths. A stored spec that already carries the real
+	// plan (FixedBooths) wins — operators may have edited it in
+	// /admin/floorplan. A stored legacy parametric spec is replaced by the
+	// real PSF plan outright: its imaginary grid never matched the ground.
+	spec := venue.RitfSpec()
 	if raw, err := deps.Venue.GetFloorplanSpec(ctx, expoID); err == nil {
-		if s, perr := venue.ParseSpec(raw); perr == nil {
+		s, perr := venue.ParseSpec(raw)
+		switch {
+		case perr == nil && len(s.FixedBooths) > 0:
 			spec = s
+		default:
+			raw, _ := json.Marshal(spec)
+			if err := deps.Venue.SaveFloorplanSpec(ctx, expoID, raw); err != nil {
+				fatal(log, "replace floorplan spec", err)
+			}
+			fmt.Println("seed: replaced legacy parametric floor plan with the real PSF plan")
 		}
 	} else if errors.Is(err, db.ErrNotFound) {
 		raw, _ := json.Marshal(spec)
@@ -172,6 +196,22 @@ func main() {
 		fatal(log, "apply booths", err)
 	}
 	fmt.Printf("seed: %d booths placed, %d stale removed\n", up, del)
+
+	// Retire the parametric A..G zones once nothing references them; zones
+	// still holding an assigned legacy booth (or a subcategory that could
+	// not be moved) survive until that clears.
+	ct, err := pool.Exec(ctx, `
+		DELETE FROM zones z
+		 WHERE z.expo_id = $1 AND z.id = ANY($2)
+		   AND NOT EXISTS (SELECT 1 FROM booths b WHERE b.expo_id = z.expo_id AND b.zone_id = z.id)
+		   AND NOT EXISTS (SELECT 1 FROM subcategories s WHERE s.expo_id = z.expo_id AND s.zone_id = z.id)`,
+		expoID, []string{"A", "B", "C", "D", "E", "F", "G"})
+	if err != nil {
+		fatal(log, "remove legacy zones", err)
+	}
+	if n := ct.RowsAffected(); n > 0 {
+		fmt.Printf("seed: %d legacy ritf zones removed\n", n)
+	}
 
 	// 4b) AgriShow — real Mulindi zones + floor plan. Categories/subcategories
 	// are exhibitor taxonomy shared across expos and already seeded above.

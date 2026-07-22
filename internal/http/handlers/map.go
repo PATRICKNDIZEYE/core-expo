@@ -40,7 +40,7 @@ func (d *Deps) floorplanSpec(ctx context.Context, expoID string) venue.Spec {
 		d.Log.Error("floorplan spec unparseable, using default", "expo", expoID)
 	}
 	if expoID == "ritf" {
-		return venue.DefaultSpec()
+		return venue.RitfSpec()
 	}
 	if expoID == "agrishow" {
 		return venue.AgriSpec()
@@ -48,11 +48,14 @@ func (d *Deps) floorplanSpec(ctx context.Context, expoID string) venue.Spec {
 	return venue.BlankSpec()
 }
 
-// renderScene picks the backdrop for an expo. AgriShow embeds the real MINAGRI
-// Mulindi site-plan SVG (the same artwork the public yoguide app shows), while
+// renderScene picks the backdrop for an expo. RITF and AgriShow embed their
+// real site-plan SVGs (the same artwork the public yoguide app shows), while
 // every other expo uses the procedural illustrated Scene(). Both the public
 // map and the CMS floor-plan editor go through here so they never diverge.
 func (d *Deps) renderScene(expoID string, spec venue.Spec, zones []domain.Zone, title string) string {
+	if expoID == "ritf" {
+		return venue.RitfScene(title)
+	}
 	if expoID == "agrishow" {
 		return venue.AgriScene(title)
 	}

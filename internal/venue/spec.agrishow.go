@@ -268,13 +268,13 @@ func AgriSpec() Spec {
 // strips, the livestock row, and the halls/institutions cluster. Ids are
 // prefixed AA/AB/AL/AH (vs. the source's A/B/L/H) so they can't collide with
 // zoneColors, which is keyed A..G for RITF.
-type AgriZoneDef struct {
+type ZoneDef struct {
 	ID    string
 	Name  string
 	Color string
 }
 
-var AgriZones = []AgriZoneDef{
+var AgriZones = []ZoneDef{
 	{ID: "AA", Name: "Stands 7–42 (East strip)", Color: "#3f8f4f"},
 	{ID: "AB", Name: "Stands 43–84 (West strip)", Color: "#7fa04c"},
 	{ID: "AL", Name: "Livestock stalls 85–92", Color: "#c98a2d"},
