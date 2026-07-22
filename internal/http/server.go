@@ -83,6 +83,9 @@ func (s *Server) Handler() http.Handler {
 		r.Get("/choose", h.ExpoChooser)
 	})
 
+	// Public yoInfo feed: exhibitor deals as JSON for the guide app's reader.
+	r.Get("/api/yoinfo/posts", h.YoInfoPosts)
+
 	// Legacy pre-multi-expo URLs (printed QR codes, old links, bookmarks)
 	// permanently redirect to the RITF-scoped equivalents.
 	for _, p := range []string{
