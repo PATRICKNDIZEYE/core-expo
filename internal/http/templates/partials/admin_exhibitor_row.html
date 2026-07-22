@@ -24,6 +24,11 @@
   </td>
   <td class="px-5 py-3">
     <div class="flex flex-wrap justify-end items-center gap-1.5">
+      {{ if $row.BoothCode }}
+      <a href="{{ .Base }}/qr/{{ deref_str $row.BoothCode }}" target="_blank"
+         class="rounded-md border border-slate-soft bg-white hover:bg-slate-bg text-slate-ink text-xs font-semibold px-3 py-1.5 transition"
+         title="Printable QR sign for stand {{ deref_str $row.BoothCode }}">QR</a>
+      {{ end }}
       {{ if not $row.Approved }}
       <button class="rounded-md bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold px-3 py-1.5 shadow-card transition"
               hx-post="/admin/exhibitors/{{ $row.ID }}/approve"
