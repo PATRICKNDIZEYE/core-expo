@@ -1,0 +1,60 @@
+package handlers
+
+import (
+	"net/http"
+
+	"github.com/patrickndizeye/expo-hub/internal/domain"
+)
+
+// ---------- Stand QR (share/print from the exhibitor app) ----------
+
+type myQRData struct {
+	E         domain.Exhibitor
+	BoothCode string
+	Target    string
+	SVG       string
+}
+
+func (d *Deps) MyQR(w http.ResponseWriter, r *http.Request) {
+	e, err := d.currentExhibitor(r)
+	if err != nil {
+		http.Error(w, "profile not found", 500)
+		return
+	}
+	data := myQRData{E: e}
+	if code, _, found, err := d.DB.Venue.BoothForExhibitor(r.Context(), e.ID); err == nil && found {
+		data.BoothCode = code
+		data.Target = guideStandURL(e.ExpoID, code)
+		if data.Target == "" {
+			data.Target = publicBaseURL(r) + "/" + e.ExpoID + "/stands/" + code
+		}
+		svg, err := renderQRSVG(data.Target, 280)
+		if err != nil {
+			d.Log.Error("my qr encode", "err", err)
+			http.Error(w, "qr error", 500)
+			return
+		}
+		data.SVG = svg
+	}
+	d.RenderApp(w, r, "my_qr", "My QR code", data)
+}
+
+// ---------- Leads (visitors who shared their details) ----------
+
+type myLeadsData struct {
+	E     domain.Exhibitor
+	Leads []domain.Lead
+}
+
+func (d *Deps) MyLeads(w http.ResponseWriter, r *http.Request) {
+	e, err := d.currentExhibitor(r)
+	if err != nil {
+		http.Error(w, "profile not found", 500)
+		return
+	}
+	leads, err := d.DB.Leads.ListByExhibitor(r.Context(), e.ID, 500)
+	if err != nil {
+		d.Log.Error("list leads", "err", err)
+	}
+	d.RenderApp(w, r, "my_leads", "Leads", myLeadsData{E: e, Leads: leads})
+}

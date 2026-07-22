@@ -628,6 +628,30 @@ var messages = map[string]map[string]string{
 	"nav.planeditor": {"en": "Plan editor", "rw": "Guhindura igishushanyo", "fr": "Éditeur du plan"},
 	"nav.payments":   {"en": "Payments", "rw": "Ubwishyu", "fr": "Paiements"},
 	"nav.payment":    {"en": "Payment", "rw": "Kwishyura", "fr": "Paiement"},
+	"nav.qr":         {"en": "My QR code", "rw": "QR code yanjye", "fr": "Mon code QR"},
+	"nav.leads":      {"en": "Leads", "rw": "Abashyitsi banyandikishije", "fr": "Contacts recueillis"},
+
+	// ---- console: stand QR ----
+	"qr.kicker":   {"en": "Share your stand", "rw": "Sangiza sitandi yawe", "fr": "Partagez votre stand"},
+	"qr.sub":      {"en": "Anyone who scans this opens your stand profile in the visitor guide — logo, catalogue and directions included.", "rw": "Uwese usikana iyi QR afungura umwirondoro wa sitandi yawe mu buyobozi bw'abashyitsi — ikirango, katalogi n'inzira birimo.", "fr": "Quiconque scanne ce code ouvre votre profil de stand dans le guide visiteur — logo, catalogue et itinéraire inclus."},
+	"qr.stand":    {"en": "Stand", "rw": "Sitandi", "fr": "Stand"},
+	"qr.copy":     {"en": "Copy link", "rw": "Koporora umurongo", "fr": "Copier le lien"},
+	"qr.copied":   {"en": "Copied!", "rw": "Byakoporowe!", "fr": "Copié !"},
+	"qr.print":    {"en": "Print sign", "rw": "Sohora icyapa", "fr": "Imprimer l'affiche"},
+	"qr.hint":     {"en": "Print it for your stand, add it to flyers, or share the link on WhatsApp and social media.", "rw": "Yisohorere kuri sitandi yawe, uyishyire ku mafiliyeri, cyangwa usangize umurongo kuri WhatsApp n'imbuga nkoranyambaga.", "fr": "Imprimez-le pour votre stand, ajoutez-le à vos flyers ou partagez le lien sur WhatsApp et les réseaux sociaux."},
+	"qr.none":     {"en": "No stand assigned yet", "rw": "Nta sitandi urahabwa", "fr": "Aucun stand attribué pour l'instant"},
+	"qr.none_sub": {"en": "Your QR code appears here as soon as the organisers assign you a stand.", "rw": "QR code yawe izagaragara hano ako kanya abateguye bakugeneye sitandi.", "fr": "Votre code QR apparaîtra ici dès que les organisateurs vous auront attribué un stand."},
+
+	// ---- console: leads ----
+	"ld.kicker":   {"en": "Visitor contacts", "rw": "Aderesi z'abashyitsi", "fr": "Contacts visiteurs"},
+	"ld.sub":      {"en": "Visitors who chose to share their details with you from your stand profile.", "rw": "Abashyitsi bahisemo kugusangiza aderesi zabo bakoresheje umwirondoro wa sitandi yawe.", "fr": "Les visiteurs qui ont choisi de partager leurs coordonnées depuis votre profil de stand."},
+	"ld.name":     {"en": "Name", "rw": "Izina", "fr": "Nom"},
+	"ld.phone":    {"en": "Phone", "rw": "Telefoni", "fr": "Téléphone"},
+	"ld.email":    {"en": "Email", "rw": "Imeyili", "fr": "E-mail"},
+	"ld.note":     {"en": "Note", "rw": "Ubutumwa", "fr": "Message"},
+	"ld.when":     {"en": "When", "rw": "Igihe", "fr": "Date"},
+	"ld.none":     {"en": "No leads yet", "rw": "Nta mushyitsi urakwandikira", "fr": "Aucun contact pour l'instant"},
+	"ld.none_sub": {"en": "Share your QR code — visitors can leave you their name, phone and email in one tap.", "rw": "Sangiza QR code yawe — abashyitsi bashobora kugusigira izina, telefoni n'imeyili mu ikanda rimwe.", "fr": "Partagez votre code QR — les visiteurs peuvent vous laisser leur nom, téléphone et e-mail en un geste."},
 
 	// ---- console: payments ----
 	"pay.eyebrow":        {"en": "Digital catalogue", "rw": "Katalogi ya digitale", "fr": "Catalogue numérique"},

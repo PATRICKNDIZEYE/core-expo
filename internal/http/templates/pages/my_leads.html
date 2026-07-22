@@ -1,0 +1,42 @@
+{{ define "content" }}
+<section class="space-y-5">
+  <div>
+    <div class="text-[11px] uppercase tracking-widest text-slate-muted font-bold">{{ t .Lang "ld.kicker" }}</div>
+    <h1 class="mt-1 text-xl font-black tracking-tight text-slate-ink">{{ t .Lang "nav.leads" }}</h1>
+    <p class="text-sm text-slate-muted mt-0.5">{{ t .Lang "ld.sub" }}</p>
+  </div>
+
+  {{ if .Page.Leads }}
+  <div class="rounded-lg bg-white border border-slate-soft shadow-card overflow-x-auto">
+    <table class="w-full text-sm">
+      <thead>
+        <tr class="text-left text-[11px] uppercase tracking-widest text-slate-muted border-b border-slate-soft">
+          <th class="px-5 py-3 font-bold">{{ t .Lang "ld.name" }}</th>
+          <th class="px-5 py-3 font-bold">{{ t .Lang "ld.phone" }}</th>
+          <th class="px-5 py-3 font-bold">{{ t .Lang "ld.email" }}</th>
+          <th class="px-5 py-3 font-bold">{{ t .Lang "ld.note" }}</th>
+          <th class="px-5 py-3 font-bold">{{ t .Lang "ld.when" }}</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-slate-soft">
+        {{ range .Page.Leads }}
+        <tr>
+          <td class="px-5 py-3 font-semibold text-slate-ink">{{ .Name }}</td>
+          <td class="px-5 py-3">{{ if .Phone }}<a class="text-brand-700 hover:text-brand-800 font-mono text-xs" href="tel:{{ .Phone }}">{{ .Phone }}</a>{{ else }}<span class="text-slate-ring">—</span>{{ end }}</td>
+          <td class="px-5 py-3">{{ if .Email }}<a class="text-brand-700 hover:text-brand-800 font-mono text-xs" href="mailto:{{ .Email }}">{{ .Email }}</a>{{ else }}<span class="text-slate-ring">—</span>{{ end }}</td>
+          <td class="px-5 py-3 text-slate-muted text-xs max-w-[240px]">{{ .Note }}</td>
+          <td class="px-5 py-3 text-slate-muted font-mono text-xs whitespace-nowrap">{{ dtlocal .CreatedAt }}</td>
+        </tr>
+        {{ end }}
+      </tbody>
+    </table>
+  </div>
+  {{ else }}
+  <div class="rounded-lg border border-dashed border-slate-ring bg-white p-10 text-center">
+    <svg class="mx-auto h-8 w-8 text-slate-ring" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+    <div class="font-bold text-slate-ink mt-3">{{ t .Lang "ld.none" }}</div>
+    <p class="text-slate-muted text-sm mt-1">{{ t .Lang "ld.none_sub" }}</p>
+  </div>
+  {{ end }}
+</section>
+{{ end }}
