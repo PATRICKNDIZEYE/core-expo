@@ -88,7 +88,8 @@
 <style>
   #floor-svg .tile { transition: opacity .2s; }
   #floor-svg .tile.dim { opacity: .18; }
-  #floor-svg .tile.hl rect { stroke: rgb(var(--brand-700)); stroke-width: .4; }
+  #floor-svg .tile:hover rect { stroke-width: .55; }
+  #floor-svg .tile.hl rect { stroke: rgb(var(--brand-700)); stroke-width: .5; fill: rgb(var(--brand-700)); fill-opacity: .3; }
   #map-wrap:fullscreen { background: #fff; }
   #map-wrap:fullscreen .map-stage,
   #map-wrap.map-fs .map-stage { aspect-ratio: auto !important; max-height: none !important; height: 100dvh; }
@@ -182,6 +183,22 @@ document.addEventListener('DOMContentLoaded', function () {
   var focusCode = "{{ .Page.FocusCode }}";
   if (focusCode) {
     setTimeout(function () { map.focus(focusCode); openCard(focusCode); }, 150);
+  }
+
+  // Zoomed far out a single stand is a needle: a tap flies to it as well as
+  // opening its card, so the visitor lands close enough to read the plan.
+  svg.addEventListener('click', function (e) {
+    var g = e.target.closest ? e.target.closest('.tile') : null;
+    if (g && map.viewBox().w > map.original().w / 3) {
+      map.focus(g.getAttribute('data-code'));
+    }
+  });
+
+  // Small screens start zoomed into the heart of the site instead of a
+  // fit-everything overview where stands are unreadably small.
+  if (!focusCode && svg.getBoundingClientRect().width < 640) {
+    var o = map.original();
+    map.focusBox({ x: o.x + o.w * 0.3, y: o.y + o.h * 0.3, w: o.w * 0.4, h: o.h * 0.4 });
   }
 });
 </script>

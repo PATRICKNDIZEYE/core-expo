@@ -76,9 +76,12 @@ func (d *Deps) MapPage(w http.ResponseWriter, r *http.Request) {
 
 	spec := d.floorplanSpec(ctx, expo.ID)
 	vbX, vbY, vbW, vbH := venue.ViewBox(spec, 10)
+	// Expos with a real site-plan backdrop get transparent hit-tiles so the
+	// artwork (which already draws every stand) shows through.
+	overArt := expo.ID == "ritf" || expo.ID == "agrishow"
 	tiles := make([]string, 0, len(booths))
 	for _, b := range booths {
-		tiles = append(tiles, renderPublicRect(b, d.Base(r)))
+		tiles = append(tiles, renderPublicRect(b, d.Base(r), overArt))
 	}
 
 	// Search index: every booth; occupied ones carry the exhibitor name.
@@ -152,7 +155,11 @@ func (d *Deps) MapBoothCard(w http.ResponseWriter, r *http.Request) {
 // style: occupied booths take a pale wash of their zone colour, free booths
 // stay white, reserved/blocked go muted. A small dot marks the door. Every
 // tile opens the public booth card via HTMX.
-func renderPublicRect(b db.BoothPlanRow, base string) string {
+//
+// overArt: the expo embeds its real site plan, which already draws every
+// stand — free booths become transparent hit areas (a wash would hide the
+// artwork) and labels are skipped (the plan carries its own numbering).
+func renderPublicRect(b db.BoothPlanRow, base string, overArt bool) string {
 	const inset = 0.18
 	w := b.X1 - b.X0
 	h := b.Y1 - b.Y0
@@ -165,11 +172,20 @@ func renderPublicRect(b db.BoothPlanRow, base string) string {
 	edge := venue.Mix(zc, "#000000", 0.28)
 	fill, stroke := "#ffffff", edge
 	dash := ""
+	if overArt {
+		fill = "transparent"
+	}
 	if b.ExhibitorName != nil {
 		fill = venue.Mix(zc, "#ffffff", 0.62)
+		if overArt {
+			dash = ` fill-opacity="0.6"`
+		}
 	} else if b.Status == "reserved" || b.Status == "blocked" {
 		fill, stroke = "#efe6d2", "#cbbb9b"
 		dash = ` stroke-dasharray="0.5 0.35"`
+		if overArt {
+			dash += ` fill-opacity="0.6"`
+		}
 	}
 
 	title := b.Code
@@ -178,7 +194,7 @@ func renderPublicRect(b db.BoothPlanRow, base string) string {
 	}
 
 	label := ""
-	if w >= 2.4 && h >= 1.6 {
+	if !overArt && w >= 2.4 && h >= 1.6 {
 		fs := 0.85
 		if w >= 5 {
 			fs = 1.1
@@ -194,7 +210,7 @@ func renderPublicRect(b db.BoothPlanRow, base string) string {
 		`<g id="tile-%s" class="tile" data-code="%s" data-zone="%s"
 		    hx-get="%s/map/%s/card" hx-target="#map-card" hx-swap="innerHTML"
 		    style="cursor:pointer">
-		  <rect x="%.2f" y="%.2f" width="%.2f" height="%.2f" rx="0.45"
+		  <rect x="%.2f" y="%.2f" width="%.2f" height="%.2f" rx="0.45" pointer-events="all"
 		        fill="%s" stroke="%s" stroke-width="0.24"%s>
 		    <title>%s</title>
 		  </rect>
