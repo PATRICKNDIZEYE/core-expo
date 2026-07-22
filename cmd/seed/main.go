@@ -14,6 +14,8 @@ import (
 	"os"
 	"strings"
 
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/patrickndizeye/expo-hub/internal/auth"
@@ -341,22 +343,57 @@ func seedFlagship(ctx context.Context, log *slog.Logger, deps *db.Deps, pool *pg
 
 	ex, err := deps.Exhibitors.ByUserAndExpo(ctx, user.ID, flagExpo)
 	if errors.Is(err, db.ErrNotFound) {
-		ex, err = deps.Exhibitors.Create(ctx, flagExpo, user.ID, "Edupoto", "edupoto")
-		if err != nil {
-			fatal(log, "flagship create exhibitor", err)
+		// The edupoto slug may already be taken — e.g. the business registered
+		// itself through the normal flow under another account. Adopt that
+		// profile (and its owner, so the payment gate matches its user_id)
+		// instead of colliding with the (expo_id, slug) unique index.
+		var exID uuid.UUID
+		slugErr := pool.QueryRow(ctx,
+			`SELECT id FROM exhibitors WHERE expo_id = $1 AND slug = 'edupoto'`, flagExpo).Scan(&exID)
+		switch {
+		case slugErr == nil:
+			if ex, err = deps.Exhibitors.ByID(ctx, exID); err != nil {
+				fatal(log, "flagship adopt exhibitor", err)
+			}
+			if user, err = deps.Users.ByID(ctx, ex.UserID); err != nil {
+				fatal(log, "flagship adopt owner", err)
+			}
+			fmt.Printf("seed: flagship adopted existing edupoto profile (owner %s)\n", user.Email)
+		case errors.Is(slugErr, pgx.ErrNoRows):
+			if ex, err = deps.Exhibitors.Create(ctx, flagExpo, user.ID, "Edupoto", "edupoto"); err != nil {
+				fatal(log, "flagship create exhibitor", err)
+			}
+		default:
+			fatal(log, "flagship slug lookup", slugErr)
 		}
 	} else if err != nil {
 		fatal(log, "flagship lookup exhibitor", err)
 	}
 
-	// Phone stays empty on purpose: never seed a fabricated number into a
-	// public save-to-contacts flow — the owner fills the real one in /my/profile.
+	// Gap-fill only: an adopted profile keeps everything its owner already
+	// wrote; a fresh one gets the full seed copy. Phone stays unseeded on
+	// purpose — never put a fabricated number into a public save-to-contacts
+	// flow; the owner fills the real one in /my/profile.
+	orElse := func(v, def string) string {
+		if strings.TrimSpace(v) != "" {
+			return v
+		}
+		return def
+	}
 	if err := deps.Exhibitors.UpdateProfile(ctx, ex.ID, db.ProfileUpdate{
-		Name:        "Edupoto",
-		Tagline:     "Your stand, in every visitor's pocket",
-		Description: "Edupoto is the digital catalogue and expo-navigation platform behind this guide. One listing publishes your storefront, product catalogue and map location for the whole fair — visitors scan your stand QR, browse what you sell, save your contact in one tap and share theirs back. Visit stand 42 for a live demo.",
-		Hours:       "8:00 – 18:00, all fair days",
-		LogoURL:     "/static/img/edupoto-logo.svg",
+		Name:          orElse(ex.Name, "Edupoto"),
+		Tagline:       orElse(ex.Tagline, "Your stand, in every visitor's pocket"),
+		Description:   orElse(ex.Description, "Edupoto is the digital catalogue and expo-navigation platform behind this guide. One listing publishes your storefront, product catalogue and map location for the whole fair — visitors scan your stand QR, browse what you sell, save your contact in one tap and share theirs back. Visit stand 42 for a live demo."),
+		Hours:         orElse(ex.Hours, "8:00 – 18:00, all fair days"),
+		LogoURL:       orElse(ex.LogoURL, "/static/img/edupoto-logo.svg"),
+		Phone:         ex.Phone,
+		Website:       ex.Website,
+		Instagram:     ex.Instagram,
+		Facebook:      ex.Facebook,
+		X:             ex.X,
+		TikTok:        ex.TikTok,
+		WhatsApp:      ex.WhatsApp,
+		SubcategoryID: ex.SubcategoryID,
 	}); err != nil {
 		fatal(log, "flagship profile", err)
 	}
@@ -411,7 +448,7 @@ func seedFlagship(ctx context.Context, log *slog.Logger, deps *db.Deps, pool *pg
 	if ct.RowsAffected() > 0 {
 		fmt.Println("seed: flagship payment recorded (activation gate open)")
 	}
-	fmt.Printf("seed: flagship exhibitor %s live on %s stand %s\n", email, flagExpo, flagBooth)
+	fmt.Printf("seed: flagship exhibitor %s live on %s stand %s\n", user.Email, flagExpo, flagBooth)
 }
 
 func fatal(log *slog.Logger, msg string, err error) {
