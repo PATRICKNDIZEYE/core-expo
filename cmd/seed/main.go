@@ -428,7 +428,7 @@ func seedFlagship(ctx context.Context, log *slog.Logger, deps *db.Deps, pool *pg
 		if err := deps.Exhibitors.AssignBooth(ctx, ex.ID, booth.ID); err != nil {
 			fatal(log, "flagship booth assign", err)
 		}
-		if _, err := pool.Exec(ctx, `UPDATE booths SET status = 'booked' WHERE id = $1`, booth.ID); err != nil {
+		if _, err := pool.Exec(ctx, `UPDATE booths SET status = 'assigned' WHERE id = $1`, booth.ID); err != nil {
 			fatal(log, "flagship booth status", err)
 		}
 		fmt.Printf("seed: flagship assigned stand %s\n", flagBooth)
