@@ -206,6 +206,22 @@ type ExhibitorImage struct {
 	CreatedAt   time.Time
 }
 
+// PublicOffer is an offer joined with the publishing exhibitor, as exposed on
+// the public yoInfo feed: only approved, paid-up exhibitors appear.
+type PublicOffer struct {
+	ID          int
+	Body        string
+	Details     string
+	CreatedAt   time.Time
+	ExhibitorID uuid.UUID
+	Exhibitor   string
+	Slug        string
+	Tagline     string
+	LogoURL     string
+	ImageURL    string
+	BoothCode   string
+}
+
 // Sponsor is an organisation backing the fair (tiered). Independent of the
 // exhibitor lifecycle — ExhibitorID links to a stand when the sponsor also
 // exhibits.

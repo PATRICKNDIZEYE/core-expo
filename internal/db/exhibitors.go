@@ -537,6 +537,43 @@ func (r *ExhibitorRepo) DeleteOffer(ctx context.Context, id int, exhibitorID uui
 	return err
 }
 
+// ListPublishedOffers returns the expo's public deal feed: offers by approved
+// exhibitors whose owner has a successful payment, newest first. The image is
+// the exhibitor's first gallery photo, falling back to the logo.
+func (r *ExhibitorRepo) ListPublishedOffers(ctx context.Context, expoID string, limit int) ([]domain.PublicOffer, error) {
+	rows, err := r.Pool.Query(ctx, `
+		SELECT o.id, o.body, o.details, o.created_at,
+		       e.id, e.name, e.slug, e.tagline, e.logo_url,
+		       COALESCE((SELECT i.url FROM exhibitor_images i
+		                 WHERE i.exhibitor_id = e.id ORDER BY i.sort_order, i.id LIMIT 1), e.logo_url),
+		       COALESCE(b.code, '')
+		FROM offers o
+		JOIN exhibitors e ON e.id = o.exhibitor_id
+		LEFT JOIN exhibitor_booths eb ON eb.exhibitor_id = e.id
+		LEFT JOIN booths b ON b.id = eb.booth_id
+		WHERE e.expo_id = $1
+		  AND e.approved_at IS NOT NULL
+		  AND EXISTS (SELECT 1 FROM payments p
+		              WHERE p.user_id = e.user_id AND p.expo_id = e.expo_id AND p.status = 'SUCCESS')
+		ORDER BY o.created_at DESC, o.id DESC
+		LIMIT $2`, expoID, limit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []domain.PublicOffer
+	for rows.Next() {
+		var o domain.PublicOffer
+		if err := rows.Scan(&o.ID, &o.Body, &o.Details, &o.CreatedAt,
+			&o.ExhibitorID, &o.Exhibitor, &o.Slug, &o.Tagline, &o.LogoURL,
+			&o.ImageURL, &o.BoothCode); err != nil {
+			return nil, err
+		}
+		out = append(out, o)
+	}
+	return out, rows.Err()
+}
+
 func (r *ExhibitorRepo) ListImages(ctx context.Context, exhibitorID uuid.UUID) ([]domain.ExhibitorImage, error) {
 	rows, err := r.Pool.Query(ctx,
 		`SELECT id, exhibitor_id, url, alt, sort_order, created_at
