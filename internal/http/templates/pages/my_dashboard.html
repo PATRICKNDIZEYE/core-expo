@@ -87,11 +87,9 @@
       </div>
     </div>
     <ul class="divide-y divide-slate-soft mt-2">
-      {{ template "checklist_row" (dict "done" (ne .Page.E.Tagline "")     "label" (t .Lang "dash.c_tagline")  "path" "/my/profile"        "open" (t .Lang "dash.open")) }}
       {{ template "checklist_row" (dict "done" (ne .Page.E.Description "") "label" (t .Lang "dash.c_desc")     "path" "/my/profile"        "open" (t .Lang "dash.open")) }}
       {{ template "checklist_row" (dict "done" (ne .Page.E.Phone "")       "label" (t .Lang "dash.c_phone")    "path" "/my/profile"        "open" (t .Lang "dash.open")) }}
       {{ template "checklist_row" (dict "done" (ne .Page.E.LogoURL "")     "label" (t .Lang "dash.c_logo")     "path" "/my/profile"        "open" (t .Lang "dash.open")) }}
-      {{ template "checklist_row" (dict "done" (or (ne .Page.E.Instagram "") (ne .Page.E.Facebook "") (ne .Page.E.X "") (ne .Page.E.TikTok "") (ne .Page.E.WhatsApp "")) "label" (t .Lang "dash.c_socials") "path" "/my/profile" "open" (t .Lang "dash.open")) }}
       {{ template "checklist_row" (dict "done" (gt .Page.NumProducts 0)    "label" (t .Lang "dash.c_products") "path" "/my/products"       "open" (t .Lang "dash.open")) }}
       {{ template "checklist_row" (dict "done" (gt .Page.NumOffers 0)      "label" (t .Lang "dash.c_offer")    "path" "/my/offers"         "open" (t .Lang "dash.open")) }}
       {{ template "checklist_row" (dict "done" (gt .Page.NumImages 0)      "label" (t .Lang "dash.c_photos")   "path" "/my/profile#photos" "open" (t .Lang "dash.open")) }}

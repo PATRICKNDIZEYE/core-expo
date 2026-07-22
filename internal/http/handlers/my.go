@@ -101,10 +101,6 @@ func (d *Deps) MyJoinExpo(w http.ResponseWriter, r *http.Request) {
 	http.Redirect(w, r, "/my", http.StatusSeeOther)
 }
 
-func hasSocials(e domain.Exhibitor) bool {
-	return e.Instagram != "" || e.Facebook != "" || e.X != "" || e.TikTok != "" || e.WhatsApp != ""
-}
-
 func (d *Deps) MyDashboard(w http.ResponseWriter, r *http.Request) {
 	e, err := d.currentExhibitor(r)
 	if err != nil {
@@ -144,8 +140,8 @@ func (d *Deps) MyDashboard(w http.ResponseWriter, r *http.Request) {
 		data.Paid = true
 	}
 	steps := []bool{
-		e.Tagline != "", e.Description != "", e.Phone != "", e.LogoURL != "",
-		hasSocials(e), len(products) > 0, len(offers) > 0, len(images) > 0,
+		e.Description != "", e.Phone != "", e.LogoURL != "",
+		len(products) > 0, len(offers) > 0, len(images) > 0,
 	}
 	data.Total = len(steps)
 	for _, ok := range steps {
