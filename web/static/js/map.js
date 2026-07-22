@@ -162,6 +162,10 @@
       return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
     }
 
+    // NOTE: pointer capture is deferred until a real drag starts. Capturing on
+    // pointerdown retargets the trailing `click` to the <svg> root (per the
+    // pointer-events spec), which silently killed the tiles' HTMX click —
+    // hover tooltips worked but the booth panel never opened.
     svg.addEventListener('pointerdown', function (e) {
       pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
       stopAnim();
@@ -169,11 +173,14 @@
         pan = null;
         var m = pinchMid();
         pinch = { d: pinchDist(), world: worldFrom(m.x, m.y) };
+        moved = 999; // a pinch is never a click — safe to capture now
+        pts.forEach(function (_, id) {
+          try { svg.setPointerCapture(id); } catch (_) {}
+        });
       } else if (pts.size === 1) {
-        pan = { sx: e.clientX, sy: e.clientY, vx: vb.x, vy: vb.y };
+        pan = { sx: e.clientX, sy: e.clientY, vx: vb.x, vy: vb.y, captured: false };
         moved = 0;
       }
-      try { svg.setPointerCapture(e.pointerId); } catch (_) {}
     });
 
     svg.addEventListener('pointermove', function (e) {
@@ -191,6 +198,10 @@
       var dx = e.clientX - pan.sx;
       var dy = e.clientY - pan.sy;
       moved = Math.max(moved, Math.abs(dx) + Math.abs(dy));
+      if (!pan.captured && moved > 6) {
+        pan.captured = true;
+        try { svg.setPointerCapture(e.pointerId); } catch (_) {}
+      }
       vb.x = pan.vx - (dx / r.width) * vb.w;
       vb.y = pan.vy - (dy / r.height) * vb.h;
       apply();

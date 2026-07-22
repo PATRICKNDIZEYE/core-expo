@@ -66,6 +66,8 @@
 </div>
 {{ end }}
 
-<!-- Out-of-band swap: recolour the tile on the SVG -->
-{{ safeHTML $.Page.SVGReplace }}
+<!-- Out-of-band swap: recolour the tile on the SVG. The <svg> wrapper makes
+     the HTML parser emit the <g> in the SVG namespace — bare, it would come
+     out as an HTMLUnknownElement and the swapped tile would vanish. -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">{{ safeHTML $.Page.SVGReplace }}</svg>
 {{ end }}
