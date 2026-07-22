@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Edupoto">
+  <defs>
+    <linearGradient id="eg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#166534"/>
+      <stop offset="1" stop-color="#0b3d22"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="96" fill="url(#eg)"/>
+  <!-- stylised lowercase e -->
+  <circle cx="256" cy="238" r="118" fill="none" stroke="#ffffff" stroke-width="44"/>
+  <rect x="146" y="216" width="220" height="44" rx="22" fill="#ffffff"/>
+  <path d="M256 356a118 118 0 0 0 92-44" fill="none" stroke="#84cc16" stroke-width="44" stroke-linecap="round"/>
+  <!-- wordmark -->
+  <text x="256" y="452" text-anchor="middle" font-family="Inter, -apple-system, 'Segoe UI', sans-serif" font-size="64" font-weight="800" fill="#ffffff" letter-spacing="2">edupoto</text>
+</svg>

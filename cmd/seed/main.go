@@ -5,12 +5,16 @@ package main
 
 import (
 	"context"
+	"crypto/rand"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"log/slog"
 	"os"
 	"strings"
+
+	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/patrickndizeye/expo-hub/internal/auth"
 	"github.com/patrickndizeye/expo-hub/internal/config"
@@ -287,7 +291,127 @@ func main() {
 			fmt.Printf("seed: admin %s already exists\n", email)
 		}
 	}
+	// 6) Flagship exhibitor: a complete, live Edupoto profile on AgriShow so
+	// the QR → storefront → save-contact flow has a real showcase from day
+	// one. Idempotent: keyed on the account email and payment customer_ref.
+	seedFlagship(ctx, log, deps, pool)
+
 	fmt.Println("seed: done")
+}
+
+func seedFlagship(ctx context.Context, log *slog.Logger, deps *db.Deps, pool *pgxpool.Pool) {
+	const flagExpo = "agrishow"
+	const flagBooth = "42"
+	email := os.Getenv("FLAGSHIP_EMAIL")
+	if email == "" {
+		email = "edupoto@azultech.rw"
+	}
+
+	user, err := deps.Users.ByEmail(ctx, email)
+	if errors.Is(err, db.ErrNotFound) {
+		pw := os.Getenv("FLAGSHIP_PASSWORD")
+		generated := false
+		if pw == "" {
+			raw := make([]byte, 12)
+			if _, err := rand.Read(raw); err != nil {
+				fatal(log, "flagship pw", err)
+			}
+			pw = hex.EncodeToString(raw)
+			generated = true
+		}
+		hash, err := auth.HashPassword(pw)
+		if err != nil {
+			fatal(log, "flagship hash pw", err)
+		}
+		user, err = deps.Users.Create(ctx, email, hash, domain.RoleExhibitor, "Edupoto", "", "RW")
+		if err != nil {
+			fatal(log, "flagship create user", err)
+		}
+		if err := deps.Users.MarkVerified(ctx, user.ID); err != nil {
+			fatal(log, "flagship verify user", err)
+		}
+		if generated {
+			fmt.Printf("seed: created flagship exhibitor %s password %s (store this — it is not shown again)\n", email, pw)
+		} else {
+			fmt.Printf("seed: created flagship exhibitor %s (password from FLAGSHIP_PASSWORD)\n", email)
+		}
+	} else if err != nil {
+		fatal(log, "flagship lookup user", err)
+	}
+
+	ex, err := deps.Exhibitors.ByUserAndExpo(ctx, user.ID, flagExpo)
+	if errors.Is(err, db.ErrNotFound) {
+		ex, err = deps.Exhibitors.Create(ctx, flagExpo, user.ID, "Edupoto", "edupoto")
+		if err != nil {
+			fatal(log, "flagship create exhibitor", err)
+		}
+	} else if err != nil {
+		fatal(log, "flagship lookup exhibitor", err)
+	}
+
+	// Phone stays empty on purpose: never seed a fabricated number into a
+	// public save-to-contacts flow — the owner fills the real one in /my/profile.
+	if err := deps.Exhibitors.UpdateProfile(ctx, ex.ID, db.ProfileUpdate{
+		Name:        "Edupoto",
+		Tagline:     "Your stand, in every visitor's pocket",
+		Description: "Edupoto is the digital catalogue and expo-navigation platform behind this guide. One listing publishes your storefront, product catalogue and map location for the whole fair — visitors scan your stand QR, browse what you sell, save your contact in one tap and share theirs back. Visit stand 42 for a live demo.",
+		Hours:       "8:00 – 18:00, all fair days",
+		LogoURL:     "/static/img/edupoto-logo.svg",
+	}); err != nil {
+		fatal(log, "flagship profile", err)
+	}
+
+	products, err := deps.Exhibitors.ListProducts(ctx, ex.ID)
+	if err != nil {
+		fatal(log, "flagship list products", err)
+	}
+	if len(products) == 0 {
+		agriFee := int64(5_000_000) // RWF 50,000 in cents
+		ritfFee := int64(9_000_000) // RWF 90,000 in cents
+		for _, p := range []domain.Product{
+			{Name: "AgriShow digital listing", Description: "Storefront, product catalogue and map placement in the AgriShow visitor guide — live until the next edition.", PriceCents: &agriFee, Currency: "RWF", SortOrder: 0},
+			{Name: "RITF digital listing", Description: "The same full listing for the Rwanda International Trade Fair at Gikondo.", PriceCents: &ritfFee, Currency: "RWF", SortOrder: 1},
+			{Name: "Stand QR & lead capture", Description: "Printable stand QR, save-to-contacts card and visitor lead inbox — included with every listing.", Currency: "RWF", SortOrder: 2},
+		} {
+			p.ExhibitorID = ex.ID
+			if _, err := deps.Exhibitors.CreateProduct(ctx, p); err != nil {
+				fatal(log, "flagship product", err)
+			}
+		}
+		fmt.Println("seed: flagship products created (3)")
+	}
+
+	if _, _, found, err := deps.Venue.BoothForExhibitor(ctx, ex.ID); err != nil {
+		fatal(log, "flagship booth check", err)
+	} else if !found {
+		booth, err := deps.Venue.BoothByCode(ctx, flagExpo, flagBooth)
+		if err != nil {
+			fatal(log, "flagship booth lookup", err)
+		}
+		if err := deps.Exhibitors.AssignBooth(ctx, ex.ID, booth.ID); err != nil {
+			fatal(log, "flagship booth assign", err)
+		}
+		if _, err := pool.Exec(ctx, `UPDATE booths SET status = 'booked' WHERE id = $1`, booth.ID); err != nil {
+			fatal(log, "flagship booth status", err)
+		}
+		fmt.Printf("seed: flagship assigned stand %s\n", flagBooth)
+	}
+
+	if err := deps.Exhibitors.Approve(ctx, ex.ID); err != nil {
+		fatal(log, "flagship approve", err)
+	}
+
+	ct, err := pool.Exec(ctx, `
+		INSERT INTO payments (user_id, expo_id, exhibitor_id, amount, currency, method, customer_ref, status)
+		VALUES ($1, $2, $3, 50000, 'RWF', 'momo', 'SEED-EDUPOTO-AGRISHOW', 'SUCCESS')
+		ON CONFLICT (customer_ref) DO NOTHING`, user.ID, flagExpo, ex.ID)
+	if err != nil {
+		fatal(log, "flagship payment", err)
+	}
+	if ct.RowsAffected() > 0 {
+		fmt.Println("seed: flagship payment recorded (activation gate open)")
+	}
+	fmt.Printf("seed: flagship exhibitor %s live on %s stand %s\n", email, flagExpo, flagBooth)
 }
 
 func fatal(log *slog.Logger, msg string, err error) {
