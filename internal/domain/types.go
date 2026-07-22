@@ -206,6 +206,19 @@ type ExhibitorImage struct {
 	CreatedAt   time.Time
 }
 
+// Lead is a visitor who chose to share their details with an exhibitor
+// (captured from the public stand profile in the guide app).
+type Lead struct {
+	ID          int64
+	ExpoID      string
+	ExhibitorID uuid.UUID
+	Name        string
+	Phone       string
+	Email       string
+	Note        string
+	CreatedAt   time.Time
+}
+
 // PublicOffer is an offer joined with the publishing exhibitor, as exposed on
 // the public yoInfo feed: only approved, paid-up exhibitors appear.
 type PublicOffer struct {

@@ -36,9 +36,13 @@ func (d *Deps) QRSign(w http.ResponseWriter, r *http.Request) {
 		zone = b.ZoneID
 	}
 
-	// Absolute URL so the QR works when scanned outside the local WiFi/DNS.
-	base := publicBaseURL(r)
-	target := base + "/" + expo.ID + "/stands/" + code
+	// Prefer the visitor guide app deep link — scanning at the fair should open
+	// the map + storefront, not this CMS. Falls back to our own storefront for
+	// expos without a guide deployment.
+	target := guideStandURL(expo.ID, code)
+	if target == "" {
+		target = publicBaseURL(r) + "/" + expo.ID + "/stands/" + code
+	}
 
 	svg, err := renderQRSVG(target, 260)
 	if err != nil {

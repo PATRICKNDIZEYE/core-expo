@@ -86,6 +86,13 @@ func (s *Server) Handler() http.Handler {
 	// Public yoInfo feed: exhibitor deals as JSON for the guide app's reader.
 	r.Get("/api/yoinfo/posts", h.YoInfoPosts)
 
+	// Public catalogue API for the guide app: live exhibitor profiles, stand
+	// QR codes, and visitor lead capture.
+	r.Get("/api/exhibitors", h.ApiExhibitors)
+	r.Get("/api/qr.svg", h.ApiStandQR)
+	r.Post("/api/leads", h.ApiLeadCreate)
+	r.Options("/api/leads", h.ApiLeadPreflight)
+
 	// Legacy pre-multi-expo URLs (printed QR codes, old links, bookmarks)
 	// permanently redirect to the RITF-scoped equivalents.
 	for _, p := range []string{
@@ -154,6 +161,8 @@ func (s *Server) Handler() http.Handler {
 		r.Post("/images", h.MyImageUpload)
 		r.Post("/images/{id}/delete", h.MyImageDelete)
 		r.Get("/analytics", h.MyAnalytics)
+		r.Get("/qr", h.MyQR)
+		r.Get("/leads", h.MyLeads)
 		r.Get("/pay", h.MyPay)
 		r.Post("/pay", h.MyPaySubmit)
 		r.Get("/pay/status", h.MyPayStatus)
