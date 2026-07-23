@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -58,12 +59,11 @@ func (d *Deps) currentExhibitor(r *http.Request) (domain.Exhibitor, error) {
 	return d.DB.Exhibitors.ByUserAndExpo(r.Context(), sess.UserID, expo.ID)
 }
 
-// MyExpoSwitch stores the exhibitor's working expo in a cookie and returns to
-// the dashboard. myExpoMW validates the value against their actual profiles.
+// MyExpoSwitch is retained for compatibility, but the exhibitor console is
+// intentionally pinned to RITF for now.
 func (d *Deps) MyExpoSwitch(w http.ResponseWriter, r *http.Request) {
-	id := r.PostFormValue("expo")
 	http.SetCookie(w, &http.Cookie{
-		Name: "my_expo", Value: id, Path: "/my",
+		Name: "my_expo", Value: consoleExpoID, Path: "/my",
 		MaxAge: 180 * 24 * 3600, SameSite: http.SameSiteLaxMode, HttpOnly: true,
 	})
 	http.Redirect(w, r, "/my", http.StatusSeeOther)
@@ -74,7 +74,7 @@ func (d *Deps) MyExpoSwitch(w http.ResponseWriter, r *http.Request) {
 func (d *Deps) MyJoinExpo(w http.ResponseWriter, r *http.Request) {
 	sess := d.Session(r)
 	id := r.PostFormValue("expo")
-	if !d.knownExpo(r.Context(), id) {
+	if id != consoleExpoID || !d.knownExpo(r.Context(), id) {
 		http.Redirect(w, r, "/my", http.StatusSeeOther)
 		return
 	}
@@ -113,25 +113,11 @@ func (d *Deps) MyDashboard(w http.ResponseWriter, r *http.Request) {
 	images, _ := d.DB.Exhibitors.ListImages(r.Context(), e.ID)
 
 	profiles, _ := d.DB.Exhibitors.ListByUser(r.Context(), d.Session(r).UserID)
-	var others []domain.Expo
-	if all, err := d.DB.Expos.List(r.Context()); err == nil {
-		for _, ex := range all {
-			joined := false
-			for _, p := range profiles {
-				if p.ExpoID == ex.ID {
-					joined = true
-					break
-				}
-			}
-			if !joined {
-				others = append(others, ex)
-			}
-		}
-	}
+	profiles = slices.DeleteFunc(profiles, func(p domain.Exhibitor) bool { return p.ExpoID != consoleExpoID })
 	data := myDashboardData{
 		E: e, Stats: stats,
 		NumProducts: len(products), NumOffers: len(offers), NumImages: len(images),
-		Profiles: profiles, OtherExpos: others,
+		Profiles: profiles,
 	}
 	if code, status, found, err := d.DB.Venue.BoothForExhibitor(r.Context(), e.ID); err == nil && found {
 		data.BoothCode, data.BoothStatus = code, status

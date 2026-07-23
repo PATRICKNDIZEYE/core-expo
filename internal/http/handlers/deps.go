@@ -34,10 +34,10 @@ type CtxLookup interface {
 }
 
 type Deps struct {
-	Cfg  config.Config
-	Log  *slog.Logger
-	Tpl  *templates.Registry
-	DB   *db.Deps
+	Cfg    config.Config
+	Log    *slog.Logger
+	Tpl    *templates.Registry
+	DB     *db.Deps
 	Ing    *analytics.Ingestor
 	Live   *analytics.LiveBus
 	Ctx    CtxLookup
@@ -47,6 +47,11 @@ type Deps struct {
 	expoOnce sync.Once
 	expoIDs  map[string]bool
 }
+
+// The authenticated organiser/exhibitor console is RITF-only until the
+// AgriShow workspace is deliberately re-enabled. Public expo routes remain
+// multi-event.
+const consoleExpoID = "ritf"
 
 // knownExpo reports whether id is a real, active expo. Expo IDs are fixed at
 // migration time, so one lazy load per process is enough.
@@ -114,6 +119,7 @@ func (d *Deps) RenderWith(w http.ResponseWriter, r *http.Request, page, title st
 	if c, err := r.Cookie("ritf_consent"); err == nil {
 		consent = c.Value
 	}
+	_, impersonatingErr := r.Cookie(auth.AdminSessionCookieName)
 	langURL := make(map[string]string, 3)
 	for _, l := range []string{"rw", "fr", "en"} {
 		q := r.URL.Query()
@@ -126,9 +132,16 @@ func (d *Deps) RenderWith(w http.ResponseWriter, r *http.Request, page, title st
 	if layout == "app" && sess != nil {
 		all, _ := d.DB.Expos.List(r.Context())
 		if sess.Role == domain.RoleAdmin {
-			expos = all
+			for _, e := range all {
+				if e.ID == consoleExpoID {
+					expos = append(expos, e)
+				}
+			}
 		} else if profiles, err := d.DB.Exhibitors.ListByUser(r.Context(), sess.UserID); err == nil {
 			for _, e := range all {
+				if e.ID != consoleExpoID {
+					continue
+				}
 				for _, p := range profiles {
 					if p.ExpoID == e.ID {
 						expos = append(expos, e)
@@ -139,20 +152,21 @@ func (d *Deps) RenderWith(w http.ResponseWriter, r *http.Request, page, title st
 		}
 	}
 	v := &view.Data{
-		Title:   i18n.T(lang, title),
-		CSRF:    csrf,
-		User:    sess,
-		Expo:    d.Expo(r),
-		Expos:   expos,
-		Base:    d.Base(r),
-		Page:    pageData,
-		Flash:   r.URL.Query().Get("flash"),
-		Layout:  layout,
-		Path:    r.URL.Path,
-		Lang:    lang,
-		LangURL: langURL,
-		Consent: consent,
-		Crumbs:  crumbs,
+		Title:         i18n.T(lang, title),
+		CSRF:          csrf,
+		User:          sess,
+		Expo:          d.Expo(r),
+		Expos:         expos,
+		Base:          d.Base(r),
+		Page:          pageData,
+		Flash:         r.URL.Query().Get("flash"),
+		Layout:        layout,
+		Path:          r.URL.Path,
+		Lang:          lang,
+		LangURL:       langURL,
+		Consent:       consent,
+		Impersonating: impersonatingErr == nil,
+		Crumbs:        crumbs,
 	}
 	// Render into a buffer so failures don't leave a half-written response.
 	buf := &bytes.Buffer{}

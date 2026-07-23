@@ -171,6 +171,7 @@ func (s *Server) Handler() http.Handler {
 		r.Post("/account/password", h.MyPasswordChange)
 		r.Post("/account/delete", h.MyAccountDeleteStart)
 		r.Post("/account/delete/confirm", h.MyAccountDeleteConfirm)
+		r.Post("/impersonation/stop", h.StopImpersonating)
 	})
 
 	// Admin
@@ -186,6 +187,7 @@ func (s *Server) Handler() http.Handler {
 		r.Post("/exhibitors/{id}/approve", h.AdminApprove)
 		r.Post("/exhibitors/{id}/revoke", h.AdminRevoke)
 		r.Post("/exhibitors/{id}/assign", h.AdminAssignBooth)
+		r.Post("/exhibitors/{id}/impersonate", h.AdminImpersonate)
 		r.Get("/payments", h.AdminPayments)
 		r.Get("/booths", h.AdminBooths)
 		r.Get("/booths/plan", h.AdminBoothsPlan)

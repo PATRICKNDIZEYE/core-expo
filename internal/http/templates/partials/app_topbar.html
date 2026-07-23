@@ -1,5 +1,11 @@
 {{ define "app_topbar" }}
 <header class="sticky top-0 z-20 h-14 bg-slate-surface/85 backdrop-blur border-b border-slate-soft">
+  {{ if .Impersonating }}
+  <form method="post" action="/my/impersonation/stop" class="absolute left-1/2 top-2 -translate-x-1/2 z-40">
+    <input type="hidden" name="csrf" value="{{ .CSRF }}" />
+    <button class="rounded-md bg-indigo-700 hover:bg-indigo-800 text-white text-xs font-bold px-4 py-2 shadow-card">Return to admin</button>
+  </form>
+  {{ end }}
   <div class="h-full px-4 sm:px-6 lg:px-8 flex items-center gap-3">
     <button @click="open = true" class="lg:hidden p-1.5 rounded-md text-slate-muted hover:bg-slate-soft">
       <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 12h18M3 6h18M3 18h18"/></svg>

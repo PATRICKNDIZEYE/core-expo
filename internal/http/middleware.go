@@ -270,19 +270,16 @@ func expoCtxMW(expos *db.ExpoRepo, notFound http.HandlerFunc) func(http.Handler)
 	}
 }
 
-// adminExpoMW resolves the admin console's working expo from the "admin_expo"
-// cookie (default "ritf") so every admin page is scoped without URL changes.
+// The authenticated console is intentionally RITF-only for now. Public
+// AgriShow pages and data remain intact, but a stale switcher cookie must never
+// move an organiser or exhibitor into the dormant fair by surprise.
+const panelExpoID = "ritf"
+
+// adminExpoMW pins every admin page to RITF.
 func adminExpoMW(expos *db.ExpoRepo) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			id := "ritf"
-			if c, err := r.Cookie("admin_expo"); err == nil && c.Value != "" {
-				id = c.Value
-			}
-			e, err := expos.ByID(r.Context(), id)
-			if err != nil && id != "ritf" {
-				e, err = expos.ByID(r.Context(), "ritf")
-			}
+			e, err := expos.ByID(r.Context(), panelExpoID)
 			if err != nil {
 				http.Error(w, "server error", http.StatusInternalServerError)
 				return
@@ -292,32 +289,13 @@ func adminExpoMW(expos *db.ExpoRepo) func(http.Handler) http.Handler {
 	}
 }
 
-// myExpoMW resolves the exhibitor's working expo: the "my_expo" cookie when it
-// matches one of their profiles, otherwise their first profile's expo (ritf as
-// the last resort). Runs after requireRoleMW so the session is present.
-func myExpoMW(exh *db.ExhibitorRepo, expos *db.ExpoRepo) func(http.Handler) http.Handler {
+// myExpoMW pins the exhibitor console to RITF as well. It runs after
+// requireRoleMW; individual handlers still verify that the user owns an RITF
+// exhibitor profile before exposing or changing profile data.
+func myExpoMW(_ *db.ExhibitorRepo, expos *db.ExpoRepo) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			want := ""
-			if c, err := r.Cookie("my_expo"); err == nil {
-				want = c.Value
-			}
-			chosen := ""
-			if s := SessionFromCtx(r.Context()); s != nil {
-				if profiles, err := exh.ListByUser(r.Context(), s.UserID); err == nil && len(profiles) > 0 {
-					chosen = profiles[0].ExpoID
-					for _, p := range profiles {
-						if p.ExpoID == want {
-							chosen = want
-							break
-						}
-					}
-				}
-			}
-			if chosen == "" {
-				chosen = "ritf"
-			}
-			e, err := expos.ByID(r.Context(), chosen)
+			e, err := expos.ByID(r.Context(), panelExpoID)
 			if err != nil {
 				http.Error(w, "server error", http.StatusInternalServerError)
 				return

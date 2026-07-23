@@ -24,6 +24,10 @@
   </td>
   <td class="px-5 py-3">
     <div class="flex flex-wrap justify-end items-center gap-1.5">
+      <form method="post" action="/admin/exhibitors/{{ $row.ID }}/impersonate">
+        <input type="hidden" name="csrf" value="{{ $csrf }}" />
+        <button class="rounded-md border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-semibold px-3 py-1.5 transition" type="submit">View as exhibitor</button>
+      </form>
       {{ if $row.BoothCode }}
       <a href="{{ .Base }}/qr/{{ deref_str $row.BoothCode }}" target="_blank"
          class="rounded-md border border-slate-soft bg-white hover:bg-slate-bg text-slate-ink text-xs font-semibold px-3 py-1.5 transition"

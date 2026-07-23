@@ -16,6 +16,16 @@ const (
 	csrfTokenBytes    = 24
 )
 
+const AdminSessionCookieName = "expo_hub_admin_sid"
+
+func SetAdminSessionCookie(w http.ResponseWriter, value string, secure bool) {
+	http.SetCookie(w, &http.Cookie{Name: AdminSessionCookieName, Value: value, Path: "/", HttpOnly: true, Secure: secure, SameSite: http.SameSiteLaxMode, Expires: time.Now().Add(SessionDuration), MaxAge: int(SessionDuration.Seconds())})
+}
+
+func ClearAdminSessionCookie(w http.ResponseWriter, secure bool) {
+	http.SetCookie(w, &http.Cookie{Name: AdminSessionCookieName, Path: "/", HttpOnly: true, Secure: secure, SameSite: http.SameSiteLaxMode, MaxAge: -1})
+}
+
 // NewSessionToken returns (cookie value, sha256(cookie value)) so the plain
 // value goes to the client and only the hash is stored server-side.
 func NewSessionToken() (cookieValue string, hash []byte, err error) {

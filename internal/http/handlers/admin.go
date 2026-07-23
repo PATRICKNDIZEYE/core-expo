@@ -7,10 +7,59 @@ import (
 
 	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
+	"github.com/patrickndizeye/expo-hub/internal/auth"
 
 	"github.com/patrickndizeye/expo-hub/internal/db"
 	"github.com/patrickndizeye/expo-hub/internal/domain"
 )
+
+func (d *Deps) AdminImpersonate(w http.ResponseWriter, r *http.Request) {
+	id, err := uuid.Parse(chi.URLParam(r, "id"))
+	if err != nil {
+		http.Error(w, "bad id", 400)
+		return
+	}
+	row, err := d.DB.Exhibitors.AdminOne(r.Context(), id)
+	if err != nil {
+		http.Error(w, "exhibitor not found", 404)
+		return
+	}
+	u, err := d.DB.Users.ByID(r.Context(), row.UserID)
+	if err != nil || u.Role != domain.RoleExhibitor {
+		http.Error(w, "exhibitor account not found", 404)
+		return
+	}
+	adminCookie, err := r.Cookie(auth.SessionCookieName)
+	if err != nil {
+		http.Error(w, "admin session missing", 401)
+		return
+	}
+	auth.SetAdminSessionCookie(w, adminCookie.Value, requestSecure(r))
+	if err := d.issueSession(w, r, u); err != nil {
+		http.Error(w, "could not start impersonation", 500)
+		return
+	}
+	http.Redirect(w, r, "/my/", http.StatusSeeOther)
+}
+
+func (d *Deps) StopImpersonating(w http.ResponseWriter, r *http.Request) {
+	c, err := r.Cookie(auth.AdminSessionCookieName)
+	if err != nil {
+		http.Error(w, "admin session missing", 401)
+		return
+	}
+	s, err := d.DB.Sessions.Get(r.Context(), auth.HashToken(c.Value))
+	if err != nil || s.Role != domain.RoleAdmin {
+		http.Error(w, "admin session invalid", 401)
+		return
+	}
+	if current, err := r.Cookie(auth.SessionCookieName); err == nil {
+		_ = d.DB.Sessions.Delete(r.Context(), auth.HashToken(current.Value))
+	}
+	auth.SetSessionCookie(w, c.Value, requestSecure(r))
+	auth.ClearAdminSessionCookie(w, requestSecure(r))
+	http.Redirect(w, r, "/admin/exhibitors", http.StatusSeeOther)
+}
 
 // ---------- Dashboard ----------
 
@@ -187,11 +236,11 @@ func (d *Deps) AdminBooths(w http.ResponseWriter, r *http.Request) {
 // ---------- Analytics ----------
 
 type adminAnalyticsData struct {
-	KPIs        db.KPIs
-	TopBooths   []db.BoothRank
-	TopCats     []db.CategoryRank
-	Terms       []db.SearchTerm
-	Hourly      []db.HourBucket
+	KPIs      db.KPIs
+	TopBooths []db.BoothRank
+	TopCats   []db.CategoryRank
+	Terms     []db.SearchTerm
+	Hourly    []db.HourBucket
 }
 
 func (d *Deps) AdminAnalytics(w http.ResponseWriter, r *http.Request) {

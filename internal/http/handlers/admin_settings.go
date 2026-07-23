@@ -11,20 +11,16 @@ import (
 
 // ---------- Expo switchers (cookie-scoped context) ----------
 
-// AdminExpoSwitch flips the admin console to another fair. The choice lives in
-// a cookie so each admin tab/browser can look at a different expo.
+// AdminExpoSwitch currently keeps the organiser console pinned to RITF. Keep
+// the endpoint for backwards-compatible forms/bookmarks, but never accept a
+// dormant expo selection.
 func (d *Deps) AdminExpoSwitch(w http.ResponseWriter, r *http.Request) {
 	if err := r.ParseForm(); err != nil {
 		http.Error(w, "bad form", 400)
 		return
 	}
-	id := r.PostFormValue("expo")
-	if !d.knownExpo(r.Context(), id) {
-		http.Redirect(w, r, "/admin", http.StatusSeeOther)
-		return
-	}
 	http.SetCookie(w, &http.Cookie{
-		Name: "admin_expo", Value: id, Path: "/admin",
+		Name: "admin_expo", Value: consoleExpoID, Path: "/admin",
 		MaxAge: 180 * 24 * 3600, HttpOnly: true, SameSite: http.SameSiteLaxMode,
 		Secure: requestSecure(r),
 	})
@@ -46,8 +42,7 @@ type adminSettingsData struct {
 
 func (d *Deps) AdminSettings(w http.ResponseWriter, r *http.Request) {
 	expo := d.Expo(r)
-	expos, _ := d.DB.Expos.List(r.Context())
-	data := adminSettingsData{E: *expo, Expos: expos}
+	data := adminSettingsData{E: *expo, Expos: []domain.Expo{*expo}}
 	if expo.StartsOn != nil {
 		data.StartsOn = expo.StartsOn.Format("2006-01-02")
 	}
