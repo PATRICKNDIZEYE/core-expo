@@ -12,8 +12,8 @@ site-wide analytics pipeline.
 
 ## Product documentation
 
-- [Basic system feature guide](docs/SYSTEM_FEATURES.md) — visitor, exhibitor,
-  administrator, mapping, business-card, lead and payment capabilities.
+- [RITF feature and workflow guide](docs/SYSTEM_FEATURES.md) — visitor,
+  exhibitor and administrator capabilities plus the complete operating flow.
 
 ## Why this stack
 
