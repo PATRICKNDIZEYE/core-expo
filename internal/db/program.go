@@ -179,7 +179,7 @@ func (r *ProgramRepo) PromotedExhibitors(ctx context.Context, expoID, slot strin
 		var pe domain.PublicExhibitor
 		if err := rows.Scan(
 			&pe.ID, &pe.UserID, &pe.ExpoID, &pe.Name, &pe.Slug, &pe.SubcategoryID, &pe.Tagline, &pe.Description,
-			&pe.LogoURL, &pe.Phone, &pe.Hours, &pe.Website,
+			&pe.LogoURL, &pe.Phone, &pe.Hours, &pe.Location, &pe.Website,
 			&pe.Instagram, &pe.Facebook, &pe.X, &pe.TikTok, &pe.WhatsApp,
 			&pe.ApprovedAt, &pe.SubmittedAt, &pe.CreatedAt, &pe.UpdatedAt,
 			&pe.BoothCode, &pe.ZoneID, &pe.SubcategoryLabel, &pe.CategoryName, &pe.CategoryID,

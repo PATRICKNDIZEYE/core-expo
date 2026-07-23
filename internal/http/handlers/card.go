@@ -112,6 +112,9 @@ func (d *Deps) CardVCF(w http.ResponseWriter, r *http.Request) {
 	if c.Website != "" {
 		b.WriteString("URL:" + vEscape(c.Website) + "\r\n")
 	}
+	if c.Location != "" {
+		b.WriteString("ADR;TYPE=WORK:;;" + vEscape(c.Location) + ";;;;\r\n")
+	}
 	b.WriteString("NOTE:" + vEscape("Powered by YoInfo — "+cardURL(c.Slug)) + "\r\n")
 	b.WriteString("END:VCARD\r\n")
 

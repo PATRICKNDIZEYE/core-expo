@@ -385,6 +385,7 @@ func seedFlagship(ctx context.Context, log *slog.Logger, deps *db.Deps, pool *pg
 		Tagline:       orElse(ex.Tagline, "Your stand, in every visitor's pocket"),
 		Description:   orElse(ex.Description, "Edupoto is the digital catalogue and expo-navigation platform behind this guide. One listing publishes your storefront, product catalogue and map location for the whole fair — visitors scan your stand QR, browse what you sell, save your contact in one tap and share theirs back. Visit stand 42 for a live demo."),
 		Hours:         orElse(ex.Hours, "8:00 – 18:00, all fair days"),
+		Location:      orElse(ex.Location, "Kigali, Rwanda"),
 		LogoURL:       orElse(ex.LogoURL, "/static/img/edupoto-logo.svg"),
 		Phone:         ex.Phone,
 		Website:       ex.Website,

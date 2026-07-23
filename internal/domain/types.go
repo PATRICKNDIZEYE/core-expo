@@ -126,27 +126,28 @@ type Booth struct {
 }
 
 type Exhibitor struct {
-	ID             uuid.UUID
-	UserID         uuid.UUID
-	ExpoID         string
-	Name           string
-	Slug           string
-	SubcategoryID  *int
-	Tagline        string
-	Description    string
-	LogoURL        string
-	Phone          string
-	Hours          string
-	Website        string
-	Instagram      string
-	Facebook       string
-	X              string
-	TikTok         string
-	WhatsApp       string
-	ApprovedAt     *time.Time
-	SubmittedAt    time.Time
-	CreatedAt      time.Time
-	UpdatedAt      time.Time
+	ID            uuid.UUID
+	UserID        uuid.UUID
+	ExpoID        string
+	Name          string
+	Slug          string
+	SubcategoryID *int
+	Tagline       string
+	Description   string
+	LogoURL       string
+	Phone         string
+	Hours         string
+	Location      string
+	Website       string
+	Instagram     string
+	Facebook      string
+	X             string
+	TikTok        string
+	WhatsApp      string
+	ApprovedAt    *time.Time
+	SubmittedAt   time.Time
+	CreatedAt     time.Time
+	UpdatedAt     time.Time
 }
 
 // PublicExhibitor is the joined shape returned to visitors.
@@ -160,14 +161,14 @@ type PublicExhibitor struct {
 }
 
 type Product struct {
-	ID           int
-	ExhibitorID  uuid.UUID
-	Name         string
-	Description  string
-	PriceCents   *int64
-	Currency     string
-	SortOrder    int
-	CreatedAt    time.Time
+	ID          int
+	ExhibitorID uuid.UUID
+	Name        string
+	Description string
+	PriceCents  *int64
+	Currency    string
+	SortOrder   int
+	CreatedAt   time.Time
 
 	Images   []ProductImage
 	Variants []ProductVariant

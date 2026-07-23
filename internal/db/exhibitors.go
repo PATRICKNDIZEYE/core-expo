@@ -17,14 +17,14 @@ type ExhibitorRepo struct{ Pool *pgxpool.Pool }
 func NewExhibitorRepo(p *pgxpool.Pool) *ExhibitorRepo { return &ExhibitorRepo{Pool: p} }
 
 const exhibitorCols = `e.id, e.user_id, e.expo_id, e.name, e.slug, e.subcategory_id, e.tagline, e.description,
-	e.logo_url, e.phone, e.hours, e.website,
+	e.logo_url, e.phone, e.hours, e.location, e.website,
 	e.instagram, e.facebook, e.x, e.tiktok, e.whatsapp,
 	e.approved_at, e.submitted_at, e.created_at, e.updated_at`
 
 func scanExhibitor(row pgx.Row, e *domain.Exhibitor) error {
 	return row.Scan(
 		&e.ID, &e.UserID, &e.ExpoID, &e.Name, &e.Slug, &e.SubcategoryID, &e.Tagline, &e.Description,
-		&e.LogoURL, &e.Phone, &e.Hours, &e.Website,
+		&e.LogoURL, &e.Phone, &e.Hours, &e.Location, &e.Website,
 		&e.Instagram, &e.Facebook, &e.X, &e.TikTok, &e.WhatsApp,
 		&e.ApprovedAt, &e.SubmittedAt, &e.CreatedAt, &e.UpdatedAt,
 	)
@@ -100,7 +100,7 @@ func (r *ExhibitorRepo) PublicByBoothCode(ctx context.Context, expoID, code stri
 		 WHERE b.expo_id = $1 AND b.code = $2 AND e.approved_at IS NOT NULL`, expoID, code,
 	).Scan(
 		&pe.ID, &pe.UserID, &pe.ExpoID, &pe.Name, &pe.Slug, &pe.SubcategoryID, &pe.Tagline, &pe.Description,
-		&pe.LogoURL, &pe.Phone, &pe.Hours, &pe.Website,
+		&pe.LogoURL, &pe.Phone, &pe.Hours, &pe.Location, &pe.Website,
 		&pe.Instagram, &pe.Facebook, &pe.X, &pe.TikTok, &pe.WhatsApp,
 		&pe.ApprovedAt, &pe.SubmittedAt, &pe.CreatedAt, &pe.UpdatedAt,
 		&pe.BoothCode, &pe.ZoneID, &pe.SubcategoryLabel, &pe.CategoryName, &pe.CategoryID,
@@ -130,7 +130,7 @@ func (r *ExhibitorRepo) PublicBySlug(ctx context.Context, expoID, slug string) (
 		 WHERE e.expo_id = $1 AND e.slug = $2 AND e.approved_at IS NOT NULL`, expoID, slug,
 	).Scan(
 		&pe.ID, &pe.UserID, &pe.ExpoID, &pe.Name, &pe.Slug, &pe.SubcategoryID, &pe.Tagline, &pe.Description,
-		&pe.LogoURL, &pe.Phone, &pe.Hours, &pe.Website,
+		&pe.LogoURL, &pe.Phone, &pe.Hours, &pe.Location, &pe.Website,
 		&pe.Instagram, &pe.Facebook, &pe.X, &pe.TikTok, &pe.WhatsApp,
 		&pe.ApprovedAt, &pe.SubmittedAt, &pe.CreatedAt, &pe.UpdatedAt,
 		&pe.BoothCode, &pe.ZoneID, &pe.SubcategoryLabel, &pe.CategoryName, &pe.CategoryID,
@@ -176,7 +176,7 @@ func (r *ExhibitorRepo) CardBySlug(ctx context.Context, slug string) (CardRow, e
 		 LIMIT 1`, slug,
 	).Scan(
 		&c.ID, &c.UserID, &c.ExpoID, &c.Name, &c.Slug, &c.SubcategoryID, &c.Tagline, &c.Description,
-		&c.LogoURL, &c.Phone, &c.Hours, &c.Website,
+		&c.LogoURL, &c.Phone, &c.Hours, &c.Location, &c.Website,
 		&c.Instagram, &c.Facebook, &c.X, &c.TikTok, &c.WhatsApp,
 		&c.ApprovedAt, &c.SubmittedAt, &c.CreatedAt, &c.UpdatedAt,
 		&c.BoothCode, &c.ZoneID, &c.SubcategoryLabel, &c.CategoryName, &c.CategoryID,
@@ -190,19 +190,19 @@ func (r *ExhibitorRepo) CardBySlug(ctx context.Context, slug string) (CardRow, e
 
 // ProfileUpdate carries every editable field of the business profile.
 type ProfileUpdate struct {
-	Name, Tagline, Description, Phone, Hours, Website, LogoURL string
-	Instagram, Facebook, X, TikTok, WhatsApp                   string
-	SubcategoryID                                              *int
+	Name, Tagline, Description, Phone, Hours, Location, Website, LogoURL string
+	Instagram, Facebook, X, TikTok, WhatsApp                             string
+	SubcategoryID                                                        *int
 }
 
 func (r *ExhibitorRepo) UpdateProfile(ctx context.Context, id uuid.UUID, p ProfileUpdate) error {
 	_, err := r.Pool.Exec(ctx,
 		`UPDATE exhibitors SET name=$2, tagline=$3, description=$4, phone=$5, hours=$6,
-		     website=$7, logo_url=$8, subcategory_id=$9,
-		     instagram=$10, facebook=$11, x=$12, tiktok=$13, whatsapp=$14,
+		     location=$7, website=$8, logo_url=$9, subcategory_id=$10,
+		     instagram=$11, facebook=$12, x=$13, tiktok=$14, whatsapp=$15,
 		     updated_at = now()
 		 WHERE id = $1`,
-		id, p.Name, p.Tagline, p.Description, p.Phone, p.Hours, p.Website, p.LogoURL, p.SubcategoryID,
+		id, p.Name, p.Tagline, p.Description, p.Phone, p.Hours, p.Location, p.Website, p.LogoURL, p.SubcategoryID,
 		p.Instagram, p.Facebook, p.X, p.TikTok, p.WhatsApp)
 	return err
 }
@@ -276,7 +276,7 @@ func (r *ExhibitorRepo) ListPublic(ctx context.Context, expoID string, f ListPub
 		var pe domain.PublicExhibitor
 		if err := rows.Scan(
 			&pe.ID, &pe.UserID, &pe.ExpoID, &pe.Name, &pe.Slug, &pe.SubcategoryID, &pe.Tagline, &pe.Description,
-			&pe.LogoURL, &pe.Phone, &pe.Hours, &pe.Website,
+			&pe.LogoURL, &pe.Phone, &pe.Hours, &pe.Location, &pe.Website,
 			&pe.Instagram, &pe.Facebook, &pe.X, &pe.TikTok, &pe.WhatsApp,
 			&pe.ApprovedAt, &pe.SubmittedAt, &pe.CreatedAt, &pe.UpdatedAt,
 			&pe.BoothCode, &pe.ZoneID, &pe.SubcategoryLabel, &pe.CategoryName, &pe.CategoryID,

@@ -6,16 +6,16 @@
 <meta property="og:url" content="{{ .Page.URL }}" />
 {{ if .Page.LogoAbs }}<meta property="og:image" content="{{ .Page.LogoAbs }}" />{{ end }}
 <meta name="twitter:card" content="summary" />
-<meta name="theme-color" content="#2b1a12" />
+<meta name="theme-color" content="#0c2018" />
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { min-height: 100%; }
   body {
     font-family: 'Montserrat', ui-sans-serif, system-ui, sans-serif;
-    background: radial-gradient(1100px 600px at 15% -10%, #a3522e 0%, transparent 55%),
-                radial-gradient(900px 700px at 110% 110%, #7d3c20 0%, transparent 55%),
-                #2b1a12;
-    color: #2b2822;
+    background: radial-gradient(1100px 600px at 15% -10%, #1d5c3e 0%, transparent 55%),
+                radial-gradient(900px 700px at 110% 110%, #14472f 0%, transparent 55%),
+                #0c2018;
+    color: #12281d;
     min-height: 100dvh;
     display: grid;
     place-items: center;
@@ -44,11 +44,11 @@
   .back .qrbox { width: min(220px, 58vw); }
   .back .qrbox svg { width: 100%; height: auto; display: block; }
   .back .qrname { font-size: 17px; font-weight: 900; letter-spacing: -.01em; text-align: center; }
-  .back .qrhint { font-size: 12.5px; font-weight: 700; color: #b5502a; }
-  .back .qrtap { font-size: 10.5px; font-weight: 600; color: #a29a8a; text-transform: uppercase; letter-spacing: .08em; }
+  .back .qrhint { font-size: 12.5px; font-weight: 700; color: #1c6b45; }
+  .back .qrtap { font-size: 10.5px; font-weight: 600; color: #789084; text-transform: uppercase; letter-spacing: .08em; }
   .cover {
     height: 96px;
-    background: linear-gradient(120deg, #e07f47, #b5502a);
+    background: linear-gradient(120deg, #2ea36c, #176b43);
     position: relative;
   }
   .cover::after {
@@ -63,114 +63,148 @@
     border-radius: 50%;
     background: #fff;
     border: 5px solid #fff;
-    box-shadow: 0 10px 24px rgba(118,51,23,.22);
+    box-shadow: 0 10px 24px rgba(18,40,29,.18);
     display: grid; place-items: center;
     overflow: hidden;
   }
   .avatar img { width: 100%; height: 100%; object-fit: contain; }
-  .avatar span { font-size: 34px; font-weight: 900; color: #d96e34; }
+  .avatar span { font-size: 34px; font-weight: 900; color: #2ea36c; }
   .body { padding: 12px 22px 22px; text-align: center; }
   h1 { font-size: 22px; font-weight: 900; letter-spacing: -.02em; }
-  .tagline { margin-top: 4px; font-size: 13.5px; font-weight: 600; color: #b5502a; line-height: 1.45; }
+  .tagline { margin-top: 4px; font-size: 13.5px; font-weight: 600; color: #1c6b45; line-height: 1.45; }
   .chips { margin-top: 12px; display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
   .chip {
     font-size: 11px; font-weight: 700; letter-spacing: .04em;
-    color: #b5502a; background: #fdf3ec; border: 1px solid #f6c6a4;
+    color: #1c6b45; background: #e9f6ef; border: 1px solid #cdeadb;
     border-radius: 999px; padding: 4px 10px;
   }
-  .desc { margin-top: 12px; font-size: 13px; color: #6b6558; line-height: 1.6; text-align: left; }
+  .desc { margin-top: 12px; font-size: 13px; color: #5f7268; line-height: 1.6; text-align: left; }
   .desc.clamp { display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
   .morebtn {
     margin-top: 4px; display: none;
     background: none; border: 0; cursor: pointer;
-    font-family: inherit; font-size: 12px; font-weight: 800; color: #b5502a;
+    font-family: inherit; font-size: 12px; font-weight: 800; color: #1c6b45;
   }
   .rows {
     margin-top: 16px; text-align: left;
-    border: 1.5px solid #ede6d8; border-radius: 16px; overflow: hidden;
+    border: 1.5px solid #e2e8e4; border-radius: 16px; overflow: hidden;
   }
   .row {
     display: flex; align-items: center; gap: 12px;
     padding: 11px 14px;
-    text-decoration: none; color: #2b2822;
+    text-decoration: none; color: #12281d;
     transition: background .15s;
   }
-  .row + .row { border-top: 1px solid #f3eee2; }
-  .row:hover, .row:active { background: #fdf3ec; }
+  .row + .row { border-top: 1px solid #edf2ef; }
+  .row:hover, .row:active { background: #f4fbf7; }
   .ric {
     width: 34px; height: 34px; flex: none;
-    border-radius: 10px; background: #fdf3ec;
+    border-radius: 10px; background: #e9f6ef;
     display: grid; place-items: center;
   }
-  .ric svg { width: 17px; height: 17px; stroke: #d96e34; }
+  .ric svg { width: 17px; height: 17px; stroke: #189a5e; }
   .rtx { min-width: 0; }
-  .rlb { display: block; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: #a29a8a; }
+  .rlb { display: block; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: #789084; }
   .rvl { display: block; font-size: 13.5px; font-weight: 700; word-break: break-all; }
   .socials { margin-top: 14px; display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
   .soc {
-    font-size: 11.5px; font-weight: 700; color: #6b6558;
+    font-size: 11.5px; font-weight: 700; color: #435248;
     text-decoration: none;
-    border: 1px solid #ede6d8; border-radius: 999px; padding: 5px 12px;
+    border: 1px solid #e2e8e4; border-radius: 999px; padding: 5px 12px;
     transition: border-color .15s, color .15s;
   }
-  .soc:hover { border-color: #e07f47; color: #b5502a; }
+  .soc:hover { border-color: #2ea36c; color: #1c6b45; }
   .cta { margin-top: 18px; display: flex; gap: 8px; }
   .save {
     flex: 2; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-    background: #d96e34; color: #fff; text-decoration: none;
+    background: #189a5e; color: #fff; text-decoration: none;
     font-size: 14.5px; font-weight: 800;
     border: 0; border-radius: 999px; padding: 14px 10px;
-    box-shadow: 0 10px 22px rgba(217,110,52,.4);
+    box-shadow: 0 10px 22px rgba(24,154,94,.35);
   }
-  .save:active { transform: translateY(1px); background: #b5502a; }
+  .save:active { transform: translateY(1px); background: #176b43; }
   .save svg { width: 18px; height: 18px; stroke: #fff; }
   .ghost {
     flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-    background: #fff; color: #2b2822; cursor: pointer;
+    background: #fff; color: #12281d; cursor: pointer;
     font-family: inherit; font-size: 13px; font-weight: 800;
-    border: 1.5px solid #e6dfcf; border-radius: 999px; padding: 14px 8px;
+    border: 1.5px solid #d4ddd7; border-radius: 999px; padding: 14px 8px;
     transition: border-color .15s, color .15s;
   }
-  .ghost:active, .ghost:hover { border-color: #e07f47; color: #b5502a; }
+  .ghost:active, .ghost:hover { border-color: #2ea36c; color: #1c6b45; }
   .ghost svg { width: 16px; height: 16px; stroke: currentColor; }
+  .exchange { margin-top: 10px; }
+  .yours {
+    width: 100%; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    background: #e9f6ef; color: #176b43; cursor: pointer;
+    font-family: inherit; font-size: 14px; font-weight: 900;
+    border: 1.5px solid #b9dfca; border-radius: 14px; padding: 13px 12px;
+  }
+  .yours:hover, .yours:active { background: #dff2e7; border-color: #2ea36c; }
+  .yours svg { width: 18px; height: 18px; stroke: currentColor; }
+  .exchange p { margin-top: 5px; color: #789084; font-size: 10.5px; font-weight: 600; }
   .foot {
     margin-top: 16px; text-align: center;
     font-size: 11px; font-weight: 600; letter-spacing: .08em;
-    color: rgba(255,244,232,.55); text-transform: uppercase;
+    color: rgba(255,255,255,.55); text-transform: uppercase;
   }
-  .foot strong { color: rgba(255,244,232,.9); }
-  #veil {
-    position: fixed; inset: 0; background: rgba(43,26,18,.5);
-    opacity: 0; pointer-events: none; transition: opacity .25s;
+  .foot strong { color: rgba(255,255,255,.9); }
+  #veil, #leadveil {
+    position: fixed; inset: 0; background: rgba(12,32,24,.58);
+    opacity: 0; pointer-events: none; transition: opacity .25s; z-index: 20;
   }
-  #sheet {
+  #sheet, #leadsheet {
     position: fixed; left: 0; right: 0; bottom: 0;
     background: #fff; border-radius: 22px 22px 0 0;
     padding: 18px 18px calc(20px + env(safe-area-inset-bottom));
     transform: translateY(105%); transition: transform .3s cubic-bezier(.2,.7,.3,1);
     max-width: 440px; margin: 0 auto;
     box-shadow: 0 -18px 50px rgba(0,0,0,.3);
+    z-index: 21;
   }
-  #veil.on { opacity: 1; pointer-events: auto; }
-  #sheet.on { transform: translateY(0); }
-  #sheet h2 { font-size: 14px; font-weight: 900; text-align: center; margin-bottom: 12px; }
+  #leadsheet { max-height: calc(100dvh - 20px); overflow-y: auto; }
+  #veil.on, #leadveil.on { opacity: 1; pointer-events: auto; }
+  #sheet.on, #leadsheet.on { transform: translateY(0); }
+  #sheet h2, #leadsheet h2 { font-size: 16px; font-weight: 900; text-align: center; margin-bottom: 4px; }
+  .sheet-sub { color: #5f7268; font-size: 12px; line-height: 1.45; text-align: center; margin-bottom: 14px; }
+  .closex {
+    position: absolute; top: 12px; right: 14px; width: 32px; height: 32px;
+    border: 0; border-radius: 50%; background: #edf2ef; color: #435248;
+    font-family: inherit; font-size: 20px; font-weight: 800; line-height: 1; cursor: pointer;
+  }
+  .leadfields { display: grid; gap: 11px; }
+  .leadfield { display: grid; gap: 4px; text-align: left; }
+  .leadfield span { color: #435248; font-size: 11px; font-weight: 800; }
+  .leadfield input, .leadfield textarea {
+    width: 100%; border: 1.5px solid #d4ddd7; border-radius: 11px;
+    background: #fff; color: #12281d; font-family: inherit; font-size: 14px; font-weight: 600; line-height: 1.4;
+    padding: 11px 12px; outline: none;
+  }
+  .leadfield textarea { min-height: 72px; resize: vertical; }
+  .leadfield input:focus, .leadfield textarea:focus { border-color: #2ea36c; box-shadow: 0 0 0 3px rgba(46,163,108,.12); }
+  .leadsubmit {
+    width: 100%; margin-top: 13px; border: 0; border-radius: 999px; padding: 13px;
+    background: #189a5e; color: #fff; font-family: inherit; font-size: 14px; font-weight: 800; line-height: 1; cursor: pointer;
+  }
+  .leadsubmit:disabled { opacity: .65; cursor: wait; }
+  .leaderror { min-height: 17px; margin-top: 7px; color: #b42318; font-size: 11.5px; font-weight: 700; text-align: center; }
   .srow {
     display: flex; align-items: center; gap: 12px;
     width: 100%; padding: 12px 10px;
     border: 0; background: none; cursor: pointer; text-decoration: none;
-    font-family: inherit; font-size: 14px; font-weight: 700; color: #2b2822;
+    font-family: inherit; font-size: 14px; font-weight: 700; color: #12281d;
     border-radius: 12px; transition: background .15s;
   }
-  .srow:hover, .srow:active { background: #fdf3ec; }
-  .srow svg { width: 20px; height: 20px; stroke: #d96e34; flex: none; }
+  .srow:hover, .srow:active { background: #f4fbf7; }
+  .srow svg { width: 20px; height: 20px; stroke: #189a5e; flex: none; }
   #toast {
     position: fixed; left: 50%; bottom: 26px; transform: translate(-50%, 20px);
-    background: #2b1a12; color: #fff;
+    background: #0c2018; color: #fff;
     font-size: 13px; font-weight: 700;
     border-radius: 999px; padding: 10px 18px;
     opacity: 0; pointer-events: none;
     transition: opacity .25s, transform .25s;
-    z-index: 10;
+    z-index: 30;
   }
   #toast.on { opacity: 1; transform: translate(-50%, 0); }
 </style>
@@ -218,6 +252,12 @@
             <span class="rtx"><span class="rlb">{{ t .Lang "card.email" }}</span><span class="rvl">{{ .Page.C.Email }}</span></span>
           </a>
           {{ end }}
+          {{ if .Page.C.Location }}
+          <a class="row" href="{{ if hasPrefix .Page.C.Location "http" }}{{ .Page.C.Location }}{{ else }}https://www.google.com/maps/search/?api=1&amp;query={{ urlquery .Page.C.Location }}{{ end }}" target="_blank" rel="noopener">
+            <span class="ric"><svg fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg></span>
+            <span class="rtx"><span class="rlb">{{ t .Lang "card.location" }}</span><span class="rvl">{{ .Page.C.Location }}</span></span>
+          </a>
+          {{ end }}
           {{ if .Page.C.Website }}
           <a class="row" href="{{ if hasPrefix .Page.C.Website "http" }}{{ .Page.C.Website }}{{ else }}https://{{ .Page.C.Website }}{{ end }}" target="_blank" rel="noopener">
             <span class="ric"><svg fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20M2 12h20"/></svg></span>
@@ -251,6 +291,13 @@
             <svg fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.59 13.51 6.83 3.98m-.01-10.98-6.82 3.98"/></svg>
             {{ t .Lang "card.share" }}
           </button>
+        </div>
+        <div class="exchange">
+          <button class="yours" type="button" id="yours">
+            <svg fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/><circle cx="12" cy="12" r="10"/></svg>
+            {{ t .Lang "card.share_yours" }}
+          </button>
+          <p>{{ t .Lang "card.share_yours_sub" }}</p>
         </div>
       </div>
     </div>
@@ -287,6 +334,38 @@
     {{ t .Lang "card.copy" }}
   </button>
 </div>
+<div id="leadveil"></div>
+<div id="leadsheet" role="dialog" aria-modal="true" aria-labelledby="leadtitle">
+  <button class="closex" id="leadclose" type="button" aria-label="Close">×</button>
+  <h2 id="leadtitle">{{ t .Lang "card.your_details" }}</h2>
+  <p class="sheet-sub">{{ t .Lang "card.share_yours_sub" }}</p>
+  <form id="leadform" data-slug="{{ .Page.C.Slug }}"
+        data-contact-required="{{ t .Lang "card.contact_required" }}"
+        data-send-failed="{{ t .Lang "card.send_failed" }}"
+        data-sent="{{ t .Lang "card.details_sent" }}"
+        data-copied="{{ t .Lang "card.copied" }}">
+    <div class="leadfields">
+      <label class="leadfield">
+        <span>{{ t .Lang "card.your_name" }} *</span>
+        <input name="name" autocomplete="name" maxlength="200" required />
+      </label>
+      <label class="leadfield">
+        <span>{{ t .Lang "card.your_phone" }}</span>
+        <input name="phone" type="tel" autocomplete="tel" maxlength="200" />
+      </label>
+      <label class="leadfield">
+        <span>{{ t .Lang "card.your_email" }}</span>
+        <input name="email" type="email" autocomplete="email" maxlength="200" />
+      </label>
+      <label class="leadfield">
+        <span>{{ t .Lang "card.your_note" }}</span>
+        <textarea name="note" maxlength="2000"></textarea>
+      </label>
+    </div>
+    <button class="leadsubmit" type="submit">{{ t .Lang "card.send_details" }}</button>
+    <div class="leaderror" id="leaderror" role="alert"></div>
+  </form>
+</div>
 <div id="toast">{{ t .Lang "card.copied" }}</div>
 
 <script>
@@ -315,7 +394,8 @@
     var d = share.dataset;
     var msg = d.name + (d.text ? " — " + d.text : "") + " " + d.url;
     var closeSheet = function () { veil.classList.remove("on"); sheet.classList.remove("on"); };
-    var showToast = function () {
+    var showToast = function (message) {
+      toast.textContent = message;
       toast.classList.add("on");
       setTimeout(function () { toast.classList.remove("on"); }, 1600);
     };
@@ -323,7 +403,7 @@
     $("sh-sms").href = "sms:?&body=" + encodeURIComponent(msg);
     $("sh-mail").href = "mailto:?subject=" + encodeURIComponent(d.name) + "&body=" + encodeURIComponent(msg);
     $("sh-copy").addEventListener("click", function () {
-      navigator.clipboard.writeText(d.url).then(function () { closeSheet(); showToast(); });
+      navigator.clipboard.writeText(d.url).then(function () { closeSheet(); showToast($("leadform").dataset.copied); });
     });
     veil.addEventListener("click", closeSheet);
     share.addEventListener("click", function () {
@@ -333,6 +413,56 @@
       }
       veil.classList.add("on");
       sheet.classList.add("on");
+    });
+
+    // Share yours: a visitor sends their contact directly into the
+    // exhibitor's existing Leads inbox, without needing an account.
+    var yours = $("yours"), leadveil = $("leadveil"), leadsheet = $("leadsheet");
+    var leadform = $("leadform"), leadclose = $("leadclose"), leaderror = $("leaderror");
+    var closeLead = function () {
+      leadveil.classList.remove("on");
+      leadsheet.classList.remove("on");
+      leaderror.textContent = "";
+    };
+    yours.addEventListener("click", function () {
+      leadveil.classList.add("on");
+      leadsheet.classList.add("on");
+      setTimeout(function () { leadform.elements.name.focus(); }, 320);
+    });
+    leadveil.addEventListener("click", closeLead);
+    leadclose.addEventListener("click", closeLead);
+    leadform.addEventListener("submit", function (event) {
+      event.preventDefault();
+      var values = new FormData(leadform);
+      var phone = String(values.get("phone") || "").trim();
+      var email = String(values.get("email") || "").trim();
+      if (!phone && !email) {
+        leaderror.textContent = leadform.dataset.contactRequired;
+        return;
+      }
+      var submit = leadform.querySelector("button[type=submit]");
+      submit.disabled = true;
+      leaderror.textContent = "";
+      fetch("/api/leads", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          slug: leadform.dataset.slug,
+          name: String(values.get("name") || "").trim(),
+          phone: phone,
+          email: email,
+          note: String(values.get("note") || "").trim()
+        })
+      }).then(function (response) {
+        if (!response.ok) throw new Error("lead submission failed");
+        leadform.reset();
+        closeLead();
+        showToast(leadform.dataset.sent);
+      }).catch(function () {
+        leaderror.textContent = leadform.dataset.sendFailed;
+      }).finally(function () {
+        submit.disabled = false;
+      });
     });
   })();
 </script>

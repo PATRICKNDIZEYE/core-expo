@@ -38,6 +38,7 @@ type apiExhibitor struct {
 	WhatsApp    string       `json:"whatsapp,omitempty"`
 	Website     string       `json:"website,omitempty"`
 	Hours       string       `json:"hours,omitempty"`
+	Location    string       `json:"location,omitempty"`
 	Instagram   string       `json:"instagram,omitempty"`
 	Facebook    string       `json:"facebook,omitempty"`
 	X           string       `json:"x,omitempty"`
@@ -125,6 +126,7 @@ func (d *Deps) ApiExhibitors(w http.ResponseWriter, r *http.Request) {
 			WhatsApp:    ce.WhatsApp,
 			Website:     ce.Website,
 			Hours:       ce.Hours,
+			Location:    ce.Location,
 			Instagram:   ce.Instagram,
 			Facebook:    ce.Facebook,
 			X:           ce.X,
@@ -228,6 +230,7 @@ func leadAllow(ip string) bool {
 type leadPayload struct {
 	Expo  string `json:"expo"`
 	Booth string `json:"booth"`
+	Slug  string `json:"slug"`
 	Name  string `json:"name"`
 	Phone string `json:"phone"`
 	Email string `json:"email"`
@@ -267,8 +270,9 @@ func (d *Deps) ApiLeadCreate(w http.ResponseWriter, r *http.Request) {
 	p.Email = strings.TrimSpace(p.Email)
 	p.Note = strings.TrimSpace(p.Note)
 	p.Booth = strings.ToUpper(strings.TrimSpace(p.Booth))
-	if p.Expo == "" || p.Booth == "" {
-		fail(http.StatusBadRequest, "expo and booth required")
+	p.Slug = strings.ToLower(strings.TrimSpace(p.Slug))
+	if p.Slug == "" && (p.Expo == "" || p.Booth == "") {
+		fail(http.StatusBadRequest, "card slug or expo and booth required")
 		return
 	}
 	if p.Name == "" {
@@ -279,31 +283,41 @@ func (d *Deps) ApiLeadCreate(w http.ResponseWriter, r *http.Request) {
 		fail(http.StatusBadRequest, "phone or email required")
 		return
 	}
-	if len(p.Name) > 200 || len(p.Phone) > 200 || len(p.Email) > 200 || len(p.Note) > 2000 {
+	if len(p.Slug) > 200 || len(p.Name) > 200 || len(p.Phone) > 200 || len(p.Email) > 200 || len(p.Note) > 2000 {
 		fail(http.StatusBadRequest, "field too long")
 		return
 	}
-	if !d.knownExpo(r.Context(), p.Expo) {
-		fail(http.StatusNotFound, "unknown expo")
-		return
-	}
-	ex, err := d.DB.Exhibitors.PublicByBoothCode(r.Context(), p.Expo, p.Booth)
-	if err != nil {
-		if errors.Is(err, db.ErrNotFound) {
-			fail(http.StatusNotFound, "no exhibitor at this stand")
+	lead := domain.Lead{Name: p.Name, Phone: p.Phone, Email: p.Email, Note: p.Note}
+	if p.Slug != "" {
+		card, err := d.DB.Exhibitors.CardBySlug(r.Context(), p.Slug)
+		if err != nil {
+			if errors.Is(err, db.ErrNotFound) {
+				fail(http.StatusNotFound, "business card not found")
+				return
+			}
+			d.Log.Error("api lead card lookup", "err", err)
+			fail(http.StatusInternalServerError, "server error")
 			return
 		}
-		d.Log.Error("api lead lookup", "err", err)
-		fail(http.StatusInternalServerError, "server error")
-		return
-	}
-	lead := domain.Lead{
-		ExpoID:      p.Expo,
-		ExhibitorID: ex.ID,
-		Name:        p.Name,
-		Phone:       p.Phone,
-		Email:       p.Email,
-		Note:        p.Note,
+		lead.ExpoID = card.ExpoID
+		lead.ExhibitorID = card.ID
+	} else {
+		if !d.knownExpo(r.Context(), p.Expo) {
+			fail(http.StatusNotFound, "unknown expo")
+			return
+		}
+		ex, err := d.DB.Exhibitors.PublicByBoothCode(r.Context(), p.Expo, p.Booth)
+		if err != nil {
+			if errors.Is(err, db.ErrNotFound) {
+				fail(http.StatusNotFound, "no exhibitor at this stand")
+				return
+			}
+			d.Log.Error("api lead lookup", "err", err)
+			fail(http.StatusInternalServerError, "server error")
+			return
+		}
+		lead.ExpoID = p.Expo
+		lead.ExhibitorID = ex.ID
 	}
 	if err := d.DB.Leads.Create(r.Context(), lead); err != nil {
 		d.Log.Error("api lead create", "err", err)

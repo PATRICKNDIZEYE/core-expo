@@ -128,7 +128,7 @@ func (d *Deps) MyDashboard(w http.ResponseWriter, r *http.Request) {
 		data.Paid = true
 	}
 	steps := []bool{
-		e.Description != "", e.Phone != "", e.LogoURL != "",
+		e.Description != "", e.Phone != "", e.Location != "", e.LogoURL != "",
 		len(products) > 0, len(offers) > 0, len(images) > 0,
 	}
 	data.Total = len(steps)
@@ -292,6 +292,7 @@ func (d *Deps) MyProfileSubmit(w http.ResponseWriter, r *http.Request) {
 		Description: strings.TrimSpace(r.PostFormValue("description")),
 		Phone:       strings.TrimSpace(r.PostFormValue("phone")),
 		Hours:       strings.TrimSpace(r.PostFormValue("hours")),
+		Location:    strings.TrimSpace(r.PostFormValue("location")),
 		Website:     strings.TrimSpace(r.PostFormValue("website")),
 		Instagram:   strings.TrimSpace(r.PostFormValue("instagram")),
 		Facebook:    strings.TrimSpace(r.PostFormValue("facebook")),
@@ -299,6 +300,10 @@ func (d *Deps) MyProfileSubmit(w http.ResponseWriter, r *http.Request) {
 		TikTok:      strings.TrimSpace(r.PostFormValue("tiktok")),
 		WhatsApp:    strings.TrimSpace(r.PostFormValue("whatsapp")),
 		LogoURL:     e.LogoURL,
+	}
+	if upd.Location == "" {
+		d.RedirectFlash(w, r, "/my/profile", "Location is required")
+		return
 	}
 	if v := r.PostFormValue("subcategory_id"); v != "" {
 		if n, err := strconv.Atoi(v); err == nil && n > 0 {

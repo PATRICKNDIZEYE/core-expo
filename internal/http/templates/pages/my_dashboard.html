@@ -89,6 +89,7 @@
     <ul class="divide-y divide-slate-soft mt-2">
       {{ template "checklist_row" (dict "done" (ne .Page.E.Description "") "label" (t .Lang "dash.c_desc")     "path" "/my/profile"        "open" (t .Lang "dash.open")) }}
       {{ template "checklist_row" (dict "done" (ne .Page.E.Phone "")       "label" (t .Lang "dash.c_phone")    "path" "/my/profile"        "open" (t .Lang "dash.open")) }}
+      {{ template "checklist_row" (dict "done" (ne .Page.E.Location "")    "label" (t .Lang "dash.c_location") "path" "/my/profile"        "open" (t .Lang "dash.open")) }}
       {{ template "checklist_row" (dict "done" (ne .Page.E.LogoURL "")     "label" (t .Lang "dash.c_logo")     "path" "/my/profile"        "open" (t .Lang "dash.open")) }}
       {{ template "checklist_row" (dict "done" (gt .Page.NumProducts 0)    "label" (t .Lang "dash.c_products") "path" "/my/products"       "open" (t .Lang "dash.open")) }}
       {{ template "checklist_row" (dict "done" (gt .Page.NumOffers 0)      "label" (t .Lang "dash.c_offer")    "path" "/my/offers"         "open" (t .Lang "dash.open")) }}
