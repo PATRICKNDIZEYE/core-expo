@@ -271,6 +271,7 @@ func (r *ExhibitorRepo) CountPublic(ctx context.Context, expoID string, f ListPu
 // AdminListRow is a lean projection for the admin listing.
 type AdminListRow struct {
 	ID          uuid.UUID
+	UserID      uuid.UUID
 	Name        string
 	Slug        string
 	Approved    bool
@@ -285,7 +286,7 @@ type AdminListRow struct {
 func (r *ExhibitorRepo) AdminOne(ctx context.Context, id uuid.UUID) (AdminListRow, error) {
 	var row AdminListRow
 	err := r.Pool.QueryRow(ctx,
-		`SELECT e.id, e.name, e.slug,
+		`SELECT e.id, e.user_id, e.name, e.slug,
 		        e.approved_at IS NOT NULL AS approved,
 		        to_char(e.submitted_at, 'YYYY-MM-DD HH24:MI') AS submitted,
 		        u.email, u.display_name,
@@ -295,7 +296,7 @@ func (r *ExhibitorRepo) AdminOne(ctx context.Context, id uuid.UUID) (AdminListRo
 		 LEFT JOIN exhibitor_booths eb ON eb.exhibitor_id = e.id
 		 LEFT JOIN booths b ON b.id = eb.booth_id
 		 WHERE e.id = $1`, id,
-	).Scan(&row.ID, &row.Name, &row.Slug, &row.Approved, &row.SubmittedAt, &row.Email, &row.DisplayName, &row.BoothCode)
+	).Scan(&row.ID, &row.UserID, &row.Name, &row.Slug, &row.Approved, &row.SubmittedAt, &row.Email, &row.DisplayName, &row.BoothCode)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return row, ErrNotFound
 	}
@@ -304,7 +305,7 @@ func (r *ExhibitorRepo) AdminOne(ctx context.Context, id uuid.UUID) (AdminListRo
 
 func (r *ExhibitorRepo) ListAdmin(ctx context.Context, expoID string, limit, offset int) ([]AdminListRow, error) {
 	rows, err := r.Pool.Query(ctx,
-		`SELECT e.id, e.name, e.slug,
+		`SELECT e.id, e.user_id, e.name, e.slug,
 		        e.approved_at IS NOT NULL AS approved,
 		        to_char(e.submitted_at, 'YYYY-MM-DD HH24:MI') AS submitted,
 		        u.email, u.display_name,
@@ -323,7 +324,7 @@ func (r *ExhibitorRepo) ListAdmin(ctx context.Context, expoID string, limit, off
 	var out []AdminListRow
 	for rows.Next() {
 		var r AdminListRow
-		if err := rows.Scan(&r.ID, &r.Name, &r.Slug, &r.Approved, &r.SubmittedAt, &r.Email, &r.DisplayName, &r.BoothCode); err != nil {
+		if err := rows.Scan(&r.ID, &r.UserID, &r.Name, &r.Slug, &r.Approved, &r.SubmittedAt, &r.Email, &r.DisplayName, &r.BoothCode); err != nil {
 			return nil, err
 		}
 		out = append(out, r)
@@ -538,7 +539,7 @@ func (r *ExhibitorRepo) DeleteOffer(ctx context.Context, id int, exhibitorID uui
 }
 
 // ListPublishedOffers returns the expo's public deal feed: offers by approved
-// exhibitors whose owner has a successful payment, newest first. The image is
+// exhibitors, regardless of payment status, newest first. The image is
 // the exhibitor's first gallery photo, falling back to the logo.
 func (r *ExhibitorRepo) ListPublishedOffers(ctx context.Context, expoID string, limit int) ([]domain.PublicOffer, error) {
 	rows, err := r.Pool.Query(ctx, `
@@ -553,8 +554,6 @@ func (r *ExhibitorRepo) ListPublishedOffers(ctx context.Context, expoID string, 
 		LEFT JOIN booths b ON b.id = eb.booth_id
 		WHERE e.expo_id = $1
 		  AND e.approved_at IS NOT NULL
-		  AND EXISTS (SELECT 1 FROM payments p
-		              WHERE p.user_id = e.user_id AND p.expo_id = e.expo_id AND p.status = 'SUCCESS')
 		ORDER BY o.created_at DESC, o.id DESC
 		LIMIT $2`, expoID, limit)
 	if err != nil {

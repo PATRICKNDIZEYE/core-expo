@@ -46,6 +46,7 @@ type apiExhibitor struct {
 	Zone        string       `json:"zone,omitempty"`
 	Name        string       `json:"name"`
 	Slug        string       `json:"slug"`
+	Published   bool         `json:"published"`
 	Tagline     string       `json:"tagline,omitempty"`
 	Description string       `json:"description,omitempty"`
 	LogoURL     string       `json:"logoUrl,omitempty"`
@@ -61,6 +62,7 @@ type apiExhibitor struct {
 	Category    string       `json:"category,omitempty"`
 	Subcategory string       `json:"subcategory,omitempty"`
 	Products    []apiProduct `json:"products"`
+	Images      []string     `json:"images"`
 }
 
 // formatRWF renders cents as "RWF 5,000,000" — the display string yoguide
@@ -85,8 +87,9 @@ func formatRWF(cents int64) string {
 	return out
 }
 
-// ApiExhibitors is GET /api/exhibitors?expo=ritf — the live catalogue of
-// approved, paid exhibitors with booths, including account email and products.
+// ApiExhibitors is GET /api/exhibitors?expo=ritf — every exhibitor with a
+// booth. Approved entries carry the full profile, gallery and products even
+// when unpaid; unapproved entries remain name-only.
 func (d *Deps) ApiExhibitors(w http.ResponseWriter, r *http.Request) {
 	expoID := r.URL.Query().Get("expo")
 	if expoID == "" {
@@ -115,7 +118,18 @@ func (d *Deps) ApiExhibitors(w http.ResponseWriter, r *http.Request) {
 	}
 	out := make([]apiExhibitor, 0, len(list))
 	for _, ce := range list {
+		if !ce.Published {
+			out = append(out, apiExhibitor{
+				Booth:    ce.BoothCode,
+				Zone:     ce.ZoneID,
+				Name:     ce.Name,
+				Slug:     ce.Slug,
+				Products: []apiProduct{},
+			})
+			continue
+		}
 		ae := apiExhibitor{
+			Published:   true,
 			Booth:       ce.BoothCode,
 			Zone:        ce.ZoneID,
 			Name:        ce.Name,
@@ -135,6 +149,15 @@ func (d *Deps) ApiExhibitors(w http.ResponseWriter, r *http.Request) {
 			Category:    ce.CategoryName,
 			Subcategory: ce.SubcategoryLabel,
 			Products:    []apiProduct{},
+			Images:      []string{},
+		}
+		images, err := d.DB.Exhibitors.ListImages(r.Context(), ce.ID)
+		if err != nil {
+			d.Log.Error("api exhibitors images", "err", err, "exhibitor", ce.ID)
+		} else {
+			for _, img := range images {
+				ae.Images = append(ae.Images, abs(img.URL))
+			}
 		}
 		products, err := d.DB.Exhibitors.ListProducts(r.Context(), ce.ID)
 		if err != nil {

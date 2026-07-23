@@ -3,7 +3,7 @@
   <div>
     <div class="text-[11px] uppercase tracking-widest text-slate-muted font-bold">{{ t .Lang "pf.kicker" }}</div>
     <h1 class="mt-1 text-xl font-black tracking-tight text-slate-ink">{{ t .Lang "nav.profile" }}</h1>
-    <p class="text-sm text-slate-muted mt-0.5">{{ t .Lang "pf.sub" }}</p>
+    <p class="text-sm text-slate-muted mt-0.5">{{ t .Lang "pf.sub" }}{{ if .Expo }} These details and images belong only to {{ .Expo.ShortName }}.{{ end }}</p>
   </div>
 
   <form method="post" action="/my/profile" enctype="multipart/form-data" class="rounded-lg bg-white border border-slate-soft shadow-card divide-y divide-slate-soft">
@@ -112,7 +112,7 @@
   <!-- Photos -->
   <div id="photos" class="rounded-lg bg-white border border-slate-soft shadow-card">
     <div class="px-5 py-4 border-b border-slate-soft">
-      <div class="text-xs uppercase tracking-widest text-slate-muted font-bold">{{ t .Lang "ph.h" }}</div>
+      <div class="text-xs uppercase tracking-widest text-slate-muted font-bold">Banner &amp; gallery images{{ if .Expo }} · {{ .Expo.ShortName }}{{ end }}</div>
       <p class="text-[11px] text-slate-muted mt-0.5">{{ t .Lang "ph.sub" }}</p>
     </div>
     <form method="post" action="/my/images" enctype="multipart/form-data" class="p-5">

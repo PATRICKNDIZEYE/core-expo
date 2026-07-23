@@ -8,13 +8,16 @@ import (
 
 // CatalogueExhibitor is the public-API view of a live exhibitor: the storefront
 // join plus the account email (contact email lives on users, not exhibitors).
+// Published is the organiser approval gate. Payment is tracked separately and
+// never hides a profile that an admin has explicitly approved.
 type CatalogueExhibitor struct {
 	domain.PublicExhibitor
-	Email string
+	Email     string
+	Published bool
 }
 
-// ListCatalogue returns every approved, paid-up exhibitor of the expo that has
-// a booth assigned — the set the guide app overlays onto its map directory.
+// ListCatalogue returns every exhibitor of the expo that has a booth assigned —
+// the set the guide app overlays onto its map directory.
 func (r *ExhibitorRepo) ListCatalogue(ctx context.Context, expoID string) ([]CatalogueExhibitor, error) {
 	rows, err := r.Pool.Query(ctx,
 		`SELECT `+exhibitorCols+`,
@@ -22,15 +25,15 @@ func (r *ExhibitorRepo) ListCatalogue(ctx context.Context, expoID string) ([]Cat
 		        COALESCE(sc.label,'') AS sublabel,
 		        COALESCE(c.name,'') AS catname,
 		        COALESCE(c.id,0)   AS catid,
-		        COALESCE(u.email,'') AS email
+		        COALESCE(u.email,'') AS email,
+		        (e.approved_at IS NOT NULL) AS published
 		 FROM exhibitors e
 		 JOIN exhibitor_booths eb ON eb.exhibitor_id = e.id
 		 JOIN booths b ON b.id = eb.booth_id
 		 JOIN users u ON u.id = e.user_id
 		 LEFT JOIN subcategories sc ON sc.id = e.subcategory_id
 		 LEFT JOIN categories c ON c.id = sc.category_id
-		 WHERE e.expo_id = $1 AND e.approved_at IS NOT NULL
-		   AND EXISTS (SELECT 1 FROM payments p WHERE p.user_id = e.user_id AND p.expo_id = e.expo_id AND p.status = 'SUCCESS')
+		 WHERE e.expo_id = $1
 		 ORDER BY b.code`, expoID)
 	if err != nil {
 		return nil, err
@@ -47,7 +50,7 @@ func (r *ExhibitorRepo) ListCatalogue(ctx context.Context, expoID string) ([]Cat
 			&pe.Instagram, &pe.Facebook, &pe.X, &pe.TikTok, &pe.WhatsApp,
 			&pe.ApprovedAt, &pe.SubmittedAt, &pe.CreatedAt, &pe.UpdatedAt,
 			&pe.BoothCode, &pe.ZoneID, &pe.SubcategoryLabel, &pe.CategoryName, &pe.CategoryID,
-			&ce.Email,
+			&ce.Email, &ce.Published,
 		); err != nil {
 			return nil, err
 		}
