@@ -649,7 +649,13 @@ var messages = map[string]map[string]string{
 	"card.website": {"en": "Website", "rw": "Urubuga", "fr": "Site web"},
 	"card.share":   {"en": "Share", "rw": "Sangiza", "fr": "Partager"},
 	"card.copied":  {"en": "Link copied!", "rw": "Umurongo wakoporowe!", "fr": "Lien copié !"},
-	"card.stand":   {"en": "Stand", "rw": "Sitandi", "fr": "Stand"},
+	"card.qr":      {"en": "QR", "rw": "QR", "fr": "QR"},
+	"card.scan":    {"en": "Scan to connect", "rw": "Sikana kode uhuze", "fr": "Scannez pour vous connecter"},
+	"card.tapback": {"en": "Tap to flip back", "rw": "Kanda usubire inyuma", "fr": "Touchez pour retourner"},
+	"card.more":    {"en": "Read more", "rw": "Soma byinshi", "fr": "Lire plus"},
+	"card.less":    {"en": "Show less", "rw": "Hisha", "fr": "Réduire"},
+	"card.copy":    {"en": "Copy link", "rw": "Koporora umurongo", "fr": "Copier le lien"},
+	"card.send_to": {"en": "Share this card", "rw": "Sangiza iyi karita", "fr": "Partager cette carte"},
 
 	// ---- console: leads ----
 	"ld.kicker":   {"en": "Visitor contacts", "rw": "Aderesi z'abashyitsi", "fr": "Contacts visiteurs"},

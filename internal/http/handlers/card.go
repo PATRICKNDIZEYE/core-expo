@@ -28,6 +28,7 @@ type cardPageData struct {
 	VCF      string // vCard download path
 	LogoAbs  string // absolute logo URL for OG preview
 	WhatsApp string // digits-only for wa.me
+	SVG      string // QR of the card URL, shown on the card's flip side
 }
 
 // CardOrNotFound is the fallback for the /{expo} wildcard: when the first
@@ -51,12 +52,16 @@ func (d *Deps) CardOrNotFound(w http.ResponseWriter, r *http.Request) {
 			logoAbs = publicBaseURL(r) + logoAbs
 		}
 	}
+	// The card carries its own QR on the flip side for in-person exchanges;
+	// if encoding ever fails the card still renders, just without the flip.
+	svg, _ := renderQRSVG(cardURL(c.Slug), 220)
 	d.RenderWith(w, r, "card", c.Name, cardPageData{
 		C:        c,
 		URL:      cardURL(c.Slug),
 		VCF:      "/vcard/" + c.Slug,
 		LogoAbs:  logoAbs,
 		WhatsApp: waDigits(c.WhatsApp),
+		SVG:      svg,
 	}, "bare", nil)
 }
 
@@ -107,11 +112,7 @@ func (d *Deps) CardVCF(w http.ResponseWriter, r *http.Request) {
 	if c.Website != "" {
 		b.WriteString("URL:" + vEscape(c.Website) + "\r\n")
 	}
-	note := c.ExpoShortName
-	if c.BoothCode != "" {
-		note = "Stand " + c.BoothCode + " · " + note
-	}
-	b.WriteString("NOTE:" + vEscape(note+" — via yoExpoGuide "+cardURL(c.Slug)) + "\r\n")
+	b.WriteString("NOTE:" + vEscape("Powered by YoInfo — "+cardURL(c.Slug)) + "\r\n")
 	b.WriteString("END:VCARD\r\n")
 
 	w.Header().Set("Content-Type", "text/vcard; charset=utf-8")
