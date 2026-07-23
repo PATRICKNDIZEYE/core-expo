@@ -1,8 +1,14 @@
 {{ define "content" }}
 <section data-a-view="view_home" class="space-y-12">
   <!-- Hero -->
-  <div class="overflow-hidden rounded-lg bg-slate-deep text-white">
-    <div class="px-5 sm:px-10 pt-10 sm:pt-14 pb-8 sm:pb-10">
+  <div class="relative isolate overflow-hidden rounded-lg bg-slate-deep text-white{{ if eq .Expo.ID "ritf" }} min-h-[520px] sm:min-h-[600px] shadow-elev{{ end }}">
+    {{ if eq .Expo.ID "ritf" }}
+    <img src="/static/img/hero/ritf-experience-v1.jpg" alt="" fetchpriority="high" decoding="async"
+         class="absolute inset-0 h-full w-full object-cover object-[62%_center] sm:object-center" />
+    <div class="absolute inset-0" style="background:linear-gradient(90deg,rgba(6,19,15,.94) 0%,rgba(6,24,18,.78) 42%,rgba(6,24,18,.28) 72%,rgba(6,24,18,.12) 100%)"></div>
+    <div class="absolute inset-0" style="background:linear-gradient(0deg,rgba(5,17,13,.72) 0%,transparent 48%)"></div>
+    {{ end }}
+    <div class="relative z-10 px-5 sm:px-10 pt-10 sm:pt-14 pb-8 sm:pb-10{{ if eq .Expo.ID "ritf" }} min-h-[520px] sm:min-h-[600px] flex flex-col justify-end{{ end }}">
       <div class="max-w-3xl">
         <div class="inline-flex items-center gap-2 rounded-md bg-brand-600 px-3 py-1 text-[11px] font-bold uppercase tracking-widest text-white">
           {{ if and .Expo.StartsOn .Expo.EndsOn }}{{ date_range .Lang .Expo.StartsOn .Expo.EndsOn }}{{ else }}{{ t .Lang "plan.tba" }}{{ end }} · {{ .Expo.Venue }}
