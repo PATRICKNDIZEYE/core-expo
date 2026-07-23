@@ -153,6 +153,7 @@ The one-screen digital card can show:
 - Downloadable vCard contact file for the phone's address book.
 - A QR-code back side for in-person sharing.
 - Sharing through WhatsApp, SMS, email, the native share sheet or copied link.
+- A compact flag-based switcher for Kinyarwanda, English and French.
 - yoInfo branding in the “Powered by” footer.
 
 ### Sharing visitor details with an exhibitor
@@ -325,4 +326,3 @@ particular:
 - RITF has the venue-aware GPS and satellite experience.
 - Additional expos are supported by the data model and build system, but their
   map detail and enabled features may differ from RITF.
-

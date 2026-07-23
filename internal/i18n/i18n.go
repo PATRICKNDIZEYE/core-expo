@@ -648,6 +648,7 @@ var messages = map[string]map[string]string{
 	"card.email":            {"en": "Email", "rw": "Imeyili", "fr": "E-mail"},
 	"card.website":          {"en": "Website", "rw": "Urubuga", "fr": "Site web"},
 	"card.location":         {"en": "Location", "rw": "Aho uherereye", "fr": "Localisation"},
+	"card.language":         {"en": "Choose language", "rw": "Hitamo ururimi", "fr": "Choisir la langue"},
 	"card.share":            {"en": "Share", "rw": "Sangiza", "fr": "Partager"},
 	"card.share_yours":      {"en": "Share yours", "rw": "Sangiza ibyawe", "fr": "Partager les vôtres"},
 	"card.share_yours_sub":  {"en": "Send your contact details to this business", "rw": "Ohereza aderesi zawe kuri ubu bucuruzi", "fr": "Envoyez vos coordonnées à cette entreprise"},

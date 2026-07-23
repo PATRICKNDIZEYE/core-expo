@@ -21,7 +21,42 @@
     place-items: center;
     padding: 24px 16px 32px;
   }
-  .wrap { width: min(400px, 100%); }
+  .wrap { width: min(400px, 100%); position: relative; }
+  .card-lang {
+    position: absolute; top: 12px; right: 12px; z-index: 15;
+    color: #12281d; font-size: 12px;
+  }
+  .card-lang summary {
+    height: 38px; min-width: 70px; padding: 0 10px;
+    display: flex; align-items: center; justify-content: center; gap: 6px;
+    list-style: none; cursor: pointer; user-select: none;
+    border: 1px solid rgba(255,255,255,.72); border-radius: 999px;
+    background: rgba(255,255,255,.94);
+    box-shadow: 0 7px 20px rgba(8,36,23,.2);
+    backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+  }
+  .card-lang summary::-webkit-details-marker { display: none; }
+  .card-lang summary:focus-visible { outline: 3px solid rgba(255,255,255,.55); outline-offset: 2px; }
+  .card-lang-code { font-size: 10px; font-weight: 900; letter-spacing: .08em; }
+  .card-lang-chevron {
+    width: 12px; height: 12px; stroke: #5f7268;
+    transition: transform .18s ease;
+  }
+  .card-lang[open] .card-lang-chevron { transform: rotate(180deg); }
+  .lang-flag { font-size: 18px; line-height: 1; }
+  .card-lang-menu {
+    position: absolute; top: calc(100% + 7px); right: 0; width: 190px;
+    padding: 6px; border: 1px solid #dbe5df; border-radius: 15px;
+    background: #fff; box-shadow: 0 18px 44px rgba(8,36,23,.25);
+  }
+  .card-lang-option {
+    display: flex; align-items: center; gap: 10px;
+    padding: 9px 10px; border-radius: 10px;
+    color: #435248; text-decoration: none; font-size: 12px; font-weight: 800;
+  }
+  .card-lang-option:hover, .card-lang-option:active { background: #f4fbf7; color: #176b43; }
+  .card-lang-option[aria-current="true"] { background: #e9f6ef; color: #176b43; }
+  .card-lang-option .active-mark { margin-left: auto; color: #189a5e; font-size: 13px; }
   .flip { position: relative; perspective: 1600px; }
   .face {
     background: #fff;
@@ -238,6 +273,25 @@
 
 {{ define "content" }}
 <div class="wrap">
+  <details class="card-lang" id="card-lang">
+    <summary aria-label="{{ t .Lang "card.language" }}" title="{{ t .Lang "card.language" }}">
+      {{ if eq .Lang "rw" }}<span class="lang-flag" aria-hidden="true">🇷🇼</span><span class="card-lang-code">RW</span>
+      {{ else if eq .Lang "fr" }}<span class="lang-flag" aria-hidden="true">🇫🇷</span><span class="card-lang-code">FR</span>
+      {{ else }}<span class="lang-flag" aria-hidden="true">🇬🇧</span><span class="card-lang-code">EN</span>{{ end }}
+      <svg class="card-lang-chevron" fill="none" stroke-width="2.5" stroke-linecap="round" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+    </summary>
+    <div class="card-lang-menu" role="menu" aria-label="{{ t .Lang "card.language" }}">
+      <a class="card-lang-option" href="{{ index .LangURL "rw" }}" role="menuitem"{{ if eq .Lang "rw" }} aria-current="true"{{ end }}>
+        <span class="lang-flag" aria-hidden="true">🇷🇼</span><span>Kinyarwanda</span>{{ if eq .Lang "rw" }}<span class="active-mark" aria-hidden="true">✓</span>{{ end }}
+      </a>
+      <a class="card-lang-option" href="{{ index .LangURL "en" }}" role="menuitem"{{ if eq .Lang "en" }} aria-current="true"{{ end }}>
+        <span class="lang-flag" aria-hidden="true">🇬🇧</span><span>English</span>{{ if eq .Lang "en" }}<span class="active-mark" aria-hidden="true">✓</span>{{ end }}
+      </a>
+      <a class="card-lang-option" href="{{ index .LangURL "fr" }}" role="menuitem"{{ if eq .Lang "fr" }} aria-current="true"{{ end }}>
+        <span class="lang-flag" aria-hidden="true">🇫🇷</span><span>Français</span>{{ if eq .Lang "fr" }}<span class="active-mark" aria-hidden="true">✓</span>{{ end }}
+      </a>
+    </div>
+  </details>
   <div class="flip" id="flip">
     <div class="face front">
       <div class="cover"></div>
@@ -437,6 +491,20 @@
 <script>
   (function () {
     var $ = function (id) { return document.getElementById(id); };
+
+    // Keep the compact language menu out of the way after an outside tap or
+    // Escape. Selecting a language follows a normal URL and persists it via
+    // the server's existing language cookie.
+    var cardLang = $("card-lang");
+    document.addEventListener("click", function (event) {
+      if (cardLang.open && !cardLang.contains(event.target)) cardLang.open = false;
+    });
+    document.addEventListener("keydown", function (event) {
+      if (event.key === "Escape" && cardLang.open) {
+        cardLang.open = false;
+        cardLang.querySelector("summary").focus();
+      }
+    });
 
     // read-more toggle for long descriptions
     var desc = $("desc"), morebtn = $("morebtn");
