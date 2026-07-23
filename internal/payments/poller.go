@@ -25,6 +25,11 @@ func StartPoller(ctx context.Context, c *Client, repo *db.PaymentRepo, log *slog
 			case <-ctx.Done():
 				return
 			case <-t.C:
+				if n, err := repo.ExpireSilentPending(ctx, 3*time.Minute); err != nil {
+					log.Warn("payments expire silent", slog.Any("err", err))
+				} else if n > 0 {
+					log.Info("silent payment attempts expired", slog.Int64("count", n))
+				}
 				pend, err := repo.ListPending(ctx, 100)
 				if err != nil {
 					log.Warn("payments poll list", slog.Any("err", err))

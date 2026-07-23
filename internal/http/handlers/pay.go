@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/patrickndizeye/expo-hub/internal/db"
 	"github.com/patrickndizeye/expo-hub/internal/domain"
@@ -22,9 +23,11 @@ type myPayData struct {
 	FeeFmt   string
 	Enabled  bool
 	Paid     *domain.Payment // successful payment, if any
+	PaidFmt  string
 	Latest   *domain.Payment // most recent attempt (any status)
 	ShowForm bool
 	Phone    string
+	IsRITF   bool
 }
 
 func (d *Deps) MyPay(w http.ResponseWriter, r *http.Request) {
@@ -35,9 +38,10 @@ func (d *Deps) MyPay(w http.ResponseWriter, r *http.Request) {
 	}
 	sess := d.Session(r)
 	expo := d.Expo(r)
-	data := myPayData{E: e, FeeFmt: fmtThousands(expo.FeeRWF), Enabled: d.Pay.Enabled(), Phone: e.Phone}
+	data := myPayData{E: e, FeeFmt: fmtThousands(expo.FeeRWF), Enabled: d.Pay.Enabled(), Phone: e.Phone, IsRITF: expo.ID == "ritf"}
 	if p, err := d.DB.Payments.SuccessByUser(r.Context(), sess.UserID, expo.ID); err == nil {
 		data.Paid = &p
+		data.PaidFmt = fmtThousands(p.Amount)
 	} else if p, err := d.DB.Payments.LatestByUser(r.Context(), sess.UserID, expo.ID); err == nil {
 		data.Latest = &p
 	}
@@ -71,6 +75,13 @@ func (d *Deps) MyPaySubmit(w http.ResponseWriter, r *http.Request) {
 	if method != "cc" {
 		method = "momo"
 	}
+	amount := expo.FeeRWF
+	if expo.ID == "ritf" && r.PostFormValue("plan") == "weekly" {
+		amount = 20000
+	}
+	if expo.ID == "ritf" && r.PostFormValue("plan") == "once" {
+		amount = 50000
+	}
 	local, msisdn, ok := normalizeRWPhone(r.PostFormValue("phone"))
 	if !ok {
 		d.RedirectFlash(w, r, "/my/pay?retry=1", i18n.T(lang, "pay.err_phone"))
@@ -80,7 +91,7 @@ func (d *Deps) MyPaySubmit(w http.ResponseWriter, r *http.Request) {
 	exhID := e.ID
 	pmt, err := d.DB.Payments.Create(r.Context(), domain.Payment{
 		UserID: sess.UserID, ExpoID: expo.ID, ExhibitorID: &exhID,
-		Amount: expo.FeeRWF, Currency: "RWF", Method: method, MSISDN: msisdn,
+		Amount: amount, Currency: "RWF", Method: method, MSISDN: msisdn,
 		CustomerRef: randomRef(expo.RefPrefix + "-"),
 	})
 	if err != nil {
@@ -96,7 +107,7 @@ func (d *Deps) MyPaySubmit(w http.ResponseWriter, r *http.Request) {
 	}
 	req := payments.InitiateReq{
 		Email: payerEmail, CName: e.Name,
-		Amount: expo.FeeRWF, CNumber: local, MSISDN: msisdn,
+		Amount: amount, CNumber: local, MSISDN: msisdn,
 		Currency: "RWF", PMethod: method,
 		CustomerRef: pmt.CustomerRef, ChargesIncluded: true,
 	}
@@ -131,6 +142,12 @@ func (d *Deps) MyPayStatus(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	d.refreshPayment(r, &p)
+	if p.Status == payments.StatusPending && time.Since(p.CreatedAt) >= 3*time.Minute {
+		if err := d.DB.Payments.SetStatus(r.Context(), p.ID, payments.StatusFailed); err == nil {
+			p.Status = payments.StatusFailed
+			d.Log.Info("payment timed out without customer confirmation", "payment_id", p.ID, "user_id", p.UserID, "amount", p.Amount)
+		}
+	}
 	d.Render(w, r, "my_pay_status", "Payment", map[string]any{"P": p})
 }
 

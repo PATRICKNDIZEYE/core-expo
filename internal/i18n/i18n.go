@@ -673,7 +673,7 @@ var messages = map[string]map[string]string{
 	"pay.success_h":      {"en": "Payment received — murakoze!", "rw": "Ubwishyu bwakiriwe — murakoze!", "fr": "Paiement reçu — merci !"},
 	"pay.success_sub":    {"en": "Your listing is now active — your storefront, catalogue and map location are live for visitors. A record of this payment is kept on your account.", "rw": "Urutonde rwawe rukora nonaha — iduka ryawe, katalogi n'aho uherereye ku ikarita bimaze kugaragara ku bashyitsi. Inyandiko y'ubu bwishyu ibitswe kuri konti yawe.", "fr": "Votre inscription est maintenant active — votre vitrine, votre catalogue et votre emplacement sont visibles par les visiteurs. Une trace de ce paiement est conservée sur votre compte."},
 	"pay.failed_h":       {"en": "Payment failed", "rw": "Ubwishyu ntibwakunze", "fr": "Paiement échoué"},
-	"pay.failed_sub":     {"en": "The payment was not completed. No money left your account.", "rw": "Ubwishyu ntibwarangiye. Nta mafaranga yavuye kuri konti yawe.", "fr": "Le paiement n'a pas abouti. Aucun montant n'a été débité."},
+	"pay.failed_sub":     {"en": "The payment was not completed. Check your balance and try again; no money was recorded as paid.", "rw": "Ubwishyu ntibwarangiye. Reba amafaranga ari kuri konti yawe wongere ugerageze; nta bwishyu bwanditswe.", "fr": "Le paiement n'a pas abouti. Vérifiez votre solde et réessayez; aucun paiement n'a été enregistré."},
 	"pay.retry":          {"en": "Try again", "rw": "Ongera ugerageze", "fr": "Réessayer"},
 	"pay.ref":            {"en": "Reference", "rw": "Indango", "fr": "Référence"},
 	"pay.when":           {"en": "Date", "rw": "Itariki", "fr": "Date"},

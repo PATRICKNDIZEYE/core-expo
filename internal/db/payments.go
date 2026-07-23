@@ -3,6 +3,7 @@ package db
 import (
 	"context"
 	"errors"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -48,6 +49,16 @@ func (r *PaymentRepo) SetStatus(ctx context.Context, id uuid.UUID, status string
 	return err
 }
 
+// ExpireSilentPending records MoMo prompts that received no customer response.
+func (r *PaymentRepo) ExpireSilentPending(ctx context.Context, age time.Duration) (int64, error) {
+	tag, err := r.Pool.Exec(ctx, `UPDATE payments SET status='FAILED', updated_at=now()
+		WHERE status='PENDING' AND created_at < now() - $1::interval`, age.String())
+	if err != nil {
+		return 0, err
+	}
+	return tag.RowsAffected(), nil
+}
+
 // MarkSuccess settles a payment and, in the same statement, publishes the
 // exhibitor it belongs to: payment is the activation gate for the digital
 // catalogue listing, so a successful payment auto-approves the profile
@@ -86,6 +97,7 @@ func (r *PaymentRepo) SuccessByUser(ctx context.Context, userID uuid.UUID, expoI
 	err := scanPayment(r.Pool.QueryRow(ctx,
 		`SELECT `+paymentCols+` FROM payments
 		 WHERE user_id = $1 AND expo_id = $2 AND status = 'SUCCESS'
+		   AND (amount <> 20000 OR created_at > now() - interval '7 days')
 		 ORDER BY created_at DESC LIMIT 1`, userID, expoID), &p)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return p, ErrNotFound
