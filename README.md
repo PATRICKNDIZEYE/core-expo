@@ -10,6 +10,11 @@ site-wide analytics pipeline.
 - **DB**: PostgreSQL 16 (uses `citext`, `pgcrypto`, JSONB, prepared statements).
 - **Deploy**: single `go build` binary + `web/static/` tree.
 
+## Product documentation
+
+- [Basic system feature guide](docs/SYSTEM_FEATURES.md) — visitor, exhibitor,
+  administrator, mapping, business-card, lead and payment capabilities.
+
 ## Why this stack
 
 - Server-rendered HTML → **first paint before the browser fetches any JS**.
