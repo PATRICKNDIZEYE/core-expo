@@ -193,6 +193,11 @@ type Offer struct {
 	ExhibitorID uuid.UUID
 	Body        string
 	Details     string
+	ImageURL    string
+	Badge       string
+	Accent      string
+	ValidUntil  *time.Time
+	HiddenAt    *time.Time
 	SortOrder   int
 	CreatedAt   time.Time
 }
@@ -225,6 +230,9 @@ type PublicOffer struct {
 	ID          int
 	Body        string
 	Details     string
+	Badge       string
+	Accent      string
+	ValidUntil  *time.Time
 	CreatedAt   time.Time
 	ExhibitorID uuid.UUID
 	Exhibitor   string

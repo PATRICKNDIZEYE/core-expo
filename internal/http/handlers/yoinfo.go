@@ -31,15 +31,18 @@ type yoInfoLink struct {
 }
 
 type yoInfoPost struct {
-	ID        string       `json:"id"`
-	Title     *string      `json:"title"`
-	Content   string       `json:"content"`
-	ImageURL  *string      `json:"imageUrl"`
-	Author    yoInfoAuthor `json:"author"`
-	Tags      []yoInfoTag  `json:"tags"`
-	Links     []yoInfoLink `json:"links"`
-	StandCode string       `json:"standCode,omitempty"`
-	CreatedAt time.Time    `json:"createdAt"`
+	ID         string       `json:"id"`
+	Title      *string      `json:"title"`
+	Content    string       `json:"content"`
+	ImageURL   *string      `json:"imageUrl"`
+	Author     yoInfoAuthor `json:"author"`
+	Tags       []yoInfoTag  `json:"tags"`
+	Links      []yoInfoLink `json:"links"`
+	StandCode  string       `json:"standCode,omitempty"`
+	Badge      string       `json:"badge,omitempty"`
+	Accent     string       `json:"accent,omitempty"`
+	ValidUntil string       `json:"validUntil,omitempty"`
+	CreatedAt  time.Time    `json:"createdAt"`
 }
 
 // YoInfoPosts is GET /api/yoinfo/posts?expo=ritf — public, CORS-open.
@@ -89,7 +92,12 @@ func (d *Deps) YoInfoPosts(w http.ResponseWriter, r *http.Request) {
 			Tags:      []yoInfoTag{{}},
 			Links:     []yoInfoLink{},
 			StandCode: o.BoothCode,
+			Badge:     o.Badge,
+			Accent:    o.Accent,
 			CreatedAt: o.CreatedAt,
+		}
+		if o.ValidUntil != nil {
+			p.ValidUntil = o.ValidUntil.Format("2006-01-02")
 		}
 		p.Tags[0].Tag.Name = "deal"
 		p.Tags[0].Tag.Label = dealLabel

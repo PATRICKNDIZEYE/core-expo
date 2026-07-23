@@ -36,6 +36,7 @@
           {{ template "sidebar_link" (dict "path" "/admin/floorplan"      "label" (t .Lang "nav.planeditor") "current" .Path "icon" "cog") }}
           {{ template "sidebar_link" (dict "path" "/admin/sponsors"       "label" (t .Lang "nav.sponsors")   "current" .Path "icon" "star") }}
           {{ template "sidebar_link" (dict "path" "/admin/promotions"     "label" (t .Lang "nav.promotions") "current" .Path "icon" "tag") }}
+          {{ template "sidebar_link" (dict "path" "/admin/offers"         "label" (t .Lang "nav.offers")     "current" .Path "icon" "percent") }}
           {{ template "sidebar_link" (dict "path" "/admin/events"         "label" (t .Lang "nav.events")     "current" .Path "icon" "clock") }}
           {{ template "sidebar_link" (dict "path" "/admin/analytics"      "label" (t .Lang "nav.analytics")  "current" .Path "icon" "bar") }}
           {{ template "sidebar_link" (dict "path" "/admin/settings"       "label" (t .Lang "nav.settings")   "current" .Path "icon" "cog") }}
@@ -110,5 +111,6 @@
 {{ else if eq . "clock" }}<svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
 {{ else if eq . "card" }}<svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg>
 {{ else if eq . "qrcode" }}<svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM18 18h3v3h-3zM21 14h-1M14 20v1"/></svg>
+{{ else if eq . "percent" }}<svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M19 5 5 19"/><circle cx="6.5" cy="6.5" r="2.5"/><circle cx="17.5" cy="17.5" r="2.5"/></svg>
 {{ else }}<span class="inline-block w-4"></span>{{ end }}
 {{ end }}

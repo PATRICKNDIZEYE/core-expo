@@ -13,6 +13,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/go-chi/chi/v5"
 
@@ -499,29 +500,65 @@ func (d *Deps) MyOffers(w http.ResponseWriter, r *http.Request) {
 	d.RenderApp(w, r, "my_offers", "Offers", myOffersData{E: e, Offers: offers})
 }
 
+// offerAccents is the fixed palette an exhibitor can pick for their deal
+// card. "" means the default brand look.
+var offerAccents = map[string]bool{
+	"": true, "sunset": true, "forest": true, "royal": true,
+	"berry": true, "gold": true, "night": true,
+}
+
+// parseOfferInput reads the shared offer form fields (multipart, because of
+// the optional card photo) and normalises them.
+func (d *Deps) parseOfferInput(r *http.Request, exhibitorID string) (db.OfferInput, error) {
+	if err := r.ParseMultipartForm(int64(d.Cfg.UploadMaxMB) << 20); err != nil {
+		return db.OfferInput{}, err
+	}
+	in := db.OfferInput{
+		Body:    strings.TrimSpace(r.PostFormValue("body")),
+		Details: strings.TrimSpace(r.PostFormValue("details")),
+		Badge:   strings.TrimSpace(r.PostFormValue("badge")),
+	}
+	if len(in.Badge) > 24 {
+		in.Badge = in.Badge[:24]
+	}
+	if accent := r.PostFormValue("accent"); offerAccents[accent] {
+		in.Accent = accent
+	}
+	if raw := r.PostFormValue("valid_until"); raw != "" {
+		if t, err := time.Parse("2006-01-02", raw); err == nil {
+			in.ValidUntil = &t
+		}
+	}
+	url, err := d.saveUpload(r, exhibitorID, "image")
+	if err != nil {
+		return db.OfferInput{}, err
+	}
+	in.ImageURL = url
+	return in, nil
+}
+
 func (d *Deps) MyOfferCreate(w http.ResponseWriter, r *http.Request) {
 	e, err := d.currentExhibitor(r)
 	if err != nil {
 		http.Error(w, "profile not found", 500)
 		return
 	}
-	if err := r.ParseForm(); err != nil {
-		http.Error(w, "bad form", 400)
+	in, err := d.parseOfferInput(r, e.ID.String())
+	if err != nil {
+		d.RedirectFlash(w, r, "/my/offers", "Could not read the form — check the image type (JPEG, PNG or WebP).")
 		return
 	}
-	body := strings.TrimSpace(r.PostFormValue("body"))
-	if body == "" {
+	if in.Body == "" {
 		http.Redirect(w, r, "/my/offers", http.StatusSeeOther)
 		return
 	}
-	sortOrder, _ := strconv.Atoi(r.PostFormValue("sort_order"))
-	details := strings.TrimSpace(r.PostFormValue("details"))
-	if _, err := d.DB.Exhibitors.CreateOffer(r.Context(), e.ID, body, details, sortOrder); err != nil {
+	in.SortOrder, _ = strconv.Atoi(r.PostFormValue("sort_order"))
+	if _, err := d.DB.Exhibitors.CreateOffer(r.Context(), e.ID, in); err != nil {
 		d.Log.Error("create offer", "err", err)
 		http.Error(w, "server error", 500)
 		return
 	}
-	http.Redirect(w, r, "/my/offers", http.StatusSeeOther)
+	d.RedirectFlash(w, r, "/my/offers", "Deal published")
 }
 
 func (d *Deps) MyOfferUpdate(w http.ResponseWriter, r *http.Request) {
@@ -530,18 +567,17 @@ func (d *Deps) MyOfferUpdate(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "profile not found", 500)
 		return
 	}
-	if err := r.ParseForm(); err != nil {
-		http.Error(w, "bad form", 400)
+	id, _ := strconv.Atoi(chi.URLParam(r, "id"))
+	in, err := d.parseOfferInput(r, e.ID.String())
+	if err != nil {
+		d.RedirectFlash(w, r, "/my/offers", "Could not read the form — check the image type (JPEG, PNG or WebP).")
 		return
 	}
-	id, _ := strconv.Atoi(chi.URLParam(r, "id"))
-	body := strings.TrimSpace(r.PostFormValue("body"))
-	if body == "" {
+	if in.Body == "" {
 		http.Redirect(w, r, "/my/offers", http.StatusSeeOther)
 		return
 	}
-	details := strings.TrimSpace(r.PostFormValue("details"))
-	if err := d.DB.Exhibitors.UpdateOffer(r.Context(), id, e.ID, body, details); err != nil {
+	if err := d.DB.Exhibitors.UpdateOffer(r.Context(), id, e.ID, in); err != nil {
 		d.Log.Error("update offer", "err", err)
 	}
 	d.RedirectFlash(w, r, "/my/offers", "Saved")

@@ -3,6 +3,7 @@ package db
 import (
 	"context"
 	"errors"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -499,7 +500,7 @@ func (r *ExhibitorRepo) DeleteProduct(ctx context.Context, id int, exhibitorID u
 
 func (r *ExhibitorRepo) ListOffers(ctx context.Context, exhibitorID uuid.UUID) ([]domain.Offer, error) {
 	rows, err := r.Pool.Query(ctx,
-		`SELECT id, exhibitor_id, body, details, sort_order, created_at
+		`SELECT id, exhibitor_id, body, details, image_url, badge, accent, valid_until, hidden_at, sort_order, created_at
 		 FROM offers WHERE exhibitor_id = $1 ORDER BY sort_order, id`, exhibitorID)
 	if err != nil {
 		return nil, err
@@ -508,7 +509,7 @@ func (r *ExhibitorRepo) ListOffers(ctx context.Context, exhibitorID uuid.UUID) (
 	var out []domain.Offer
 	for rows.Next() {
 		var o domain.Offer
-		if err := rows.Scan(&o.ID, &o.ExhibitorID, &o.Body, &o.Details, &o.SortOrder, &o.CreatedAt); err != nil {
+		if err := rows.Scan(&o.ID, &o.ExhibitorID, &o.Body, &o.Details, &o.ImageURL, &o.Badge, &o.Accent, &o.ValidUntil, &o.HiddenAt, &o.SortOrder, &o.CreatedAt); err != nil {
 			return nil, err
 		}
 		out = append(out, o)
@@ -516,20 +517,36 @@ func (r *ExhibitorRepo) ListOffers(ctx context.Context, exhibitorID uuid.UUID) (
 	return out, rows.Err()
 }
 
-func (r *ExhibitorRepo) CreateOffer(ctx context.Context, exhibitorID uuid.UUID, body, details string, sort int) (domain.Offer, error) {
+// OfferInput carries the exhibitor-editable fields of an offer.
+type OfferInput struct {
+	Body       string
+	Details    string
+	ImageURL   string
+	Badge      string
+	Accent     string
+	ValidUntil *time.Time
+	SortOrder  int
+}
+
+func (r *ExhibitorRepo) CreateOffer(ctx context.Context, exhibitorID uuid.UUID, in OfferInput) (domain.Offer, error) {
 	var o domain.Offer
 	err := r.Pool.QueryRow(ctx,
-		`INSERT INTO offers (exhibitor_id, body, details, sort_order) VALUES ($1,$2,$3,$4)
-		 RETURNING id, exhibitor_id, body, details, sort_order, created_at`,
-		exhibitorID, body, details, sort,
-	).Scan(&o.ID, &o.ExhibitorID, &o.Body, &o.Details, &o.SortOrder, &o.CreatedAt)
+		`INSERT INTO offers (exhibitor_id, body, details, image_url, badge, accent, valid_until, sort_order)
+		 VALUES ($1,$2,$3,$4,$5,$6,$7,$8)
+		 RETURNING id, exhibitor_id, body, details, image_url, badge, accent, valid_until, hidden_at, sort_order, created_at`,
+		exhibitorID, in.Body, in.Details, in.ImageURL, in.Badge, in.Accent, in.ValidUntil, in.SortOrder,
+	).Scan(&o.ID, &o.ExhibitorID, &o.Body, &o.Details, &o.ImageURL, &o.Badge, &o.Accent, &o.ValidUntil, &o.HiddenAt, &o.SortOrder, &o.CreatedAt)
 	return o, err
 }
 
-func (r *ExhibitorRepo) UpdateOffer(ctx context.Context, id int, exhibitorID uuid.UUID, body, details string) error {
+// UpdateOffer rewrites an offer's content. The image is only replaced when
+// in.ImageURL is non-empty, so editing text keeps the existing photo.
+func (r *ExhibitorRepo) UpdateOffer(ctx context.Context, id int, exhibitorID uuid.UUID, in OfferInput) error {
 	_, err := r.Pool.Exec(ctx,
-		`UPDATE offers SET body = $1, details = $2 WHERE id = $3 AND exhibitor_id = $4`,
-		body, details, id, exhibitorID)
+		`UPDATE offers SET body = $1, details = $2, badge = $3, accent = $4, valid_until = $5,
+		        image_url = CASE WHEN $6 <> '' THEN $6 ELSE image_url END
+		 WHERE id = $7 AND exhibitor_id = $8`,
+		in.Body, in.Details, in.Badge, in.Accent, in.ValidUntil, in.ImageURL, id, exhibitorID)
 	return err
 }
 
@@ -539,13 +556,15 @@ func (r *ExhibitorRepo) DeleteOffer(ctx context.Context, id int, exhibitorID uui
 }
 
 // ListPublishedOffers returns the expo's public deal feed: offers by approved
-// exhibitors, regardless of payment status, newest first. The image is
-// the exhibitor's first gallery photo, falling back to the logo.
+// exhibitors, regardless of payment status, newest first. Hidden (moderated)
+// and expired offers are excluded. The image is the offer's own photo,
+// falling back to the exhibitor's first gallery photo, then the logo.
 func (r *ExhibitorRepo) ListPublishedOffers(ctx context.Context, expoID string, limit int) ([]domain.PublicOffer, error) {
 	rows, err := r.Pool.Query(ctx, `
-		SELECT o.id, o.body, o.details, o.created_at,
+		SELECT o.id, o.body, o.details, o.badge, o.accent, o.valid_until, o.created_at,
 		       e.id, e.name, e.slug, e.tagline, e.logo_url,
-		       COALESCE((SELECT i.url FROM exhibitor_images i
+		       COALESCE(NULLIF(o.image_url, ''),
+		                (SELECT i.url FROM exhibitor_images i
 		                 WHERE i.exhibitor_id = e.id ORDER BY i.sort_order, i.id LIMIT 1), e.logo_url),
 		       COALESCE(b.code, '')
 		FROM offers o
@@ -554,6 +573,8 @@ func (r *ExhibitorRepo) ListPublishedOffers(ctx context.Context, expoID string, 
 		LEFT JOIN booths b ON b.id = eb.booth_id
 		WHERE e.expo_id = $1
 		  AND e.approved_at IS NOT NULL
+		  AND o.hidden_at IS NULL
+		  AND (o.valid_until IS NULL OR o.valid_until >= CURRENT_DATE)
 		ORDER BY o.created_at DESC, o.id DESC
 		LIMIT $2`, expoID, limit)
 	if err != nil {
@@ -563,7 +584,7 @@ func (r *ExhibitorRepo) ListPublishedOffers(ctx context.Context, expoID string, 
 	var out []domain.PublicOffer
 	for rows.Next() {
 		var o domain.PublicOffer
-		if err := rows.Scan(&o.ID, &o.Body, &o.Details, &o.CreatedAt,
+		if err := rows.Scan(&o.ID, &o.Body, &o.Details, &o.Badge, &o.Accent, &o.ValidUntil, &o.CreatedAt,
 			&o.ExhibitorID, &o.Exhibitor, &o.Slug, &o.Tagline, &o.LogoURL,
 			&o.ImageURL, &o.BoothCode); err != nil {
 			return nil, err
@@ -571,6 +592,64 @@ func (r *ExhibitorRepo) ListPublishedOffers(ctx context.Context, expoID string, 
 		out = append(out, o)
 	}
 	return out, rows.Err()
+}
+
+// AdminOfferRow is an offer with its owner, for the organiser moderation view.
+type AdminOfferRow struct {
+	domain.Offer
+	Exhibitor string
+	Slug      string
+	BoothCode string
+	Approved  bool
+}
+
+// AdminListOffers returns every offer in the expo (including hidden and
+// expired ones), newest first.
+func (r *ExhibitorRepo) AdminListOffers(ctx context.Context, expoID string) ([]AdminOfferRow, error) {
+	rows, err := r.Pool.Query(ctx, `
+		SELECT o.id, o.exhibitor_id, o.body, o.details, o.image_url, o.badge, o.accent,
+		       o.valid_until, o.hidden_at, o.sort_order, o.created_at,
+		       e.name, e.slug, COALESCE(b.code, ''), e.approved_at IS NOT NULL
+		FROM offers o
+		JOIN exhibitors e ON e.id = o.exhibitor_id
+		LEFT JOIN exhibitor_booths eb ON eb.exhibitor_id = e.id
+		LEFT JOIN booths b ON b.id = eb.booth_id
+		WHERE e.expo_id = $1
+		ORDER BY o.created_at DESC, o.id DESC`, expoID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []AdminOfferRow
+	for rows.Next() {
+		var o AdminOfferRow
+		if err := rows.Scan(&o.ID, &o.ExhibitorID, &o.Body, &o.Details, &o.ImageURL, &o.Badge, &o.Accent,
+			&o.ValidUntil, &o.HiddenAt, &o.SortOrder, &o.CreatedAt,
+			&o.Exhibitor, &o.Slug, &o.BoothCode, &o.Approved); err != nil {
+			return nil, err
+		}
+		out = append(out, o)
+	}
+	return out, rows.Err()
+}
+
+// SetOfferHidden hides or unhides an offer from the public feed (organiser
+// moderation). Scoped to the expo so an admin can't touch other expos' offers.
+func (r *ExhibitorRepo) SetOfferHidden(ctx context.Context, id int, expoID string, hidden bool) error {
+	_, err := r.Pool.Exec(ctx, `
+		UPDATE offers o SET hidden_at = CASE WHEN $3 THEN now() ELSE NULL END
+		FROM exhibitors e
+		WHERE o.id = $1 AND e.id = o.exhibitor_id AND e.expo_id = $2`, id, expoID, hidden)
+	return err
+}
+
+// AdminDeleteOffer removes an offer entirely, scoped to the expo.
+func (r *ExhibitorRepo) AdminDeleteOffer(ctx context.Context, id int, expoID string) error {
+	_, err := r.Pool.Exec(ctx, `
+		DELETE FROM offers o
+		USING exhibitors e
+		WHERE o.id = $1 AND e.id = o.exhibitor_id AND e.expo_id = $2`, id, expoID)
+	return err
 }
 
 func (r *ExhibitorRepo) ListImages(ctx context.Context, exhibitorID uuid.UUID) ([]domain.ExhibitorImage, error) {

@@ -6,39 +6,105 @@
     <p class="text-sm text-slate-muted mt-0.5">{{ t .Lang "of.sub" }}</p>
   </div>
 
-  <form method="post" action="/my/offers" x-data="{ more: false }" class="rounded-lg bg-white border border-slate-soft shadow-card p-5">
-    <div class="text-xs uppercase tracking-widest text-slate-muted font-bold mb-3">{{ t .Lang "of.add" }}</div>
-    <div class="flex flex-wrap gap-2">
+  <!-- Composer with live card preview -->
+  <form method="post" action="/my/offers" enctype="multipart/form-data"
+        x-data="{ body: '', details: '', badge: '', accent: '', imgUrl: '',
+                  accents: { '': '#b9541f', sunset: '#e85b2a', forest: '#2f7d46', royal: '#2456b8', berry: '#b3266e', gold: '#c98a2d', night: '#1f2733' },
+                  pickImg(e) { const f = e.target.files[0]; this.imgUrl = f ? URL.createObjectURL(f) : ''; } }"
+        class="rounded-lg bg-white border border-slate-soft shadow-card p-5 grid gap-5 lg:grid-cols-[1fr_290px]">
+    <div class="space-y-3">
+      <div class="text-xs uppercase tracking-widest text-slate-muted font-bold">{{ t .Lang "of.add" }}</div>
       <input type="hidden" name="csrf" value="{{ .CSRF }}" />
-      <input name="body" required placeholder="{{ t .Lang "of.ph" }}" maxlength="140"
-             class="flex-1 min-w-[220px] h-10 rounded-md border border-slate-ring bg-white px-3 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/40 focus:border-brand-600" />
-      <button class="h-10 rounded-md bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold px-5 shadow-card transition">{{ t .Lang "of.addbtn" }}</button>
+      <label class="block text-sm">
+        <span class="font-semibold text-slate-ink">{{ t .Lang "of.headline" }} *</span>
+        <input name="body" x-model="body" required placeholder="{{ t .Lang "of.ph" }}" maxlength="140"
+               class="mt-1 w-full h-10 rounded-md border border-slate-ring bg-white px-3 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/40 focus:border-brand-600" />
+      </label>
+      <label class="block text-sm">
+        <span class="font-semibold text-slate-ink">{{ t .Lang "of.details" }}</span>
+        <textarea name="details" x-model="details" rows="2" placeholder="{{ t .Lang "of.details_ph" }}"
+                  class="mt-1 w-full rounded-md border border-slate-ring bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/40 focus:border-brand-600"></textarea>
+      </label>
+      <div class="grid gap-3 sm:grid-cols-2">
+        <label class="block text-sm">
+          <span class="font-semibold text-slate-ink">{{ t .Lang "of.badge" }}</span>
+          <input name="badge" x-model="badge" maxlength="24" placeholder="{{ t .Lang "of.badge_ph" }}"
+                 class="mt-1 w-full h-10 rounded-md border border-slate-ring bg-white px-3 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/40 focus:border-brand-600" />
+        </label>
+        <label class="block text-sm">
+          <span class="font-semibold text-slate-ink">{{ t .Lang "of.valid" }}</span>
+          <input type="date" name="valid_until"
+                 class="mt-1 w-full h-10 rounded-md border border-slate-ring bg-white px-3 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/40 focus:border-brand-600" />
+          <span class="block mt-0.5 text-[11px] text-slate-muted">{{ t .Lang "of.valid_hint" }}</span>
+        </label>
+      </div>
+      <div class="text-sm">
+        <span class="font-semibold text-slate-ink">{{ t .Lang "of.accent" }}</span>
+        <div class="mt-1.5 flex gap-2">
+          <template x-for="a in Object.keys(accents)" :key="a">
+            <label class="cursor-pointer">
+              <input type="radio" name="accent" :value="a" x-model="accent" class="sr-only" />
+              <span class="block h-7 w-7 rounded-full border-2 transition"
+                    :style="`background:${accents[a]}`"
+                    :class="accent === a ? 'border-slate-ink scale-110' : 'border-white shadow'"></span>
+            </label>
+          </template>
+        </div>
+      </div>
+      <label class="block text-sm">
+        <span class="font-semibold text-slate-ink">{{ t .Lang "of.image" }}</span>
+        <input type="file" name="image" accept="image/jpeg,image/png,image/webp" @change="pickImg"
+               class="mt-1 block w-full text-xs text-slate-muted file:mr-3 file:rounded-md file:border-0 file:bg-brand-50 file:px-3 file:py-2 file:text-xs file:font-semibold file:text-brand-700 hover:file:bg-brand-100" />
+        <span class="block mt-0.5 text-[11px] text-slate-muted">{{ t .Lang "of.image_hint" }}</span>
+      </label>
+      <button class="h-10 rounded-md bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold px-6 shadow-card transition">{{ t .Lang "of.publish" }}</button>
     </div>
-    <button type="button" @click="more = !more"
-            class="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-brand-700 hover:text-brand-800">
-      <svg class="h-3.5 w-3.5 transition-transform" :class="more && 'rotate-45'" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
-      {{ t .Lang "c.more" }}
-    </button>
-    <label x-show="more" x-transition x-cloak class="block mt-2">
-      <span class="text-xs font-semibold text-slate-ink">{{ t .Lang "of.details" }}</span>
-      <textarea name="details" rows="3" placeholder="{{ t .Lang "of.details_ph" }}"
-                class="mt-1 w-full rounded-md border border-slate-ring bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/40 focus:border-brand-600"></textarea>
-    </label>
+
+    <!-- Live preview of the visitor card -->
+    <div class="hidden lg:block">
+      <div class="text-[11px] uppercase tracking-widest text-slate-muted font-bold mb-2">Preview</div>
+      <div class="rounded-xl overflow-hidden border border-slate-soft shadow-card bg-white">
+        <div class="relative h-32 bg-slate-bg">
+          <img x-show="imgUrl" :src="imgUrl" class="absolute inset-0 h-full w-full object-cover" alt="" />
+          <div x-show="!imgUrl" class="absolute inset-0 grid place-items-center text-slate-ring text-xs font-semibold">{{ t .Lang "of.image" }}</div>
+          <span x-show="badge" x-text="badge"
+                class="absolute top-2 left-2 rounded-full px-2.5 py-1 text-[11px] font-black uppercase tracking-wide text-white shadow"
+                :style="`background:${accents[accent]}`"></span>
+        </div>
+        <div class="p-3">
+          <div class="text-[10px] font-black uppercase tracking-wider" :style="`color:${accents[accent]}`">Deal</div>
+          <div class="mt-0.5 font-bold text-sm text-slate-ink leading-snug" x-text="body || '{{ t .Lang "of.ph" }}'"></div>
+          <p class="mt-1 text-xs text-slate-muted leading-snug" x-show="details" x-text="details"></p>
+          <div class="mt-2 text-[11px] font-semibold text-slate-muted">{{ .Page.E.Name }}</div>
+        </div>
+      </div>
+    </div>
   </form>
 
   {{ if .Page.Offers }}
   <div class="rounded-lg bg-white border border-slate-soft shadow-card divide-y divide-slate-soft">
     {{ range .Page.Offers }}
-      <div x-data="{ edit: false }" class="px-5 py-3.5">
+      <div x-data="{ edit: false }" class="px-5 py-3.5 {{ if .HiddenAt }}bg-slate-bg/60{{ end }}">
         <!-- View mode -->
         <div x-show="!edit" class="flex items-start justify-between gap-4">
           <div class="flex items-start gap-3 min-w-0">
-            <span class="shrink-0 inline-flex h-7 w-7 items-center justify-center rounded-md bg-brand-50 text-brand-700 mt-0.5">
-              <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 12h6M12 9v6"/><circle cx="12" cy="12" r="9"/></svg>
-            </span>
+            {{ if .ImageURL }}
+              <img src="{{ .ImageURL }}" alt="" class="shrink-0 h-12 w-16 rounded-md object-cover border border-slate-soft mt-0.5" loading="lazy" />
+            {{ else }}
+              <span class="shrink-0 inline-flex h-12 w-16 items-center justify-center rounded-md bg-brand-50 text-brand-700 mt-0.5">
+                <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M20 12v10H4V12M2 7h20v5H2zM12 22V7"/></svg>
+              </span>
+            {{ end }}
             <div class="min-w-0">
-              <div class="font-semibold text-sm text-slate-ink">{{ .Body }}</div>
+              <div class="font-semibold text-sm text-slate-ink">
+                {{ if .Badge }}<span class="mr-1 inline-flex items-center rounded-full bg-brand-50 text-brand-700 border border-brand-100 px-1.5 py-px text-[10px] font-black uppercase tracking-wide">{{ .Badge }}</span>{{ end }}
+                {{ .Body }}
+              </div>
               {{ if .Details }}<p class="text-xs text-slate-muted mt-0.5">{{ .Details }}</p>{{ end }}
+              <div class="mt-1 flex flex-wrap items-center gap-2 text-[11px] text-slate-muted">
+                {{ if .ValidUntil }}<span>{{ t $.Lang "of.valid" }} {{ .ValidUntil.Format "02 Jan 2006" }}</span>{{ end }}
+                {{ if .HiddenAt }}<span class="inline-flex items-center rounded-full bg-amber-50 border border-amber-100 text-amber-700 px-2 py-0.5 font-bold uppercase text-[10px]">{{ t $.Lang "of.hidden" }}</span>{{ end }}
+              </div>
             </div>
           </div>
           <div class="shrink-0 flex gap-2">
@@ -53,12 +119,33 @@
         </div>
 
         <!-- Edit mode -->
-        <form x-show="edit" x-cloak method="post" action="/my/offers/{{ .ID }}" class="space-y-2">
+        <form x-show="edit" x-cloak method="post" action="/my/offers/{{ .ID }}" enctype="multipart/form-data" class="space-y-2">
           <input type="hidden" name="csrf" value="{{ $.CSRF }}" />
           <input name="body" required maxlength="140" value="{{ .Body }}"
                  class="w-full h-9 rounded-md border border-slate-ring bg-white px-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/40 focus:border-brand-600" />
           <textarea name="details" rows="2" placeholder="{{ t $.Lang "of.details_ph" }}"
                     class="w-full rounded-md border border-slate-ring bg-white px-2.5 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-brand-500/40 focus:border-brand-600">{{ .Details }}</textarea>
+          <div class="grid gap-2 sm:grid-cols-3">
+            <input name="badge" maxlength="24" value="{{ .Badge }}" placeholder="{{ t $.Lang "of.badge_ph" }}"
+                   class="h-9 rounded-md border border-slate-ring bg-white px-2.5 text-xs focus:outline-none focus:ring-2 focus:ring-brand-500/40 focus:border-brand-600" />
+            <input type="date" name="valid_until" value="{{ if .ValidUntil }}{{ .ValidUntil.Format "2006-01-02" }}{{ end }}"
+                   class="h-9 rounded-md border border-slate-ring bg-white px-2.5 text-xs focus:outline-none focus:ring-2 focus:ring-brand-500/40 focus:border-brand-600" />
+            <select name="accent" class="h-9 rounded-md border-slate-ring text-xs">
+              {{ $acc := .Accent }}
+              <option value="" {{ if eq $acc "" }}selected{{ end }}>{{ t $.Lang "of.accent" }}: default</option>
+              <option value="sunset" {{ if eq $acc "sunset" }}selected{{ end }}>Sunset</option>
+              <option value="forest" {{ if eq $acc "forest" }}selected{{ end }}>Forest</option>
+              <option value="royal" {{ if eq $acc "royal" }}selected{{ end }}>Royal</option>
+              <option value="berry" {{ if eq $acc "berry" }}selected{{ end }}>Berry</option>
+              <option value="gold" {{ if eq $acc "gold" }}selected{{ end }}>Gold</option>
+              <option value="night" {{ if eq $acc "night" }}selected{{ end }}>Night</option>
+            </select>
+          </div>
+          <label class="block">
+            <span class="text-[11px] font-semibold text-slate-muted">{{ t $.Lang "of.image" }}{{ if .ImageURL }} — {{ t $.Lang "c.edit" }}{{ end }}</span>
+            <input type="file" name="image" accept="image/jpeg,image/png,image/webp"
+                   class="mt-0.5 block w-full text-xs text-slate-muted file:mr-3 file:rounded-md file:border-0 file:bg-brand-50 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-brand-700 hover:file:bg-brand-100" />
+          </label>
           <div class="flex gap-2">
             <button class="rounded-md bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold px-4 py-1.5 transition">{{ t $.Lang "c.save" }}</button>
             <button type="button" @click="edit = false"

@@ -1,0 +1,87 @@
+{{ define "content" }}
+<section class="space-y-5">
+  <div>
+    <div class="text-[11px] uppercase tracking-widest text-slate-muted font-bold">Public deal feed</div>
+    <h1 class="mt-1 text-xl font-black tracking-tight text-slate-ink">Exhibitor offers</h1>
+    <p class="text-sm text-slate-muted mt-0.5">Every deal exhibitors have published to the visitor guide (yoDeals). Hide anything off-brand — the exhibitor keeps it in their panel but visitors won't see it — or delete it outright.</p>
+  </div>
+
+  {{ if .Page.Rows }}
+  <div class="rounded-lg bg-white border border-slate-soft shadow-card overflow-hidden">
+    <table class="w-full text-sm">
+      <thead>
+        <tr class="text-left text-[11px] uppercase tracking-widest text-slate-muted border-b border-slate-soft">
+          <th class="px-4 py-2.5 font-bold">Deal</th>
+          <th class="px-4 py-2.5 font-bold">Exhibitor</th>
+          <th class="px-4 py-2.5 font-bold hidden md:table-cell">Valid</th>
+          <th class="px-4 py-2.5 font-bold">Status</th>
+          <th class="px-4 py-2.5"></th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-slate-soft">
+        {{ range .Page.Rows }}
+        <tr class="{{ if .HiddenAt }}opacity-60{{ end }}">
+          <td class="px-4 py-3">
+            <div class="flex items-center gap-3 min-w-0">
+              {{ if .ImageURL }}
+                <img src="{{ .ImageURL }}" alt="" class="h-10 w-14 shrink-0 rounded-md object-cover border border-slate-soft" loading="lazy" />
+              {{ else }}
+                <span class="h-10 w-14 shrink-0 rounded-md bg-slate-bg border border-slate-soft grid place-items-center text-slate-ring">
+                  <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M20 12v10H4V12M2 7h20v5H2zM12 22V7"/></svg>
+                </span>
+              {{ end }}
+              <div class="min-w-0">
+                <div class="font-semibold text-slate-ink truncate max-w-[280px]">
+                  {{ if .Badge }}<span class="mr-1 inline-flex items-center rounded-full bg-brand-50 text-brand-700 border border-brand-100 px-1.5 py-px text-[10px] font-black uppercase tracking-wide">{{ .Badge }}</span>{{ end }}
+                  {{ .Body }}
+                </div>
+                {{ if .Details }}<p class="text-xs text-slate-muted truncate max-w-[280px]">{{ .Details }}</p>{{ end }}
+              </div>
+            </div>
+          </td>
+          <td class="px-4 py-3">
+            <a href="{{ $.Base }}/e/{{ .Slug }}" class="font-semibold text-slate-ink hover:text-brand-700">{{ .Exhibitor }}</a>
+            {{ if .BoothCode }}<span class="ml-1 text-xs text-slate-muted">· Stand {{ .BoothCode }}</span>{{ end }}
+          </td>
+          <td class="px-4 py-3 hidden md:table-cell font-mono text-xs text-slate-muted">
+            {{ if .ValidUntil }}until {{ .ValidUntil.Format "Jan 2" }}{{ else }}open-ended{{ end }}
+          </td>
+          <td class="px-4 py-3">
+            {{ if .HiddenAt }}
+              <span class="inline-flex items-center rounded-full bg-slate-bg border border-slate-soft text-slate-muted px-2 py-0.5 text-[10px] font-bold uppercase">hidden</span>
+            {{ else if not .Approved }}
+              <span class="inline-flex items-center rounded-full bg-amber-50 border border-amber-100 text-amber-700 px-2 py-0.5 text-[10px] font-bold uppercase">awaiting approval</span>
+            {{ else }}
+              <span class="inline-flex items-center rounded-full bg-emerald-50 border border-emerald-100 text-emerald-700 px-2 py-0.5 text-[10px] font-bold uppercase">live</span>
+            {{ end }}
+          </td>
+          <td class="px-4 py-3 text-right whitespace-nowrap">
+            {{ if .HiddenAt }}
+            <form method="post" action="/admin/offers/{{ .ID }}/show" class="inline">
+              <input type="hidden" name="csrf" value="{{ $.CSRF }}" />
+              <button class="text-xs font-bold text-emerald-700 hover:text-emerald-800">Restore</button>
+            </form>
+            {{ else }}
+            <form method="post" action="/admin/offers/{{ .ID }}/hide" class="inline">
+              <input type="hidden" name="csrf" value="{{ $.CSRF }}" />
+              <button class="text-xs font-bold text-amber-700 hover:text-amber-800">Hide</button>
+            </form>
+            {{ end }}
+            <form method="post" action="/admin/offers/{{ .ID }}/delete" class="inline ml-2"
+                  onsubmit="return confirm('Delete this offer by {{ .Exhibitor }}? This cannot be undone.')">
+              <input type="hidden" name="csrf" value="{{ $.CSRF }}" />
+              <button class="text-xs font-bold text-red-600 hover:text-red-700">Delete</button>
+            </form>
+          </td>
+        </tr>
+        {{ end }}
+      </tbody>
+    </table>
+  </div>
+  {{ else }}
+  <div class="rounded-lg border border-dashed border-slate-ring bg-white p-8 text-center text-sm text-slate-muted">
+    No offers published yet — they appear here as soon as exhibitors post deals from their panel.
+  </div>
+  {{ end }}
+</section>
+{{ end }}

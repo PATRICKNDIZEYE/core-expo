@@ -3,8 +3,10 @@ package handlers
 import (
 	"errors"
 	"net/http"
+	"slices"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/go-chi/chi/v5"
 
@@ -159,6 +161,9 @@ func (d *Deps) renderStorefront(w http.ResponseWriter, r *http.Request, e domain
 		d.Log.Error("storefront products", "err", err)
 	}
 	offers, _ := d.DB.Exhibitors.ListOffers(ctx, e.ID)
+	offers = slices.DeleteFunc(offers, func(o domain.Offer) bool {
+		return o.HiddenAt != nil || (o.ValidUntil != nil && o.ValidUntil.Before(time.Now().Truncate(24*time.Hour)))
+	})
 	images, _ := d.DB.Exhibitors.ListImages(ctx, e.ID)
 
 	d.Render(w, r, "storefront", e.Name, storefrontData{
