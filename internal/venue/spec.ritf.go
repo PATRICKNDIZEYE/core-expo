@@ -108,7 +108,6 @@ func RitfSpec() Spec {
 		POIs: []POI{
 			{ID: "gate", Name: "Main Entrance", Kind: "gate", X: ritfPtX(52), Y: ritfPtY(356)},
 			{ID: "exit-north", Name: "North Exit", Kind: "exit", X: ritfPtX(322.8), Y: ritfPtY(166.8)},
-			{ID: "exit-west", Name: "West Exit", Kind: "exit", X: ritfPtX(58), Y: ritfPtY(302.2)},
 			{ID: "security", Name: "Security Desk", Kind: "info", X: ritfPtX(295), Y: ritfPtY(401)},
 		},
 		Corridors:   ritfCorridors(),
