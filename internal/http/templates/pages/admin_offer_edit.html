@@ -1,0 +1,128 @@
+{{ define "content" }}
+<section class="space-y-5">
+  <div>
+    <a href="/admin/offers" class="inline-flex items-center gap-1.5 text-xs font-bold text-slate-muted hover:text-brand-700 transition">
+      <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>
+      All offers
+    </a>
+    <div class="mt-2 flex flex-wrap items-center gap-2">
+      <h1 class="text-xl font-black tracking-tight text-slate-ink">Edit offer</h1>
+      {{ if .Page.Row.HiddenAt }}
+        <span class="inline-flex items-center rounded-full bg-slate-bg border border-slate-soft text-slate-muted px-2 py-0.5 text-[10px] font-bold uppercase">hidden</span>
+      {{ else if not .Page.Row.Approved }}
+        <span class="inline-flex items-center rounded-full bg-amber-50 border border-amber-100 text-amber-700 px-2 py-0.5 text-[10px] font-bold uppercase">awaiting approval</span>
+      {{ else }}
+        <span class="inline-flex items-center rounded-full bg-emerald-50 border border-emerald-100 text-emerald-700 px-2 py-0.5 text-[10px] font-bold uppercase">live</span>
+      {{ end }}
+    </div>
+    <p class="text-sm text-slate-muted mt-0.5">
+      By <a href="{{ .Base }}/e/{{ .Page.Row.Slug }}" class="font-semibold text-slate-ink hover:text-brand-700">{{ .Page.Row.Exhibitor }}</a>{{ if .Page.Row.BoothCode }} · Stand {{ .Page.Row.BoothCode }}{{ end }}
+      · Published {{ .Page.Row.CreatedAt.Format "02 Jan 2006" }}
+    </p>
+  </div>
+
+  <form method="post" action="/admin/offers/{{ .Page.Row.ID }}" enctype="multipart/form-data"
+        x-data="{ o: {{ safeJS .Page.Prefill }},
+                  accents: { '': '#b9541f', sunset: '#e85b2a', forest: '#2f7d46', royal: '#2456b8', berry: '#b3266e', gold: '#c98a2d', night: '#1f2733' },
+                  pickImg(e) { const f = e.target.files[0]; if (f) this.o.imgUrl = URL.createObjectURL(f); } }"
+        class="rounded-lg bg-white border border-slate-soft shadow-card p-5 grid gap-6 lg:grid-cols-[1fr_290px]">
+    <div class="space-y-3">
+      <input type="hidden" name="csrf" value="{{ .CSRF }}" />
+      <label class="block text-sm">
+        <span class="font-semibold text-slate-ink">Headline *</span>
+        <input name="body" x-model="o.body" required maxlength="140" value="{{ .Page.Row.Body }}"
+               class="mt-1 w-full h-10 rounded-md border border-slate-ring bg-white px-3 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/40 focus:border-brand-600" />
+      </label>
+      <label class="block text-sm">
+        <span class="font-semibold text-slate-ink">More details</span>
+        <textarea name="details" x-model="o.details" rows="3" placeholder="Conditions, dates, quantities…"
+                  class="mt-1 w-full rounded-md border border-slate-ring bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/40 focus:border-brand-600">{{ .Page.Row.Details }}</textarea>
+      </label>
+      <div class="grid gap-3 sm:grid-cols-2">
+        <label class="block text-sm">
+          <span class="font-semibold text-slate-ink">Badge</span>
+          <input name="badge" x-model="o.badge" maxlength="24" value="{{ .Page.Row.Badge }}" placeholder="e.g. -20% or 2 FOR 1"
+                 class="mt-1 w-full h-10 rounded-md border border-slate-ring bg-white px-3 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/40 focus:border-brand-600" />
+        </label>
+        <label class="block text-sm">
+          <span class="font-semibold text-slate-ink">Valid until</span>
+          <input type="date" name="valid_until" value="{{ if .Page.Row.ValidUntil }}{{ .Page.Row.ValidUntil.Format "2006-01-02" }}{{ end }}"
+                 class="mt-1 w-full h-10 rounded-md border border-slate-ring bg-white px-3 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/40 focus:border-brand-600" />
+          <span class="block mt-0.5 text-[11px] text-slate-muted">The deal leaves the guide after this date. Empty = open-ended.</span>
+        </label>
+      </div>
+      <div class="text-sm">
+        <span class="font-semibold text-slate-ink">Card colour</span>
+        <div class="mt-1.5 flex gap-2">
+          <template x-for="a in Object.keys(accents)" :key="a">
+            <label class="cursor-pointer">
+              <input type="radio" name="accent" :value="a" x-model="o.accent" class="sr-only" />
+              <span class="block h-7 w-7 rounded-full border-2 transition"
+                    :style="`background:${accents[a]}`"
+                    :class="o.accent === a ? 'border-slate-ink scale-110' : 'border-white shadow'"></span>
+            </label>
+          </template>
+        </div>
+      </div>
+      <div class="text-sm">
+        <span class="font-semibold text-slate-ink">Deal photo</span>
+        {{ if .Page.Row.ImageURL }}
+        <div class="mt-1.5 flex items-center gap-3">
+          <img src="{{ .Page.Row.ImageURL }}" alt="" class="h-14 w-20 rounded-md object-cover border border-slate-soft" />
+          <span class="text-[11px] text-slate-muted">Current photo</span>
+        </div>
+        {{ end }}
+        <input type="file" name="image" accept="image/jpeg,image/png,image/webp" @change="pickImg"
+               class="mt-1.5 block w-full text-xs text-slate-muted file:mr-3 file:rounded-md file:border-0 file:bg-brand-50 file:px-3 file:py-2 file:text-xs file:font-semibold file:text-brand-700 hover:file:bg-brand-100" />
+        <span class="block mt-0.5 text-[11px] text-slate-muted">Choose a new photo to replace it — leave empty to keep the current one.</span>
+      </div>
+      <div class="flex items-center gap-2 pt-1">
+        <button class="h-10 rounded-md bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold px-6 shadow-card transition">Save</button>
+        <a href="/admin/offers" class="h-10 inline-flex items-center rounded-md border border-slate-soft bg-white text-slate-muted hover:text-slate-ink text-sm font-semibold px-5 transition">Cancel</a>
+      </div>
+    </div>
+
+    <!-- Live preview of the visitor card -->
+    <div>
+      <div class="text-[11px] uppercase tracking-widest text-slate-muted font-bold mb-2">Preview</div>
+      <div class="rounded-xl overflow-hidden border border-slate-soft shadow-card bg-white">
+        <div class="relative h-32 bg-slate-bg">
+          <img x-show="o.imgUrl" :src="o.imgUrl" class="absolute inset-0 h-full w-full object-cover" alt="" />
+          <div x-show="!o.imgUrl" class="absolute inset-0 grid place-items-center text-slate-ring text-xs font-semibold">Deal photo</div>
+          <span x-show="o.badge" x-text="o.badge"
+                class="absolute top-2 left-2 rounded-full px-2.5 py-1 text-[11px] font-black uppercase tracking-wide text-white shadow"
+                :style="`background:${accents[o.accent]}`"></span>
+        </div>
+        <div class="p-3">
+          <div class="text-[10px] font-black uppercase tracking-wider" :style="`color:${accents[o.accent]}`">Deal</div>
+          <div class="mt-0.5 font-bold text-sm text-slate-ink leading-snug" x-text="o.body"></div>
+          <p class="mt-1 text-xs text-slate-muted leading-snug" x-show="o.details" x-text="o.details"></p>
+          <div class="mt-2 text-[11px] font-semibold text-slate-muted">{{ .Page.Row.Exhibitor }}</div>
+        </div>
+      </div>
+    </div>
+  </form>
+
+  <div class="rounded-lg border border-slate-soft bg-white px-5 py-3.5 flex flex-wrap items-center justify-between gap-3">
+    <span class="text-xs text-slate-muted">Moderation — hiding keeps the deal in the exhibitor's panel but removes it from the visitor guide.</span>
+    <div class="flex items-center gap-2">
+      {{ if .Page.Row.HiddenAt }}
+      <form method="post" action="/admin/offers/{{ .Page.Row.ID }}/show">
+        <input type="hidden" name="csrf" value="{{ .CSRF }}" />
+        <button class="rounded-md border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-bold px-4 py-2 transition">Restore</button>
+      </form>
+      {{ else }}
+      <form method="post" action="/admin/offers/{{ .Page.Row.ID }}/hide">
+        <input type="hidden" name="csrf" value="{{ .CSRF }}" />
+        <button class="rounded-md border border-amber-200 bg-amber-50 hover:bg-amber-100 text-amber-700 text-xs font-bold px-4 py-2 transition">Hide</button>
+      </form>
+      {{ end }}
+      <form method="post" action="/admin/offers/{{ .Page.Row.ID }}/delete"
+            onsubmit="return confirm('Delete this offer by {{ .Page.Row.Exhibitor }}? This cannot be undone.')">
+        <input type="hidden" name="csrf" value="{{ .CSRF }}" />
+        <button class="rounded-md border border-slate-soft bg-white hover:bg-red-50 hover:border-red-200 text-red-600 text-xs font-bold px-4 py-2 transition">Delete</button>
+      </form>
+    </div>
+  </div>
+</section>
+{{ end }}

@@ -26,6 +26,49 @@ func (d *Deps) AdminOffers(w http.ResponseWriter, r *http.Request) {
 	d.RenderApp(w, r, "admin_offers", "Offers", adminOffersData{Rows: rows})
 }
 
+type adminOfferEditData struct {
+	Row     db.AdminOfferRow
+	Prefill string
+}
+
+func (d *Deps) AdminOfferDetail(w http.ResponseWriter, r *http.Request) {
+	id, _ := strconv.Atoi(chi.URLParam(r, "id"))
+	row, err := d.DB.Exhibitors.AdminGetOffer(r.Context(), id, d.Expo(r).ID)
+	if err != nil {
+		http.NotFound(w, r)
+		return
+	}
+	d.RenderApp(w, r, "admin_offer_edit", "Edit offer", adminOfferEditData{
+		Row:     row,
+		Prefill: offerPrefillJSON(row.Body, row.Details, row.Badge, row.Accent, row.ImageURL),
+	})
+}
+
+func (d *Deps) AdminOfferUpdate(w http.ResponseWriter, r *http.Request) {
+	id, _ := strconv.Atoi(chi.URLParam(r, "id"))
+	self := "/admin/offers/" + strconv.Itoa(id)
+	row, err := d.DB.Exhibitors.AdminGetOffer(r.Context(), id, d.Expo(r).ID)
+	if err != nil {
+		http.NotFound(w, r)
+		return
+	}
+	in, err := d.parseOfferInput(r, row.ExhibitorID.String())
+	if err != nil {
+		d.RedirectFlash(w, r, self, "Could not read the form — check the image type (JPEG, PNG or WebP).")
+		return
+	}
+	if in.Body == "" {
+		d.RedirectFlash(w, r, self, "The headline cannot be empty.")
+		return
+	}
+	if err := d.DB.Exhibitors.AdminUpdateOffer(r.Context(), id, d.Expo(r).ID, in); err != nil {
+		d.Log.Error("admin update offer", "err", err)
+		d.RedirectFlash(w, r, self, "Could not save the offer.")
+		return
+	}
+	d.RedirectFlash(w, r, self, "Offer saved.")
+}
+
 func (d *Deps) AdminOfferHide(w http.ResponseWriter, r *http.Request) {
 	id, _ := strconv.Atoi(chi.URLParam(r, "id"))
 	if err := d.DB.Exhibitors.SetOfferHidden(r.Context(), id, d.Expo(r).ID, true); err != nil {

@@ -517,6 +517,18 @@ func (r *ExhibitorRepo) ListOffers(ctx context.Context, exhibitorID uuid.UUID) (
 	return out, rows.Err()
 }
 
+func (r *ExhibitorRepo) GetOffer(ctx context.Context, id int, exhibitorID uuid.UUID) (domain.Offer, error) {
+	var o domain.Offer
+	err := r.Pool.QueryRow(ctx,
+		`SELECT id, exhibitor_id, body, details, image_url, badge, accent, valid_until, hidden_at, sort_order, created_at
+		 FROM offers WHERE id = $1 AND exhibitor_id = $2`, id, exhibitorID,
+	).Scan(&o.ID, &o.ExhibitorID, &o.Body, &o.Details, &o.ImageURL, &o.Badge, &o.Accent, &o.ValidUntil, &o.HiddenAt, &o.SortOrder, &o.CreatedAt)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return o, ErrNotFound
+	}
+	return o, err
+}
+
 // OfferInput carries the exhibitor-editable fields of an offer.
 type OfferInput struct {
 	Body       string
@@ -631,6 +643,39 @@ func (r *ExhibitorRepo) AdminListOffers(ctx context.Context, expoID string) ([]A
 		out = append(out, o)
 	}
 	return out, rows.Err()
+}
+
+// AdminGetOffer returns one offer with its owner, scoped to the expo.
+func (r *ExhibitorRepo) AdminGetOffer(ctx context.Context, id int, expoID string) (AdminOfferRow, error) {
+	var o AdminOfferRow
+	err := r.Pool.QueryRow(ctx, `
+		SELECT o.id, o.exhibitor_id, o.body, o.details, o.image_url, o.badge, o.accent,
+		       o.valid_until, o.hidden_at, o.sort_order, o.created_at,
+		       e.name, e.slug, COALESCE(b.code, ''), e.approved_at IS NOT NULL
+		FROM offers o
+		JOIN exhibitors e ON e.id = o.exhibitor_id
+		LEFT JOIN exhibitor_booths eb ON eb.exhibitor_id = e.id
+		LEFT JOIN booths b ON b.id = eb.booth_id
+		WHERE o.id = $1 AND e.expo_id = $2`, id, expoID,
+	).Scan(&o.ID, &o.ExhibitorID, &o.Body, &o.Details, &o.ImageURL, &o.Badge, &o.Accent,
+		&o.ValidUntil, &o.HiddenAt, &o.SortOrder, &o.CreatedAt,
+		&o.Exhibitor, &o.Slug, &o.BoothCode, &o.Approved)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return o, ErrNotFound
+	}
+	return o, err
+}
+
+// AdminUpdateOffer rewrites an offer's content on the organiser's behalf,
+// scoped to the expo. The image only changes when in.ImageURL is non-empty.
+func (r *ExhibitorRepo) AdminUpdateOffer(ctx context.Context, id int, expoID string, in OfferInput) error {
+	_, err := r.Pool.Exec(ctx, `
+		UPDATE offers o SET body = $1, details = $2, badge = $3, accent = $4, valid_until = $5,
+		       image_url = CASE WHEN $6 <> '' THEN $6 ELSE o.image_url END
+		FROM exhibitors e
+		WHERE o.id = $7 AND e.id = o.exhibitor_id AND e.expo_id = $8`,
+		in.Body, in.Details, in.Badge, in.Accent, in.ValidUntil, in.ImageURL, id, expoID)
+	return err
 }
 
 // SetOfferHidden hides or unhides an offer from the public feed (organiser

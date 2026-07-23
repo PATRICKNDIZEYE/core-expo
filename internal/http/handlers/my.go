@@ -3,6 +3,7 @@ package handlers
 import (
 	"crypto/rand"
 	"encoding/hex"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -537,6 +538,39 @@ func (d *Deps) parseOfferInput(r *http.Request, exhibitorID string) (db.OfferInp
 	return in, nil
 }
 
+// offerPrefillJSON seeds the Alpine live-preview state on the offer edit
+// pages (exhibitor and admin share the shape with the composer).
+func offerPrefillJSON(body, details, badge, accent, imageURL string) string {
+	b, _ := json.Marshal(map[string]string{
+		"body": body, "details": details, "badge": badge, "accent": accent, "imgUrl": imageURL,
+	})
+	return string(b)
+}
+
+type myOfferEditData struct {
+	E       domain.Exhibitor
+	O       domain.Offer
+	Prefill string
+}
+
+func (d *Deps) MyOfferDetail(w http.ResponseWriter, r *http.Request) {
+	e, err := d.currentExhibitor(r)
+	if err != nil {
+		http.Error(w, "profile not found", 500)
+		return
+	}
+	id, _ := strconv.Atoi(chi.URLParam(r, "id"))
+	o, err := d.DB.Exhibitors.GetOffer(r.Context(), id, e.ID)
+	if err != nil {
+		http.NotFound(w, r)
+		return
+	}
+	d.RenderApp(w, r, "my_offer_edit", "of.edit_title", myOfferEditData{
+		E: e, O: o,
+		Prefill: offerPrefillJSON(o.Body, o.Details, o.Badge, o.Accent, o.ImageURL),
+	})
+}
+
 func (d *Deps) MyOfferCreate(w http.ResponseWriter, r *http.Request) {
 	e, err := d.currentExhibitor(r)
 	if err != nil {
@@ -568,19 +602,20 @@ func (d *Deps) MyOfferUpdate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	id, _ := strconv.Atoi(chi.URLParam(r, "id"))
+	self := "/my/offers/" + strconv.Itoa(id)
 	in, err := d.parseOfferInput(r, e.ID.String())
 	if err != nil {
-		d.RedirectFlash(w, r, "/my/offers", "Could not read the form — check the image type (JPEG, PNG or WebP).")
+		d.RedirectFlash(w, r, self, "Could not read the form — check the image type (JPEG, PNG or WebP).")
 		return
 	}
 	if in.Body == "" {
-		http.Redirect(w, r, "/my/offers", http.StatusSeeOther)
+		http.Redirect(w, r, self, http.StatusSeeOther)
 		return
 	}
 	if err := d.DB.Exhibitors.UpdateOffer(r.Context(), id, e.ID, in); err != nil {
 		d.Log.Error("update offer", "err", err)
 	}
-	d.RedirectFlash(w, r, "/my/offers", "Saved")
+	d.RedirectFlash(w, r, self, "Saved")
 }
 
 func (d *Deps) MyOfferDelete(w http.ResponseWriter, r *http.Request) {

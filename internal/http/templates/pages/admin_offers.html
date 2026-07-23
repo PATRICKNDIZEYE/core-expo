@@ -22,7 +22,7 @@
         {{ range .Page.Rows }}
         <tr class="{{ if .HiddenAt }}opacity-60{{ end }}">
           <td class="px-4 py-3">
-            <div class="flex items-center gap-3 min-w-0">
+            <a href="/admin/offers/{{ .ID }}" class="flex items-center gap-3 min-w-0 group">
               {{ if .ImageURL }}
                 <img src="{{ .ImageURL }}" alt="" class="h-10 w-14 shrink-0 rounded-md object-cover border border-slate-soft" loading="lazy" />
               {{ else }}
@@ -31,13 +31,13 @@
                 </span>
               {{ end }}
               <div class="min-w-0">
-                <div class="font-semibold text-slate-ink truncate max-w-[280px]">
+                <div class="font-semibold text-slate-ink truncate max-w-[280px] group-hover:text-brand-700 transition">
                   {{ if .Badge }}<span class="mr-1 inline-flex items-center rounded-full bg-brand-50 text-brand-700 border border-brand-100 px-1.5 py-px text-[10px] font-black uppercase tracking-wide">{{ .Badge }}</span>{{ end }}
                   {{ .Body }}
                 </div>
                 {{ if .Details }}<p class="text-xs text-slate-muted truncate max-w-[280px]">{{ .Details }}</p>{{ end }}
               </div>
-            </div>
+            </a>
           </td>
           <td class="px-4 py-3">
             <a href="{{ $.Base }}/e/{{ .Slug }}" class="font-semibold text-slate-ink hover:text-brand-700">{{ .Exhibitor }}</a>
@@ -56,6 +56,7 @@
             {{ end }}
           </td>
           <td class="px-4 py-3 text-right whitespace-nowrap">
+            <a href="/admin/offers/{{ .ID }}" class="text-xs font-bold text-slate-ink hover:text-brand-700 mr-2">Edit</a>
             {{ if .HiddenAt }}
             <form method="post" action="/admin/offers/{{ .ID }}/show" class="inline">
               <input type="hidden" name="csrf" value="{{ $.CSRF }}" />
