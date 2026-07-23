@@ -11,7 +11,7 @@
     <div class="flex flex-col items-center text-center">
       <div class="rounded-lg border border-slate-soft p-3 bg-white">{{ safeHTML .Page.SVG }}</div>
       <div class="mt-4 font-black text-lg text-slate-ink">{{ .Page.E.Name }}</div>
-      <div class="text-xs uppercase tracking-widest text-slate-muted font-bold mt-0.5">{{ t .Lang "qr.stand" }} {{ .Page.BoothCode }}</div>
+      {{ if .Page.BoothCode }}<div class="text-xs uppercase tracking-widest text-slate-muted font-bold mt-0.5">{{ t .Lang "qr.stand" }} {{ .Page.BoothCode }}</div>{{ end }}
       <a href="{{ .Page.Target }}" target="_blank" rel="noopener"
          class="mt-2 text-xs font-mono text-brand-700 hover:text-brand-800 break-all">{{ .Page.Target }}</a>
     </div>
@@ -22,8 +22,10 @@
         <span x-show="!copied">{{ t .Lang "qr.copy" }}</span>
         <span x-show="copied" x-cloak>{{ t .Lang "qr.copied" }}</span>
       </button>
+      {{ if .Page.BoothCode }}
       <a href="/{{ .Page.E.ExpoID }}/qr/{{ .Page.BoothCode }}" target="_blank" rel="noopener"
          class="h-10 inline-flex items-center rounded-md bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold px-5 shadow-card transition">{{ t .Lang "qr.print" }}</a>
+      {{ end }}
     </div>
     <p class="mt-4 text-xs text-slate-muted text-center">{{ t .Lang "qr.hint" }}</p>
   </div>

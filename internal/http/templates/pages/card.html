@@ -1,0 +1,204 @@
+{{ define "head_extra" }}
+<meta property="og:type" content="profile" />
+<meta property="og:site_name" content="yoExpoGuide" />
+<meta property="og:title" content="{{ .Page.C.Name }}" />
+<meta property="og:description" content="{{ if .Page.C.Tagline }}{{ .Page.C.Tagline }}{{ else }}{{ .Page.C.ExpoShortName }}{{ end }}" />
+<meta property="og:url" content="{{ .Page.URL }}" />
+{{ if .Page.LogoAbs }}<meta property="og:image" content="{{ .Page.LogoAbs }}" />{{ end }}
+<meta name="twitter:card" content="summary" />
+<meta name="theme-color" content="#0c2018" />
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { min-height: 100%; }
+  body {
+    font-family: 'Montserrat', ui-sans-serif, system-ui, sans-serif;
+    background: radial-gradient(1100px 600px at 15% -10%, #1d5c3e 0%, transparent 55%),
+                radial-gradient(900px 700px at 110% 110%, #14472f 0%, transparent 55%),
+                #0c2018;
+    color: #12281d;
+    min-height: 100dvh;
+    display: grid;
+    place-items: center;
+    padding: 24px 16px 32px;
+  }
+  .wrap { width: min(400px, 100%); }
+  .card {
+    background: #fff;
+    border-radius: 26px;
+    overflow: hidden;
+    box-shadow: 0 30px 80px rgba(0,0,0,.45);
+  }
+  .cover {
+    height: 96px;
+    background: linear-gradient(120deg, #2ea36c, #176b43);
+    position: relative;
+  }
+  .cover::after {
+    content: "";
+    position: absolute; inset: 0;
+    background: repeating-linear-gradient(-55deg, rgba(255,255,255,.07) 0 14px, transparent 14px 28px);
+  }
+  .avatar {
+    width: 88px; height: 88px;
+    margin: -44px auto 0;
+    position: relative; z-index: 1;
+    border-radius: 50%;
+    background: #fff;
+    border: 5px solid #fff;
+    box-shadow: 0 10px 24px rgba(18,40,29,.18);
+    display: grid; place-items: center;
+    overflow: hidden;
+  }
+  .avatar img { width: 100%; height: 100%; object-fit: contain; }
+  .avatar span { font-size: 34px; font-weight: 900; color: #2ea36c; }
+  .body { padding: 12px 22px 22px; text-align: center; }
+  h1 { font-size: 22px; font-weight: 900; letter-spacing: -.02em; }
+  .tagline { margin-top: 4px; font-size: 13.5px; font-weight: 500; color: #5f7268; line-height: 1.45; }
+  .chips { margin-top: 12px; display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+  .chip {
+    font-size: 11px; font-weight: 700; letter-spacing: .04em;
+    color: #1c6b45; background: #e9f6ef; border: 1px solid #cdeadb;
+    border-radius: 999px; padding: 4px 10px;
+  }
+  .chip.neutral { color: #57685f; background: #f2f5f3; border-color: #e2e8e4; }
+  .actions { margin-top: 16px; display: flex; flex-wrap: wrap; gap: 8px; }
+  .act {
+    flex: 1 1 40%;
+    display: flex; flex-direction: column; align-items: center; gap: 5px;
+    padding: 12px 8px 10px;
+    border: 1.5px solid #e2e8e4; border-radius: 16px;
+    text-decoration: none; color: #12281d;
+    font-size: 12px; font-weight: 700;
+    transition: border-color .15s, background .15s;
+  }
+  .act:active, .act:hover { border-color: #2ea36c; background: #f4fbf7; }
+  .act svg { width: 20px; height: 20px; stroke: #2ea36c; }
+  .socials { margin-top: 14px; display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+  .soc {
+    font-size: 11.5px; font-weight: 700; color: #435248;
+    text-decoration: none;
+    border: 1px solid #e2e8e4; border-radius: 999px; padding: 5px 12px;
+    transition: border-color .15s, color .15s;
+  }
+  .soc:hover { border-color: #2ea36c; color: #1c6b45; }
+  .cta { margin-top: 18px; display: flex; gap: 8px; }
+  .save {
+    flex: 2; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    background: #189a5e; color: #fff; text-decoration: none;
+    font-size: 14.5px; font-weight: 800;
+    border: 0; border-radius: 999px; padding: 14px 10px;
+    box-shadow: 0 10px 22px rgba(24,154,94,.35);
+  }
+  .save:active { transform: translateY(1px); }
+  .save svg { width: 18px; height: 18px; stroke: #fff; }
+  .share {
+    flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    background: #fff; color: #12281d; cursor: pointer;
+    font-family: inherit; font-size: 13.5px; font-weight: 800;
+    border: 1.5px solid #d4ddd7; border-radius: 999px; padding: 14px 10px;
+  }
+  .share:active, .share:hover { border-color: #2ea36c; color: #1c6b45; }
+  .share svg { width: 16px; height: 16px; stroke: currentColor; }
+  .foot {
+    margin-top: 16px; text-align: center;
+    font-size: 11px; font-weight: 600; letter-spacing: .08em;
+    color: rgba(255,255,255,.55); text-transform: uppercase;
+  }
+  .foot strong { color: rgba(255,255,255,.85); }
+  #toast {
+    position: fixed; left: 50%; bottom: 26px; transform: translate(-50%, 20px);
+    background: #12281d; color: #fff;
+    font-size: 13px; font-weight: 700;
+    border-radius: 999px; padding: 10px 18px;
+    opacity: 0; pointer-events: none;
+    transition: opacity .25s, transform .25s;
+  }
+  #toast.on { opacity: 1; transform: translate(-50%, 0); }
+</style>
+{{ end }}
+
+{{ define "content" }}
+<div class="wrap">
+  <div class="card">
+    <div class="cover"></div>
+    <div class="avatar">
+      {{ if .Page.C.LogoURL }}<img src="{{ .Page.C.LogoURL }}" alt="{{ .Page.C.Name }}" />
+      {{ else }}<span>{{ upper (printf "%.1s" .Page.C.Name) }}</span>{{ end }}
+    </div>
+    <div class="body">
+      <h1>{{ .Page.C.Name }}</h1>
+      {{ if .Page.C.Tagline }}<p class="tagline">{{ .Page.C.Tagline }}</p>{{ end }}
+
+      <div class="chips">
+        {{ if .Page.C.CategoryName }}<span class="chip">{{ .Page.C.CategoryName }}</span>{{ end }}
+        {{ if .Page.C.BoothCode }}<span class="chip neutral">{{ t .Lang "card.stand" }} {{ .Page.C.BoothCode }} · {{ .Page.C.ExpoShortName }}</span>
+        {{ else }}<span class="chip neutral">{{ .Page.C.ExpoShortName }}</span>{{ end }}
+      </div>
+
+      <div class="actions">
+        {{ if .Page.C.Phone }}
+        <a class="act" href="tel:{{ .Page.C.Phone }}">
+          <svg fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+          {{ t .Lang "card.call" }}
+        </a>
+        {{ end }}
+        {{ if .Page.WhatsApp }}
+        <a class="act" href="https://wa.me/{{ .Page.WhatsApp }}" target="_blank" rel="noopener">
+          <svg fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg>
+          WhatsApp
+        </a>
+        {{ end }}
+        {{ if .Page.C.Email }}
+        <a class="act" href="mailto:{{ .Page.C.Email }}">
+          <svg fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
+          {{ t .Lang "card.email" }}
+        </a>
+        {{ end }}
+        {{ if .Page.C.Website }}
+        <a class="act" href="{{ if hasPrefix .Page.C.Website "http" }}{{ .Page.C.Website }}{{ else }}https://{{ .Page.C.Website }}{{ end }}" target="_blank" rel="noopener">
+          <svg fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20M2 12h20"/></svg>
+          {{ t .Lang "card.website" }}
+        </a>
+        {{ end }}
+      </div>
+
+      {{ if or .Page.C.Instagram .Page.C.Facebook .Page.C.X .Page.C.TikTok }}
+      <div class="socials">
+        {{ if .Page.C.Instagram }}<a class="soc" target="_blank" rel="noopener" href="{{ if hasPrefix .Page.C.Instagram "http" }}{{ .Page.C.Instagram }}{{ else }}https://instagram.com/{{ .Page.C.Instagram }}{{ end }}">Instagram</a>{{ end }}
+        {{ if .Page.C.Facebook }}<a class="soc" target="_blank" rel="noopener" href="{{ if hasPrefix .Page.C.Facebook "http" }}{{ .Page.C.Facebook }}{{ else }}https://facebook.com/{{ .Page.C.Facebook }}{{ end }}">Facebook</a>{{ end }}
+        {{ if .Page.C.X }}<a class="soc" target="_blank" rel="noopener" href="{{ if hasPrefix .Page.C.X "http" }}{{ .Page.C.X }}{{ else }}https://x.com/{{ .Page.C.X }}{{ end }}">X</a>{{ end }}
+        {{ if .Page.C.TikTok }}<a class="soc" target="_blank" rel="noopener" href="{{ if hasPrefix .Page.C.TikTok "http" }}{{ .Page.C.TikTok }}{{ else }}https://tiktok.com/@{{ .Page.C.TikTok }}{{ end }}">TikTok</a>{{ end }}
+      </div>
+      {{ end }}
+
+      <div class="cta">
+        <a class="save" href="{{ .Page.VCF }}">
+          <svg fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          {{ t .Lang "card.save" }}
+        </a>
+        <button class="share" type="button" id="share"
+                data-url="{{ .Page.URL }}" data-name="{{ .Page.C.Name }}" data-text="{{ .Page.C.Tagline }}">
+          <svg fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.59 13.51 6.83 3.98m-.01-10.98-6.82 3.98"/></svg>
+          {{ t .Lang "card.share" }}
+        </button>
+      </div>
+    </div>
+  </div>
+  <div class="foot"><strong>yoExpoGuide</strong> · {{ .Page.C.ExpoShortName }}</div>
+</div>
+<div id="toast">{{ t .Lang "card.copied" }}</div>
+
+<script>
+  document.getElementById("share").addEventListener("click", async function () {
+    var d = this.dataset;
+    if (navigator.share) {
+      try { await navigator.share({ title: d.name, text: d.text, url: d.url }); } catch (e) {}
+      return;
+    }
+    try { await navigator.clipboard.writeText(d.url); } catch (e) { return; }
+    var t = document.getElementById("toast");
+    t.classList.add("on");
+    setTimeout(function () { t.classList.remove("on"); }, 1600);
+  });
+</script>
+{{ end }}

@@ -17,23 +17,6 @@ import (
 // (overlaid onto the static map directory), visitor lead capture, and stand
 // QR codes. All endpoints are CORS-open — the guide runs on its own origins.
 
-// guideBase maps an expo to the visitor-facing guide app origin. QR codes and
-// share links point here, not at this CMS.
-var guideBase = map[string]string{
-	"ritf":     "https://ritf.yoguide.africa",
-	"agrishow": "https://agrishow.yoguide.africa",
-}
-
-// guideStandURL returns the deep link that opens a stand's storefront in the
-// guide app, or "" when the expo has no guide deployment.
-func guideStandURL(expoID, code string) string {
-	base, ok := guideBase[expoID]
-	if !ok {
-		return ""
-	}
-	return base + "/#stand=" + code
-}
-
 type apiProduct struct {
 	Name        string `json:"name"`
 	Description string `json:"description,omitempty"`
@@ -181,7 +164,7 @@ func (d *Deps) ApiExhibitors(w http.ResponseWriter, r *http.Request) {
 }
 
 // ApiStandQR is GET /api/qr.svg?expo=ritf&booth=A1 — an SVG QR encoding the
-// guide-app deep link for the stand, embeddable from any origin.
+// stand exhibitor's digital business card, embeddable from any origin.
 func (d *Deps) ApiStandQR(w http.ResponseWriter, r *http.Request) {
 	expoID := r.URL.Query().Get("expo")
 	code := strings.ToUpper(strings.TrimSpace(r.URL.Query().Get("booth")))
@@ -190,7 +173,10 @@ func (d *Deps) ApiStandQR(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "expo and booth required", http.StatusBadRequest)
 		return
 	}
-	target := guideStandURL(expoID, code)
+	target := ""
+	if e, err := d.DB.Exhibitors.PublicByBoothCode(r.Context(), expoID, code); err == nil {
+		target = cardURL(e.Slug)
+	}
 	if target == "" {
 		target = publicBaseURL(r) + "/" + expoID + "/stands/" + code
 	}

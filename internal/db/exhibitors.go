@@ -141,6 +141,53 @@ func (r *ExhibitorRepo) PublicBySlug(ctx context.Context, expoID, slug string) (
 	return pe, err
 }
 
+// CardRow is the digital business card shape: the public profile plus the
+// login email and the expo's display name for the card footer.
+type CardRow struct {
+	domain.PublicExhibitor
+	Email         string
+	ExpoShortName string
+}
+
+// CardBySlug resolves a slug with no expo scope — cards live at the root of
+// the shared domain. Slugs are only unique per expo, and a company exhibiting
+// at two fairs gets the same slug at both, so prefer the most recently
+// updated approved profile: same company, freshest contact details.
+func (r *ExhibitorRepo) CardBySlug(ctx context.Context, slug string) (CardRow, error) {
+	var c CardRow
+	err := r.Pool.QueryRow(ctx,
+		`SELECT `+exhibitorCols+`,
+		        COALESCE(b.code,'')    AS code,
+		        COALESCE(b.zone_id,'') AS zone_id,
+		        COALESCE(sc.label,'') AS sublabel,
+		        COALESCE(c.name,'') AS catname,
+		        COALESCE(c.id,0)   AS catid,
+		        u.email,
+		        x.short_name
+		 FROM exhibitors e
+		 JOIN users u ON u.id = e.user_id
+		 JOIN expos x ON x.id = e.expo_id
+		 LEFT JOIN exhibitor_booths eb ON eb.exhibitor_id = e.id
+		 LEFT JOIN booths b ON b.id = eb.booth_id
+		 LEFT JOIN subcategories sc ON sc.id = e.subcategory_id
+		 LEFT JOIN categories c ON c.id = sc.category_id
+		 WHERE e.slug = $1 AND e.approved_at IS NOT NULL
+		 ORDER BY e.updated_at DESC
+		 LIMIT 1`, slug,
+	).Scan(
+		&c.ID, &c.UserID, &c.ExpoID, &c.Name, &c.Slug, &c.SubcategoryID, &c.Tagline, &c.Description,
+		&c.LogoURL, &c.Phone, &c.Hours, &c.Website,
+		&c.Instagram, &c.Facebook, &c.X, &c.TikTok, &c.WhatsApp,
+		&c.ApprovedAt, &c.SubmittedAt, &c.CreatedAt, &c.UpdatedAt,
+		&c.BoothCode, &c.ZoneID, &c.SubcategoryLabel, &c.CategoryName, &c.CategoryID,
+		&c.Email, &c.ExpoShortName,
+	)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return c, ErrNotFound
+	}
+	return c, err
+}
+
 // ProfileUpdate carries every editable field of the business profile.
 type ProfileUpdate struct {
 	Name, Tagline, Description, Phone, Hours, Website, LogoURL string

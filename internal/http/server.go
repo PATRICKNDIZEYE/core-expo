@@ -103,10 +103,15 @@ func (s *Server) Handler() http.Handler {
 		r.Get(p, redirectToRITF)
 	}
 
+	// Digital business card "Save contact" download (chrome-less card pages
+	// themselves resolve through the /{expo} wildcard fallback below).
+	r.Get("/vcard/{slug}", h.CardVCF)
+
 	// Public site, scoped to one expo. Static segments (login, my, admin, …)
 	// registered on the root router take precedence over this wildcard.
+	// Unknown single-segment paths are tried as business-card slugs.
 	r.Route("/{expo}", func(r chi.Router) {
-		r.Use(expoCtxMW(s.DB.Expos, h.NotFound))
+		r.Use(expoCtxMW(s.DB.Expos, h.CardOrNotFound))
 		r.Group(func(r chi.Router) {
 			r.Use(publicCacheMW)
 			r.Get("/", h.Home)

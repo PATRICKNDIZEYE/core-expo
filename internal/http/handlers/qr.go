@@ -25,21 +25,20 @@ type qrPageData struct {
 func (d *Deps) QRSign(w http.ResponseWriter, r *http.Request) {
 	code := strings.ToUpper(chi.URLParam(r, "code"))
 	expo := d.Expo(r)
-	// Look up the exhibitor for a nicer print label. If missing, still render
-	// the QR — a bare code is useful for un-assigned booths too.
+	// Look up the exhibitor for the print label and card slug. If missing,
+	// still render the QR — a bare code is useful for un-assigned booths too.
 	name := ""
 	zone := ""
+	target := ""
 	if e, err := d.DB.Exhibitors.PublicByBoothCode(r.Context(), expo.ID, code); err == nil {
 		name = e.Name
 		zone = e.ZoneID
+		// Scanning opens the exhibitor's digital business card — one clean
+		// screen with contacts and a save button, not the CMS.
+		target = cardURL(e.Slug)
 	} else if b, err := d.DB.Venue.BoothByCode(r.Context(), expo.ID, code); err == nil {
 		zone = b.ZoneID
 	}
-
-	// Prefer the visitor guide app deep link — scanning at the fair should open
-	// the map + storefront, not this CMS. Falls back to our own storefront for
-	// expos without a guide deployment.
-	target := guideStandURL(expo.ID, code)
 	if target == "" {
 		target = publicBaseURL(r) + "/" + expo.ID + "/stands/" + code
 	}

@@ -6,7 +6,7 @@ import (
 	"github.com/patrickndizeye/expo-hub/internal/domain"
 )
 
-// ---------- Stand QR (share/print from the exhibitor app) ----------
+// ---------- Business-card QR (share/print from the exhibitor app) ----------
 
 type myQRData struct {
 	E         domain.Exhibitor
@@ -21,21 +21,19 @@ func (d *Deps) MyQR(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "profile not found", 500)
 		return
 	}
-	data := myQRData{E: e}
+	// The QR is the exhibitor's digital business card — it exists with or
+	// without a stand assignment; the booth code is just label garnish.
+	data := myQRData{E: e, Target: cardURL(e.Slug)}
 	if code, _, found, err := d.DB.Venue.BoothForExhibitor(r.Context(), e.ID); err == nil && found {
 		data.BoothCode = code
-		data.Target = guideStandURL(e.ExpoID, code)
-		if data.Target == "" {
-			data.Target = publicBaseURL(r) + "/" + e.ExpoID + "/stands/" + code
-		}
-		svg, err := renderQRSVG(data.Target, 280)
-		if err != nil {
-			d.Log.Error("my qr encode", "err", err)
-			http.Error(w, "qr error", 500)
-			return
-		}
-		data.SVG = svg
 	}
+	svg, err := renderQRSVG(data.Target, 280)
+	if err != nil {
+		d.Log.Error("my qr encode", "err", err)
+		http.Error(w, "qr error", 500)
+		return
+	}
+	data.SVG = svg
 	d.RenderApp(w, r, "my_qr", "My QR code", data)
 }
 

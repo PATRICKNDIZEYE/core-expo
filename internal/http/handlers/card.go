@@ -1,0 +1,120 @@
+package handlers
+
+import (
+	"net/http"
+	"strings"
+
+	"github.com/go-chi/chi/v5"
+
+	"github.com/patrickndizeye/expo-hub/internal/db"
+)
+
+// Digital business cards: every approved exhibitor gets a bare, chrome-less
+// profile at the root of the shared domain (expo.yoguide.africa/{slug}).
+// Printed and in-app QR codes point here — one scan, one screen, save the
+// contact. Replaces the old per-stand guide deep links.
+
+// cardBase is the shared cross-expo domain the cards (and their QR codes)
+// live on. Event guide apps keep their own domains; cards are expo-agnostic.
+const cardBase = "https://expo.yoguide.africa"
+
+func cardURL(slug string) string {
+	return cardBase + "/" + slug
+}
+
+type cardPageData struct {
+	C        db.CardRow
+	URL      string // canonical share URL
+	VCF      string // vCard download path
+	LogoAbs  string // absolute logo URL for OG preview
+	WhatsApp string // digits-only for wa.me
+}
+
+// CardOrNotFound is the fallback for the /{expo} wildcard: when the first
+// path segment isn't a known expo, try it as a business-card slug before
+// giving up with the styled 404.
+func (d *Deps) CardOrNotFound(w http.ResponseWriter, r *http.Request) {
+	slug := strings.Trim(r.URL.Path, "/")
+	if slug == "" || strings.Contains(slug, "/") {
+		d.NotFound(w, r)
+		return
+	}
+	c, err := d.DB.Exhibitors.CardBySlug(r.Context(), strings.ToLower(slug))
+	if err != nil {
+		d.NotFound(w, r)
+		return
+	}
+	logoAbs := ""
+	if c.LogoURL != "" {
+		logoAbs = c.LogoURL
+		if strings.HasPrefix(logoAbs, "/") {
+			logoAbs = publicBaseURL(r) + logoAbs
+		}
+	}
+	d.RenderWith(w, r, "card", c.Name, cardPageData{
+		C:        c,
+		URL:      cardURL(c.Slug),
+		VCF:      "/vcard/" + c.Slug,
+		LogoAbs:  logoAbs,
+		WhatsApp: waDigits(c.WhatsApp),
+	}, "bare", nil)
+}
+
+// waDigits strips a phone number down to the digits wa.me links accept.
+func waDigits(s string) string {
+	var b strings.Builder
+	for _, r := range s {
+		if r >= '0' && r <= '9' {
+			b.WriteRune(r)
+		}
+	}
+	return b.String()
+}
+
+// vEscape escapes text per RFC 6350 for vCard property values.
+func vEscape(s string) string {
+	s = strings.ReplaceAll(s, "\\", "\\\\")
+	s = strings.ReplaceAll(s, ";", "\\;")
+	s = strings.ReplaceAll(s, ",", "\\,")
+	s = strings.ReplaceAll(s, "\n", "\\n")
+	return s
+}
+
+// CardVCF serves the "Save contact" download for a card.
+func (d *Deps) CardVCF(w http.ResponseWriter, r *http.Request) {
+	slug := strings.ToLower(chi.URLParam(r, "slug"))
+	c, err := d.DB.Exhibitors.CardBySlug(r.Context(), slug)
+	if err != nil {
+		d.NotFound(w, r)
+		return
+	}
+	var b strings.Builder
+	b.WriteString("BEGIN:VCARD\r\nVERSION:3.0\r\n")
+	b.WriteString("FN:" + vEscape(c.Name) + "\r\n")
+	b.WriteString("ORG:" + vEscape(c.Name) + "\r\n")
+	if c.Tagline != "" {
+		b.WriteString("TITLE:" + vEscape(c.Tagline) + "\r\n")
+	}
+	if c.Phone != "" {
+		b.WriteString("TEL;TYPE=CELL,VOICE:" + vEscape(c.Phone) + "\r\n")
+	}
+	if wa := waDigits(c.WhatsApp); wa != "" && c.WhatsApp != c.Phone {
+		b.WriteString("TEL;TYPE=CELL:" + vEscape("+"+wa) + "\r\n")
+	}
+	if c.Email != "" {
+		b.WriteString("EMAIL;TYPE=WORK:" + vEscape(c.Email) + "\r\n")
+	}
+	if c.Website != "" {
+		b.WriteString("URL:" + vEscape(c.Website) + "\r\n")
+	}
+	note := c.ExpoShortName
+	if c.BoothCode != "" {
+		note = "Stand " + c.BoothCode + " · " + note
+	}
+	b.WriteString("NOTE:" + vEscape(note+" — via yoExpoGuide "+cardURL(c.Slug)) + "\r\n")
+	b.WriteString("END:VCARD\r\n")
+
+	w.Header().Set("Content-Type", "text/vcard; charset=utf-8")
+	w.Header().Set("Content-Disposition", `attachment; filename="`+c.Slug+`.vcf"`)
+	_, _ = w.Write([]byte(b.String()))
+}
