@@ -3,6 +3,7 @@ package handlers
 import (
 	"net/http"
 
+	"github.com/patrickndizeye/expo-hub/internal/db"
 	"github.com/patrickndizeye/expo-hub/internal/domain"
 )
 
@@ -40,8 +41,12 @@ func (d *Deps) MyQR(w http.ResponseWriter, r *http.Request) {
 // ---------- Leads (visitors who shared their details) ----------
 
 type myLeadsData struct {
-	E     domain.Exhibitor
-	Leads []domain.Lead
+	E        domain.Exhibitor
+	Leads    []domain.Lead
+	Intent   string
+	Sort     string
+	Filtered int64
+	Total    int64
 }
 
 func (d *Deps) MyLeads(w http.ResponseWriter, r *http.Request) {
@@ -50,9 +55,23 @@ func (d *Deps) MyLeads(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "profile not found", 500)
 		return
 	}
-	leads, err := d.DB.Leads.ListByExhibitor(r.Context(), e.ID, 500)
+	intent := r.URL.Query().Get("intent")
+	if intent != "" && !leadIntents[intent] {
+		intent = ""
+	}
+	sort := r.URL.Query().Get("sort")
+	if sort != "oldest" && sort != "intent" {
+		sort = "newest"
+	}
+	leads, err := d.DB.Leads.ListByExhibitor(r.Context(), e.ID, db.LeadFilter{
+		Intent: intent, Sort: sort, Limit: 500,
+	})
 	if err != nil {
 		d.Log.Error("list leads", "err", err)
 	}
-	d.RenderApp(w, r, "my_leads", "Leads", myLeadsData{E: e, Leads: leads})
+	filtered, _ := d.DB.Leads.Count(r.Context(), e.ID, intent)
+	stats, _ := d.DB.Leads.Stats(r.Context(), e.ID)
+	d.RenderApp(w, r, "my_leads", "Leads", myLeadsData{
+		E: e, Leads: leads, Intent: intent, Sort: sort, Filtered: filtered, Total: stats.Total,
+	})
 }

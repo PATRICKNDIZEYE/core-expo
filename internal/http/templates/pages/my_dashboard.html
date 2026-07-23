@@ -63,7 +63,14 @@
   {{ end }}
 
   <!-- KPIs -->
-  <div class="grid gap-3 grid-cols-2 md:grid-cols-4">
+  <div class="grid gap-3" style="grid-template-columns:repeat(auto-fit,minmax(145px,1fr))">
+    <a href="/my/leads" class="rounded-lg bg-brand-50 border border-brand-100 shadow-card p-4 hover:border-brand-300 transition">
+      <div class="text-[11px] uppercase tracking-widest text-brand-700 font-bold">{{ t .Lang "dash.leads" }}</div>
+      <div class="mt-2 flex items-baseline gap-1.5">
+        <div class="text-2xl font-black tracking-tight text-slate-ink leading-none">{{ .Page.LeadStats.Total }}</div>
+      </div>
+      <div class="mt-1.5 text-xs text-slate-muted">{{ .Page.LeadStats.Last30d }} {{ t .Lang "dash.leads_30" }} · {{ t .Lang "dash.open" }}</div>
+    </a>
     {{ template "kpi_serious" (dict "label" (t .Lang "dash.views")      "val" .Page.Stats.Views30d      "sub" (t .Lang "dash.days30")) }}
     {{ template "kpi_serious" (dict "label" (t .Lang "dash.sessions")   "val" .Page.Stats.Sessions30d   "sub" (t .Lang "dash.days30")) }}
     {{ template "kpi_serious" (dict "label" (t .Lang "dash.directions") "val" .Page.Stats.Directions30d "sub" (t .Lang "dash.days30")) }}

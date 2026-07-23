@@ -228,13 +228,19 @@ func leadAllow(ip string) bool {
 }
 
 type leadPayload struct {
-	Expo  string `json:"expo"`
-	Booth string `json:"booth"`
-	Slug  string `json:"slug"`
-	Name  string `json:"name"`
-	Phone string `json:"phone"`
-	Email string `json:"email"`
-	Note  string `json:"note"`
+	Expo   string `json:"expo"`
+	Booth  string `json:"booth"`
+	Slug   string `json:"slug"`
+	Name   string `json:"name"`
+	Phone  string `json:"phone"`
+	Email  string `json:"email"`
+	Intent string `json:"intent"`
+	Note   string `json:"note"`
+}
+
+var leadIntents = map[string]bool{
+	"call": true, "appointment": true, "quote": true, "catalogue": true,
+	"buy": true, "partnership": true, "other": true,
 }
 
 // ApiLeadPreflight answers the CORS preflight for POST /api/leads.
@@ -269,6 +275,11 @@ func (d *Deps) ApiLeadCreate(w http.ResponseWriter, r *http.Request) {
 	p.Phone = strings.TrimSpace(p.Phone)
 	p.Email = strings.TrimSpace(p.Email)
 	p.Note = strings.TrimSpace(p.Note)
+	intentProvided := strings.TrimSpace(p.Intent) != ""
+	p.Intent = strings.ToLower(strings.TrimSpace(p.Intent))
+	if p.Intent == "" {
+		p.Intent = "other"
+	}
 	p.Booth = strings.ToUpper(strings.TrimSpace(p.Booth))
 	p.Slug = strings.ToLower(strings.TrimSpace(p.Slug))
 	if p.Slug == "" && (p.Expo == "" || p.Booth == "") {
@@ -283,11 +294,19 @@ func (d *Deps) ApiLeadCreate(w http.ResponseWriter, r *http.Request) {
 		fail(http.StatusBadRequest, "phone or email required")
 		return
 	}
-	if len(p.Slug) > 200 || len(p.Name) > 200 || len(p.Phone) > 200 || len(p.Email) > 200 || len(p.Note) > 2000 {
+	if !leadIntents[p.Intent] {
+		fail(http.StatusBadRequest, "invalid intent")
+		return
+	}
+	if intentProvided && p.Intent == "other" && p.Note == "" {
+		fail(http.StatusBadRequest, "message required for other intent")
+		return
+	}
+	if len(p.Slug) > 200 || len(p.Name) > 200 || len(p.Phone) > 200 || len(p.Email) > 200 || len(p.Intent) > 40 || len(p.Note) > 2000 {
 		fail(http.StatusBadRequest, "field too long")
 		return
 	}
-	lead := domain.Lead{Name: p.Name, Phone: p.Phone, Email: p.Email, Note: p.Note}
+	lead := domain.Lead{Name: p.Name, Phone: p.Phone, Email: p.Email, Intent: p.Intent, Note: p.Note}
 	if p.Slug != "" {
 		card, err := d.DB.Exhibitors.CardBySlug(r.Context(), p.Slug)
 		if err != nil {

@@ -37,6 +37,7 @@ type myDashboardData struct {
 	NumProducts int
 	NumOffers   int
 	NumImages   int
+	LeadStats   db.LeadStats
 	Done, Total int
 	Pct         int
 	Paid        bool
@@ -113,13 +114,14 @@ func (d *Deps) MyDashboard(w http.ResponseWriter, r *http.Request) {
 	products, _ := d.DB.Exhibitors.ListProducts(r.Context(), e.ID)
 	offers, _ := d.DB.Exhibitors.ListOffers(r.Context(), e.ID)
 	images, _ := d.DB.Exhibitors.ListImages(r.Context(), e.ID)
+	leadStats, _ := d.DB.Leads.Stats(r.Context(), e.ID)
 
 	profiles, _ := d.DB.Exhibitors.ListByUser(r.Context(), d.Session(r).UserID)
 	profiles = slices.DeleteFunc(profiles, func(p domain.Exhibitor) bool { return p.ExpoID != consoleExpoID })
 	data := myDashboardData{
 		E: e, Stats: stats,
 		NumProducts: len(products), NumOffers: len(offers), NumImages: len(images),
-		Profiles: profiles,
+		LeadStats: leadStats, Profiles: profiles,
 	}
 	if code, status, found, err := d.DB.Venue.BoothForExhibitor(r.Context(), e.ID); err == nil && found {
 		data.BoothCode, data.BoothStatus = code, status

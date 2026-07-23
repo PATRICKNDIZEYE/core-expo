@@ -6,6 +6,32 @@
     <p class="text-sm text-slate-muted mt-0.5">{{ t .Lang "ld.sub" }}</p>
   </div>
 
+  <form method="get" action="/my/leads" class="rounded-lg bg-white border border-slate-soft shadow-card p-4 flex flex-wrap items-end gap-3">
+    <label class="block flex-1 min-w-[180px]">
+      <span class="text-[11px] uppercase tracking-widest text-slate-muted font-bold">{{ t .Lang "ld.filter" }}</span>
+      <select name="intent" class="mt-1 w-full h-10 rounded-md border border-slate-ring bg-white px-3 text-sm font-semibold text-slate-ink focus:outline-none focus:ring-2 focus:ring-brand-500/40 focus:border-brand-600">
+        <option value="" {{ if not .Page.Intent }}selected{{ end }}>{{ t .Lang "ld.all_intents" }}</option>
+        <option value="call" {{ if eq .Page.Intent "call" }}selected{{ end }}>{{ t .Lang "intent.call" }}</option>
+        <option value="appointment" {{ if eq .Page.Intent "appointment" }}selected{{ end }}>{{ t .Lang "intent.appointment" }}</option>
+        <option value="quote" {{ if eq .Page.Intent "quote" }}selected{{ end }}>{{ t .Lang "intent.quote" }}</option>
+        <option value="catalogue" {{ if eq .Page.Intent "catalogue" }}selected{{ end }}>{{ t .Lang "intent.catalogue" }}</option>
+        <option value="buy" {{ if eq .Page.Intent "buy" }}selected{{ end }}>{{ t .Lang "intent.buy" }}</option>
+        <option value="partnership" {{ if eq .Page.Intent "partnership" }}selected{{ end }}>{{ t .Lang "intent.partnership" }}</option>
+        <option value="other" {{ if eq .Page.Intent "other" }}selected{{ end }}>{{ t .Lang "intent.other" }}</option>
+      </select>
+    </label>
+    <label class="block flex-1 min-w-[160px]">
+      <span class="text-[11px] uppercase tracking-widest text-slate-muted font-bold">{{ t .Lang "ld.sort" }}</span>
+      <select name="sort" class="mt-1 w-full h-10 rounded-md border border-slate-ring bg-white px-3 text-sm font-semibold text-slate-ink focus:outline-none focus:ring-2 focus:ring-brand-500/40 focus:border-brand-600">
+        <option value="newest" {{ if eq .Page.Sort "newest" }}selected{{ end }}>{{ t .Lang "ld.newest" }}</option>
+        <option value="oldest" {{ if eq .Page.Sort "oldest" }}selected{{ end }}>{{ t .Lang "ld.oldest" }}</option>
+        <option value="intent" {{ if eq .Page.Sort "intent" }}selected{{ end }}>{{ t .Lang "ld.by_intent" }}</option>
+      </select>
+    </label>
+    <button class="h-10 rounded-md bg-brand-600 hover:bg-brand-700 text-white text-sm font-bold px-5 shadow-card transition">{{ t .Lang "ld.apply" }}</button>
+    <div class="w-full text-[11px] text-slate-muted font-semibold">{{ t .Lang "ld.showing" }} {{ .Page.Filtered }} {{ t .Lang "ld.of" }} {{ .Page.Total }}</div>
+  </form>
+
   {{ if .Page.Leads }}
   <div class="rounded-lg bg-white border border-slate-soft shadow-card overflow-x-auto">
     <table class="w-full text-sm">
@@ -14,6 +40,7 @@
           <th class="px-5 py-3 font-bold">{{ t .Lang "ld.name" }}</th>
           <th class="px-5 py-3 font-bold">{{ t .Lang "ld.phone" }}</th>
           <th class="px-5 py-3 font-bold">{{ t .Lang "ld.email" }}</th>
+          <th class="px-5 py-3 font-bold">{{ t .Lang "ld.intent" }}</th>
           <th class="px-5 py-3 font-bold">{{ t .Lang "ld.note" }}</th>
           <th class="px-5 py-3 font-bold">{{ t .Lang "ld.when" }}</th>
         </tr>
@@ -24,7 +51,8 @@
           <td class="px-5 py-3 font-semibold text-slate-ink">{{ .Name }}</td>
           <td class="px-5 py-3">{{ if .Phone }}<a class="text-brand-700 hover:text-brand-800 font-mono text-xs" href="tel:{{ .Phone }}">{{ .Phone }}</a>{{ else }}<span class="text-slate-ring">—</span>{{ end }}</td>
           <td class="px-5 py-3">{{ if .Email }}<a class="text-brand-700 hover:text-brand-800 font-mono text-xs" href="mailto:{{ .Email }}">{{ .Email }}</a>{{ else }}<span class="text-slate-ring">—</span>{{ end }}</td>
-          <td class="px-5 py-3 text-slate-muted text-xs max-w-[240px]">{{ .Note }}</td>
+          <td class="px-5 py-3"><span class="inline-flex rounded-full bg-brand-50 border border-brand-100 text-brand-800 px-2.5 py-1 text-[11px] font-bold whitespace-nowrap">{{ template "lead_intent_label" (dict "Intent" .Intent "Lang" $.Lang) }}</span></td>
+          <td class="px-5 py-3 text-slate-muted text-xs max-w-[240px]">{{ if .Note }}{{ .Note }}{{ else }}<span class="text-slate-ring">—</span>{{ end }}</td>
           <td class="px-5 py-3 text-slate-muted font-mono text-xs whitespace-nowrap">{{ dtlocal .CreatedAt }}</td>
         </tr>
         {{ end }}
@@ -34,9 +62,24 @@
   {{ else }}
   <div class="rounded-lg border border-dashed border-slate-ring bg-white p-10 text-center">
     <svg class="mx-auto h-8 w-8 text-slate-ring" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-    <div class="font-bold text-slate-ink mt-3">{{ t .Lang "ld.none" }}</div>
-    <p class="text-slate-muted text-sm mt-1">{{ t .Lang "ld.none_sub" }}</p>
+    {{ if gt .Page.Total 0 }}
+      <div class="font-bold text-slate-ink mt-3">{{ t .Lang "ld.none_filter" }}</div>
+      <a href="/my/leads" class="inline-block mt-2 text-sm font-bold text-brand-700 hover:text-brand-800">{{ t .Lang "ld.clear" }}</a>
+    {{ else }}
+      <div class="font-bold text-slate-ink mt-3">{{ t .Lang "ld.none" }}</div>
+      <p class="text-slate-muted text-sm mt-1">{{ t .Lang "ld.none_sub" }}</p>
+    {{ end }}
   </div>
   {{ end }}
 </section>
+{{ end }}
+
+{{ define "lead_intent_label" }}
+  {{ if eq .Intent "call" }}{{ t .Lang "intent.call" }}
+  {{ else if eq .Intent "appointment" }}{{ t .Lang "intent.appointment" }}
+  {{ else if eq .Intent "quote" }}{{ t .Lang "intent.quote" }}
+  {{ else if eq .Intent "catalogue" }}{{ t .Lang "intent.catalogue" }}
+  {{ else if eq .Intent "buy" }}{{ t .Lang "intent.buy" }}
+  {{ else if eq .Intent "partnership" }}{{ t .Lang "intent.partnership" }}
+  {{ else }}{{ t .Lang "intent.other" }}{{ end }}
 {{ end }}

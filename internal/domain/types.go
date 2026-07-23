@@ -221,6 +221,7 @@ type Lead struct {
 	Name        string
 	Phone       string
 	Email       string
+	Intent      string
 	Note        string
 	CreatedAt   time.Time
 }
