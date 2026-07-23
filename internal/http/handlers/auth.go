@@ -564,6 +564,12 @@ func (d *Deps) Logout(w http.ResponseWriter, r *http.Request) {
 	if raw, err := auth.ReadSessionCookie(r); err == nil {
 		_ = d.DB.Sessions.Delete(r.Context(), auth.HashToken(raw))
 	}
+	// Logging out mid-impersonation must also end the admin's parked session,
+	// otherwise its cookie lingers and later logins look like impersonation.
+	if c, err := r.Cookie(auth.AdminSessionCookieName); err == nil && c.Value != "" {
+		_ = d.DB.Sessions.Delete(r.Context(), auth.HashToken(c.Value))
+	}
+	auth.ClearAdminSessionCookie(w, requestSecure(r))
 	auth.ClearSessionCookie(w, requestSecure(r))
 	http.Redirect(w, r, "/", http.StatusSeeOther)
 }

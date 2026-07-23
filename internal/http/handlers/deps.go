@@ -119,7 +119,17 @@ func (d *Deps) RenderWith(w http.ResponseWriter, r *http.Request, page, title st
 	if c, err := r.Cookie("ritf_consent"); err == nil {
 		consent = c.Value
 	}
-	_, impersonatingErr := r.Cookie(auth.AdminSessionCookieName)
+	// Impersonation is only real when the admin cookie maps to a live admin
+	// session AND the viewer is currently on a non-admin session; a stale
+	// cookie left behind by an old impersonation must not flip this on.
+	impersonating := false
+	if sess != nil && sess.Role != domain.RoleAdmin {
+		if c, err := r.Cookie(auth.AdminSessionCookieName); err == nil && c.Value != "" {
+			if adminSess, err := d.DB.Sessions.Get(r.Context(), auth.HashToken(c.Value)); err == nil && adminSess.Role == domain.RoleAdmin {
+				impersonating = true
+			}
+		}
+	}
 	langURL := make(map[string]string, 3)
 	for _, l := range []string{"rw", "fr", "en"} {
 		q := r.URL.Query()
@@ -165,7 +175,7 @@ func (d *Deps) RenderWith(w http.ResponseWriter, r *http.Request, page, title st
 		Lang:          lang,
 		LangURL:       langURL,
 		Consent:       consent,
-		Impersonating: impersonatingErr == nil,
+		Impersonating: impersonating,
 		Crumbs:        crumbs,
 	}
 	// Render into a buffer so failures don't leave a half-written response.
