@@ -18,6 +18,7 @@ type Deps struct {
 	Leads      *LeadRepo
 	DealDrafts *DealDraftRepo
 	DealBoosts *DealBoostRepo
+	Draw       *DrawRepo
 }
 
 func NewDeps(pool *pgxpool.Pool) *Deps {
@@ -35,6 +36,7 @@ func NewDeps(pool *pgxpool.Pool) *Deps {
 		Leads:      NewLeadRepo(pool),
 		DealDrafts: NewDealDraftRepo(pool),
 		DealBoosts: NewDealBoostRepo(pool),
+		Draw:       NewDrawRepo(pool),
 	}
 }
 

@@ -1,0 +1,176 @@
+{{ define "head_extra" }}
+<meta name="theme-color" content="#24170e" />
+<style>
+  :root { color-scheme: light; --ink:#2e2015; --muted:#796651; --line:#eadfcf; --paper:#fffaf1; --orange:#ef6b2e; --green:#176b4b; }
+  * { box-sizing: border-box; }
+  html,body { margin:0; min-height:100%; font-family:Montserrat,system-ui,sans-serif; color:var(--ink); background:#21170f; }
+  body { min-height:100dvh; }
+  button,input { font:inherit; }
+  .draw-shell { min-height:100dvh; display:grid; grid-template-columns:minmax(0,1fr); background:var(--paper); }
+  .draw-visual { min-height:220px; position:relative; overflow:hidden; background:#281a10; }
+  .draw-visual img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:55% center; opacity:.72; }
+  .draw-visual:after { content:""; position:absolute; inset:0; background:linear-gradient(180deg,rgba(24,15,8,.08),rgba(24,15,8,.82)); }
+  .visual-copy { position:absolute; z-index:1; inset:auto 24px 24px; color:white; }
+  .eyebrow { margin:0 0 8px; font-size:11px; font-weight:900; letter-spacing:.18em; text-transform:uppercase; color:#ffd4ba; }
+  .visual-copy h1 { margin:0; max-width:580px; font-size:clamp(27px,7vw,48px); line-height:1.02; letter-spacing:-.04em; }
+  .visual-copy p { margin:10px 0 0; max-width:600px; font-size:13px; line-height:1.55; color:#f6e9dd; }
+  .draw-main { padding:22px 20px max(28px,env(safe-area-inset-bottom)); }
+  .topline { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:18px; }
+  .brand { font-size:12px; font-weight:900; letter-spacing:-.02em; }
+  .lang { display:flex; gap:5px; }
+  .lang a { padding:6px 8px; border:1px solid var(--line); border-radius:999px; color:var(--muted); font-size:10px; font-weight:900; text-decoration:none; }
+  .lang a.active { background:var(--ink); border-color:var(--ink); color:white; }
+  .notice { margin:0 0 16px; padding:12px 14px; border-radius:13px; background:#eef7f2; border:1px solid #cce6d8; color:#155d43; font-size:12px; font-weight:700; line-height:1.45; }
+  .notice.error { background:#fff0eb; border-color:#f5c7b8; color:#9c3517; }
+  .section-label { margin:0 0 7px; font-size:10px; font-weight:900; letter-spacing:.16em; text-transform:uppercase; color:var(--orange); }
+  h2 { margin:0; font-size:23px; line-height:1.12; letter-spacing:-.035em; }
+  .lead { margin:9px 0 18px; color:var(--muted); font-size:13px; line-height:1.55; }
+  .fields { display:grid; gap:11px; }
+  label span { display:block; margin-bottom:5px; font-size:11px; font-weight:800; }
+  input[type=text],input[type=tel],input[type=email],input[type=url] { width:100%; border:1px solid var(--line); border-radius:13px; background:white; color:var(--ink); padding:13px 14px; outline:none; font-size:14px; }
+  input:focus { border-color:var(--orange); box-shadow:0 0 0 3px rgba(239,107,46,.12); }
+  .trap { position:absolute!important; left:-10000px!important; width:1px!important; height:1px!important; overflow:hidden!important; }
+  .primary { width:100%; border:0; border-radius:14px; padding:14px 16px; background:var(--orange); color:white; font-size:14px; font-weight:900; cursor:pointer; box-shadow:0 8px 22px rgba(239,107,46,.22); }
+  .primary.dark { background:var(--ink); box-shadow:none; }
+  .fine { margin:11px 0 0; color:var(--muted); font-size:10px; line-height:1.5; }
+  .phone-card { padding:17px; border:1px solid var(--line); background:white; border-radius:18px; }
+  .phone-line { display:flex; align-items:center; gap:10px; margin-bottom:15px; }
+  .phone-line i { display:grid; place-items:center; width:38px; height:38px; border-radius:50%; background:#e7f6ee; color:var(--green); font-style:normal; font-weight:900; }
+  .phone-line strong,.phone-line small { display:block; }
+  .phone-line small { margin-top:2px; color:var(--muted); font-size:10px; }
+  .otp { text-align:center; letter-spacing:.3em; font-size:20px!important; font-weight:900; font-variant-numeric:tabular-nums; }
+  .progress { display:flex; gap:5px; margin:0 0 18px; }
+  .progress span { height:4px; flex:1; border-radius:9px; background:var(--line); }
+  .progress span.on { background:var(--orange); }
+  .task-list { display:grid; gap:11px; }
+  .task { border:1px solid var(--line); border-radius:17px; background:white; padding:15px; }
+  .task-top { display:flex; align-items:flex-start; gap:12px; }
+  .channel { flex:0 0 auto; display:grid; place-items:center; width:37px; height:37px; border-radius:11px; color:white; font-size:16px; font-weight:900; }
+  .channel.whatsapp { background:#168b58; }.channel.instagram { background:linear-gradient(135deg,#833ab4,#fd1d1d,#fcb045); }.channel.sms { background:#2774d8; }
+  .task h3 { margin:0; font-size:13px; line-height:1.25; }.task p { margin:5px 0 0; color:var(--muted); font-size:10.5px; line-height:1.48; }
+  .task-status { margin-left:auto; border-radius:999px; padding:5px 8px; background:#f4efe7; color:var(--muted); white-space:nowrap; font-size:8px; font-weight:900; text-transform:uppercase; letter-spacing:.08em; }
+  .task-status.verified { background:#e4f6ec; color:#176b4b; }.task-status.pending { background:#fff4dc; color:#9b6400; }
+  .task-actions { display:flex; gap:8px; margin-top:12px; }.task-actions>* { flex:1; }
+  .share-btn { display:flex; align-items:center; justify-content:center; border:0; border-radius:11px; padding:11px 12px; background:var(--ink); color:white; font-size:11px; font-weight:900; text-decoration:none; cursor:pointer; }
+  .evidence { display:grid; grid-template-columns:1fr auto; gap:7px; margin-top:10px; }.evidence input { padding:10px 11px; font-size:11px; }.evidence button { border:0; border-radius:11px; padding:0 13px; background:var(--orange); color:white; font-size:10px; font-weight:900; }
+  .ticket-box { position:relative; overflow:hidden; padding:20px; border-radius:20px; background:var(--ink); color:white; box-shadow:0 16px 36px rgba(48,31,18,.2); }
+  .ticket-box:after { content:""; position:absolute; width:130px; height:130px; border:28px solid rgba(255,255,255,.04); border-radius:50%; right:-58px; top:-54px; }
+  .ticket-box small { color:#d8c7b8; font-size:9px; font-weight:900; letter-spacing:.15em; text-transform:uppercase; }.ticket-box h2 { margin-top:7px; color:white; }.ticket-codes { display:flex; flex-wrap:wrap; gap:6px; margin-top:16px; }.ticket-codes span { padding:7px 9px; border:1px solid rgba(255,255,255,.16); border-radius:8px; font:700 10px monospace; }
+  .winner { padding:14px; border-radius:14px; border:1px solid #dcc790; background:#fff8dc; margin-top:9px; }.winner strong,.winner span { display:block; }.winner span { margin-top:3px; color:#806827; font-size:10px; }
+  .back { display:block; margin-top:18px; text-align:center; color:var(--muted); font-size:10px; font-weight:800; text-decoration:none; }
+  @media (min-width:840px) { .draw-shell { grid-template-columns:minmax(360px,1fr) minmax(440px,560px); }.draw-visual { min-height:100dvh; position:sticky; top:0; }.draw-main { align-self:center; padding:42px 52px; max-height:100dvh; overflow:auto; }.visual-copy { inset:auto 48px 48px; } }
+</style>
+{{ end }}
+
+{{ define "content" }}
+<main class="draw-shell">
+  <section class="draw-visual" aria-hidden="true">
+    <img src="/static/img/hero/ritf-experience-v1.jpg" alt="" />
+    <div class="visual-copy">
+      <p class="eyebrow">RITF 2026 · Gikondo</p>
+      <h1>{{ if and .Page.Campaign (eq .Lang "rw") .Page.Campaign.TitleRW }}{{ .Page.Campaign.TitleRW }}{{ else if .Page.Campaign }}{{ .Page.Campaign.Title }}{{ else }}RITF Visitor Draw{{ end }}</h1>
+      {{ if .Page.Campaign }}<p>{{ if and (eq .Lang "rw") .Page.Campaign.PrizeRW }}{{ .Page.Campaign.PrizeRW }}{{ else }}{{ .Page.Campaign.Prize }}{{ end }}</p>{{ end }}
+    </div>
+  </section>
+
+  <section class="draw-main">
+    <div class="topline">
+      <div class="brand">yoExpoGuide <span style="color:var(--orange)">Draw</span></div>
+      <nav class="lang" aria-label="Language">
+        <a href="/draw?lang=rw" class="{{ if eq .Lang "rw" }}active{{ end }}">RW</a>
+        <a href="/draw?lang=en" class="{{ if eq .Lang "en" }}active{{ end }}">EN</a>
+        <a href="/draw?lang=fr" class="{{ if eq .Lang "fr" }}active{{ end }}">FR</a>
+      </nav>
+    </div>
+
+    {{ if .Page.Error }}<div class="notice error" role="alert">{{ .Page.Error }}</div>{{ end }}
+    {{ if .Page.Info }}<div class="notice" role="status">{{ .Page.Info }}</div>{{ end }}
+
+    {{ if not .Page.Campaign }}
+      <p class="section-label">RITF Draw</p><h2>Campaign unavailable</h2><p class="lead">The organiser has not published a draw yet.</p>
+    {{ else if eq .Page.Campaign.Status "drawn" }}
+      <p class="section-label">Official result</p><h2>The draw is complete</h2><p class="lead">The winning tickets were selected from the server-locked eligible pool.</p>
+      {{ range .Page.Winners }}<div class="winner"><strong>{{ .Position }}. {{ .Name }}</strong><span>{{ .TicketCode }}</span></div>{{ end }}
+    {{ else if ne .Page.Campaign.Status "open" }}
+      <p class="section-label">RITF Draw</p><h2>Entries are closed</h2><p class="lead">The organiser will publish the official result here after the draw.</p>
+    {{ else if not .Page.Entry }}
+      <p class="section-label">Official entry</p>
+      <h2>{{ if eq .Lang "rw" }}Injira muri Tombola{{ else }}Get your draw ticket{{ end }}</h2>
+      <p class="lead">{{ if and (eq .Lang "rw") .Page.Campaign.DescriptionRW }}{{ .Page.Campaign.DescriptionRW }}{{ else }}{{ .Page.Campaign.Description }}{{ end }}</p>
+      <form method="post" action="/draw/start" class="fields">
+        <input type="hidden" name="draw_csrf" value="{{ .Page.CSRF }}" />
+        <label><span>Full name · Amazina</span><input type="text" name="name" autocomplete="name" required maxlength="100" value="{{ .Page.Name }}" /></label>
+        <label><span>WhatsApp number</span><input type="tel" name="phone" autocomplete="tel" inputmode="tel" required placeholder="078… or +250…" value="{{ .Page.Phone }}" /></label>
+        <label><span>Email for verification</span><input type="email" name="email" autocomplete="email" maxlength="160" required value="{{ .Page.Email }}" /></label>
+        <label class="trap" aria-hidden="true">Website<input type="text" name="website" tabindex="-1" autocomplete="off" /></label>
+        <button class="primary" type="submit">Send my verification code</button>
+      </form>
+      <p class="fine">One entry per verified email and phone. We use your details only to administer this RITF draw and contact winners.</p>
+    {{ else if not .Page.Entry.VerifiedAt }}
+      <div class="progress"><span class="on"></span><span></span><span></span></div>
+      <p class="section-label">Step 1 of 3</p><h2>Verify your email</h2><p class="lead">Enter the six-digit code sent to {{ .Page.Entry.Email }}. Codes expire after 10 minutes.</p>
+      <form method="post" action="/draw/verify" class="phone-card fields">
+        <input type="hidden" name="draw_csrf" value="{{ .Page.CSRF }}" />
+        <div class="phone-line"><i>✓</i><div><strong>{{ .Page.Entry.Name }}</strong><small>+{{ .Page.Entry.Phone }} · entry safely stored on this device</small></div></div>
+        <label><span>Verification code</span><input class="otp" type="text" name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required /></label>
+        <button class="primary" type="submit">Verify number</button>
+      </form>
+      <p class="fine">Wrong codes are limited to five attempts. To request a new code, return and submit your details again after one minute.</p>
+    {{ else }}
+      {{ if or (eq .Page.Entry.Status "qualified") (eq .Page.Entry.Status "winner") }}
+        <div class="ticket-box">
+          <small>Official eligible entry</small><h2>Your ticket{{ if gt (len .Page.Tickets) 1 }}s{{ end }} are ready</h2>
+          <div class="ticket-codes">{{ range .Page.Tickets }}<span>{{ . }}</span>{{ end }}</div>
+        </div>
+        <p class="lead">Your entry is in the server draw pool. Complete more approved tasks below only if you want the available bonus tickets.</p>
+      {{ else if eq .Page.Entry.RiskStatus "review" }}
+        <div class="notice">Your phone is verified. This entry needs an organiser review because it used the same connection as its referrer. This protects the draw from self-referrals and automated entries.</div>
+      {{ else }}
+        <div class="progress"><span class="on"></span><span class="on"></span><span></span></div>
+        <p class="section-label">Step 2 of 3</p><h2>Complete one verified task</h2><p class="lead">Opening an app does not count. Referral tasks complete only when a different person follows your link and verifies a unique email entry.</p>
+      {{ end }}
+
+      <div class="task-list">
+      {{ range .Page.Tasks }}
+        <article class="task">
+          <div class="task-top">
+            <div class="channel {{ .Channel }}">{{ if eq .Channel "whatsapp" }}W{{ else if eq .Channel "instagram" }}◎{{ else }}S{{ end }}</div>
+            <div><h3>{{ if and (eq $.Lang "rw") .TitleRW }}{{ .TitleRW }}{{ else }}{{ .Title }}{{ end }} · +{{ .TicketsAwarded }}</h3><p>{{ if and (eq $.Lang "rw") .InstructionsRW }}{{ .InstructionsRW }}{{ else }}{{ .Instructions }}{{ end }}</p></div>
+            {{ if .ClaimStatus }}<span class="task-status {{ .ClaimStatus }}">{{ .ClaimStatus }}</span>{{ else }}<span class="task-status">Not started</span>{{ end }}
+          </div>
+          {{ if eq .Verification "qualified_referral" }}
+            <div class="task-actions"><button type="button" class="share-btn" data-channel="{{ .Channel }}" data-url="{{ .ShareURL }}" data-message="{{ $.Page.Campaign.ShareMessage }}">Share personal link</button></div>
+          {{ else }}
+            <div class="task-actions"><button type="button" class="share-btn" data-channel="instagram" data-url="{{ .ShareURL }}" data-message="{{ $.Page.Campaign.ShareMessage }}">Copy link &amp; open Instagram</button></div>
+            <form class="evidence" method="post" action="/draw/evidence">
+              <input type="hidden" name="draw_csrf" value="{{ $.Page.CSRF }}" /><input type="hidden" name="task_id" value="{{ .ID }}" />
+              <input type="url" name="evidence_url" required placeholder="https://www.instagram.com/p/…" value="{{ .EvidenceURL }}" />
+              <button type="submit">Submit</button>
+            </form>
+          {{ end }}
+        </article>
+      {{ end }}
+      </div>
+      <p class="fine">Anti-fraud checks block the same phone or browser from referring itself. Same-network referrals are held for staff review, not automatically counted.</p>
+    {{ end }}
+    <a class="back" href="https://ritf.yoguide.africa">← Back to the RITF visitor guide</a>
+  </section>
+</main>
+<script>
+document.addEventListener('click', async function (event) {
+  var button = event.target.closest('[data-channel][data-url]');
+  if (!button) return;
+  var channel = button.dataset.channel, link = button.dataset.url;
+  var text = (button.dataset.message || 'Join the RITF draw:') + ' ' + link;
+  if (channel === 'whatsapp') {
+    location.href = 'https://wa.me/?text=' + encodeURIComponent(text);
+  } else if (channel === 'sms') {
+    location.href = 'sms:?&body=' + encodeURIComponent(text);
+  } else {
+    try { await navigator.clipboard.writeText(text); button.textContent = 'Copied — opening Instagram'; }
+    catch (_) { window.prompt('Copy your personal draw link', text); }
+    setTimeout(function () { location.href = 'https://www.instagram.com/'; }, 350);
+  }
+});
+</script>
+{{ end }}

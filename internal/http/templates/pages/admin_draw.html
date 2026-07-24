@@ -1,0 +1,108 @@
+{{ define "content" }}
+<section class="space-y-6">
+  <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+    <div>
+      <div class="text-[11px] uppercase tracking-widest text-slate-muted font-bold">RITF visitor engagement</div>
+      <h1 class="mt-1 text-xl font-black tracking-tight text-slate-ink">Draw &amp; ticket control</h1>
+      <p class="mt-1 max-w-3xl text-sm text-slate-muted">Configure participation tasks, review evidence, manage entrants and run one cryptographically auditable draw. An app hand-off alone never earns a ticket.</p>
+    </div>
+    <a href="/draw?lang=en" target="_blank" rel="noopener" class="shrink-0 text-sm font-bold text-brand-700 hover:text-brand-800">Open visitor draw ↗</a>
+  </div>
+
+  <div class="grid grid-cols-2 gap-3 lg:grid-cols-5">
+    <div class="rounded-xl border border-slate-soft bg-white p-4 shadow-card"><div class="text-[10px] font-black uppercase tracking-wider text-slate-muted">Entries</div><div class="mt-1 text-2xl font-black">{{ .Page.Stats.TotalEntries }}</div></div>
+    <div class="rounded-xl border border-slate-soft bg-white p-4 shadow-card"><div class="text-[10px] font-black uppercase tracking-wider text-slate-muted">Contact verified</div><div class="mt-1 text-2xl font-black">{{ .Page.Stats.VerifiedEntries }}</div></div>
+    <div class="rounded-xl border border-slate-soft bg-white p-4 shadow-card"><div class="text-[10px] font-black uppercase tracking-wider text-slate-muted">Qualified</div><div class="mt-1 text-2xl font-black text-emerald-700">{{ .Page.Stats.QualifiedEntries }}</div></div>
+    <div class="rounded-xl border border-slate-soft bg-white p-4 shadow-card"><div class="text-[10px] font-black uppercase tracking-wider text-slate-muted">Review queue</div><div class="mt-1 text-2xl font-black text-amber-700">{{ .Page.Stats.ReviewClaims }}</div></div>
+    <div class="col-span-2 rounded-xl border border-slate-soft bg-white p-4 shadow-card lg:col-span-1"><div class="text-[10px] font-black uppercase tracking-wider text-slate-muted">Active tickets</div><div class="mt-1 text-2xl font-black">{{ .Page.Stats.ActiveTickets }}</div></div>
+  </div>
+
+  {{ if .Page.Winners }}
+  <div class="rounded-xl border border-amber-200 bg-amber-50 p-5">
+    <div class="text-[10px] font-black uppercase tracking-widest text-amber-700">Official locked result</div>
+    <div class="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      {{ range .Page.Winners }}<div class="rounded-lg border border-amber-200 bg-white p-3"><div class="text-xs font-black text-amber-700">Winner {{ .Position }}</div><div class="mt-1 font-black text-slate-ink">{{ .Name }}</div><div class="mt-0.5 text-xs text-slate-muted">+{{ .Phone }} · {{ .TicketCode }}</div></div>{{ end }}
+    </div>
+    {{ if .Page.Run }}<div class="mt-4 rounded-lg border border-amber-200 bg-white/70 p-3 text-[10px] leading-5 text-amber-900"><div><strong>Frozen pool:</strong> {{ .Page.Run.EligibleEntries }} entrants · {{ .Page.Run.EligibleTickets }} tickets · {{ .Page.Run.RunAt.Format "02 Jan 2006 15:04 MST" }}</div><div class="mt-1 break-all font-mono"><strong>Seed:</strong> {{ .Page.Run.Entropy }}</div><div class="break-all font-mono"><strong>SHA-256:</strong> {{ .Page.Run.EntropyHash }}</div></div>{{ end }}
+  </div>
+  {{ end }}
+
+  <details class="group rounded-xl border border-slate-soft bg-white shadow-card" open>
+    <summary class="flex cursor-pointer list-none items-center justify-between px-5 py-4"><div><div class="text-sm font-black">Campaign &amp; eligibility</div><div class="mt-0.5 text-xs text-slate-muted">Public wording, dates, number of verified tasks and winners.</div></div><span class="text-slate-muted group-open:rotate-180">⌄</span></summary>
+    {{ if ne .Page.Campaign.Status "drawn" }}
+    <form method="post" action="/admin/draw" class="grid gap-4 border-t border-slate-soft p-5 lg:grid-cols-12">
+      <input type="hidden" name="csrf" value="{{ .CSRF }}" />
+      <label class="block text-sm lg:col-span-6"><span class="font-semibold">English title *</span><input name="title" maxlength="140" required value="{{ .Page.Campaign.Title }}" class="mt-1 w-full rounded-md border-slate-soft text-sm" /></label>
+      <label class="block text-sm lg:col-span-6"><span class="font-semibold">Kinyarwanda title</span><input name="title_rw" maxlength="140" value="{{ .Page.Campaign.TitleRW }}" class="mt-1 w-full rounded-md border-slate-soft text-sm" /></label>
+      <label class="block text-sm lg:col-span-6"><span class="font-semibold">English description</span><textarea name="description" rows="3" maxlength="800" class="mt-1 w-full rounded-md border-slate-soft text-sm">{{ .Page.Campaign.Description }}</textarea></label>
+      <label class="block text-sm lg:col-span-6"><span class="font-semibold">Kinyarwanda description</span><textarea name="description_rw" rows="3" maxlength="800" class="mt-1 w-full rounded-md border-slate-soft text-sm">{{ .Page.Campaign.DescriptionRW }}</textarea></label>
+      <label class="block text-sm lg:col-span-6"><span class="font-semibold">Prize *</span><input name="prize" maxlength="240" required value="{{ .Page.Campaign.Prize }}" class="mt-1 w-full rounded-md border-slate-soft text-sm" /></label>
+      <label class="block text-sm lg:col-span-6"><span class="font-semibold">Prize in Kinyarwanda</span><input name="prize_rw" maxlength="240" value="{{ .Page.Campaign.PrizeRW }}" class="mt-1 w-full rounded-md border-slate-soft text-sm" /></label>
+      <label class="block text-sm lg:col-span-12"><span class="font-semibold">Message placed before each personal link *</span><textarea name="share_message" rows="2" maxlength="500" required class="mt-1 w-full rounded-md border-slate-soft text-sm">{{ .Page.Campaign.ShareMessage }}</textarea></label>
+      <label class="block text-sm lg:col-span-3"><span class="font-semibold">Entry opens</span><input type="datetime-local" name="starts_at" required value="{{ dtlocal .Page.Campaign.StartsAt }}" class="mt-1 w-full rounded-md border-slate-soft text-sm" /></label>
+      <label class="block text-sm lg:col-span-3"><span class="font-semibold">Entry closes</span><input type="datetime-local" name="closes_at" required value="{{ dtlocal .Page.Campaign.ClosesAt }}" class="mt-1 w-full rounded-md border-slate-soft text-sm" /></label>
+      <label class="block text-sm lg:col-span-3"><span class="font-semibold">Draw time</span><input type="datetime-local" name="draw_at" required value="{{ dtlocal .Page.Campaign.DrawAt }}" class="mt-1 w-full rounded-md border-slate-soft text-sm" /></label>
+      <label class="block text-sm lg:col-span-3"><span class="font-semibold">Campaign state</span><select name="status" class="mt-1 w-full rounded-md border-slate-soft text-sm"><option value="draft" {{ if eq .Page.Campaign.Status "draft" }}selected{{ end }}>Draft / hidden</option><option value="open" {{ if eq .Page.Campaign.Status "open" }}selected{{ end }}>Open</option><option value="closed" {{ if eq .Page.Campaign.Status "closed" }}selected{{ end }}>Closed</option></select></label>
+      <label class="block text-sm lg:col-span-3"><span class="font-semibold">Verified tasks required</span><input type="number" min="0" max="3" name="min_verified_tasks" value="{{ .Page.Campaign.MinVerifiedTasks }}" class="mt-1 w-full rounded-md border-slate-soft text-sm" /></label>
+      <label class="block text-sm lg:col-span-3"><span class="font-semibold">Number of winners</span><input type="number" min="1" max="20" name="winner_count" value="{{ .Page.Campaign.WinnerCount }}" class="mt-1 w-full rounded-md border-slate-soft text-sm" /></label>
+      <div class="flex items-end justify-end lg:col-span-6"><button class="rounded-md bg-brand-600 px-5 py-2.5 text-sm font-bold text-white hover:bg-brand-700">Save campaign</button></div>
+    </form>
+    {{ else }}<div class="border-t border-slate-soft p-5 text-sm text-slate-muted">This campaign is locked because the draw has run. Dates, task rules and the eligible pool can no longer be changed.</div>{{ end }}
+  </details>
+
+  <div>
+    <div class="mb-3"><div class="text-[11px] font-black uppercase tracking-widest text-slate-muted">Participation tasks</div><p class="mt-1 text-sm text-slate-muted">WhatsApp/SMS verify only through a distinct entrant. Instagram stays pending until a staff member checks the public URL.</p></div>
+    <div class="grid gap-4 lg:grid-cols-3">
+    {{ range .Page.Tasks }}
+      <form method="post" action="/admin/draw/tasks/{{ .ID }}" class="rounded-xl border border-slate-soft bg-white p-4 shadow-card">
+        <input type="hidden" name="csrf" value="{{ $.CSRF }}" />
+        <div class="flex items-center justify-between"><div class="text-xs font-black uppercase tracking-wider text-brand-700">{{ .Channel }}</div><label class="flex items-center gap-2 text-xs font-bold"><input type="checkbox" name="is_active" {{ if .IsActive }}checked{{ end }} class="rounded border-slate-soft text-brand-600" /> Active</label></div>
+        <div class="mt-3 space-y-3">
+          <label class="block text-xs"><span class="font-bold">English title</span><input name="title" required maxlength="140" value="{{ .Title }}" class="mt-1 w-full rounded-md border-slate-soft text-xs" /></label>
+          <label class="block text-xs"><span class="font-bold">Kinyarwanda title</span><input name="title_rw" maxlength="140" value="{{ .TitleRW }}" class="mt-1 w-full rounded-md border-slate-soft text-xs" /></label>
+          <label class="block text-xs"><span class="font-bold">English instructions</span><textarea name="instructions" required rows="3" maxlength="600" class="mt-1 w-full rounded-md border-slate-soft text-xs">{{ .Instructions }}</textarea></label>
+          <label class="block text-xs"><span class="font-bold">Kinyarwanda instructions</span><textarea name="instructions_rw" rows="3" maxlength="600" class="mt-1 w-full rounded-md border-slate-soft text-xs">{{ .InstructionsRW }}</textarea></label>
+          <label class="block text-xs"><span class="font-bold">Tickets awarded</span><input type="number" name="tickets_awarded" min="1" max="10" value="{{ .TicketsAwarded }}" class="mt-1 w-full rounded-md border-slate-soft text-xs" /></label>
+          <div class="rounded-md bg-slate-bg px-3 py-2 text-[10px] text-slate-muted"><strong>Verification:</strong> {{ .Verification }}</div>
+          <button class="w-full rounded-md bg-slate-ink px-3 py-2 text-xs font-bold text-white">Save task</button>
+        </div>
+      </form>
+    {{ end }}
+    </div>
+  </div>
+
+  {{ if .Page.Claims }}
+  <div>
+    <div class="mb-3 text-[11px] font-black uppercase tracking-widest text-slate-muted">Instagram evidence review</div>
+    <div class="overflow-hidden rounded-xl border border-slate-soft bg-white shadow-card">
+      <div class="divide-y divide-slate-soft">
+      {{ range .Page.Claims }}
+        <div class="grid gap-3 p-4 lg:grid-cols-[1fr_1.2fr_auto] lg:items-center">
+          <div><div class="text-sm font-black">{{ .EntryName }}</div><div class="text-xs text-slate-muted">+{{ .Phone }} · {{ .TaskTitle }}</div></div>
+          <div><a href="{{ .EvidenceURL }}" target="_blank" rel="noopener noreferrer" class="break-all text-xs font-bold text-brand-700 hover:underline">{{ .EvidenceURL }} ↗</a><div class="mt-1 text-[10px] font-black uppercase tracking-wider {{ if eq .Status "pending" }}text-amber-700{{ else if eq .Status "verified" }}text-emerald-700{{ else }}text-red-600{{ end }}">{{ .Status }}</div></div>
+          <form method="post" action="/admin/draw/claims/{{ .ID }}" class="flex gap-2">
+            <input type="hidden" name="csrf" value="{{ $.CSRF }}" /><button name="action" value="reject" class="rounded-md border border-red-200 px-3 py-2 text-xs font-bold text-red-700">Reject</button><button name="action" value="approve" class="rounded-md bg-emerald-700 px-3 py-2 text-xs font-bold text-white">Approve</button>
+          </form>
+        </div>
+      {{ end }}
+      </div>
+    </div>
+  </div>
+  {{ end }}
+
+  <div>
+    <div class="mb-3 flex flex-wrap items-center justify-between gap-3"><div><div class="text-[11px] font-black uppercase tracking-widest text-slate-muted">Entrants &amp; issued tickets</div><p class="mt-1 text-sm text-slate-muted">Up to 250 latest entries. Rejecting an entrant immediately voids every ticket.</p></div><form method="get" class="flex gap-2"><select name="status" class="rounded-md border-slate-soft text-xs"><option value="">All statuses</option>{{ range list "pending" "verified" "qualified" "rejected" "winner" }}<option value="{{ . }}" {{ if eq $.Page.Status . }}selected{{ end }}>{{ . }}</option>{{ end }}</select><button class="rounded-md bg-slate-ink px-3 text-xs font-bold text-white">Filter</button></form></div>
+    <div class="overflow-x-auto rounded-xl border border-slate-soft bg-white shadow-card">
+      <table class="min-w-full text-left text-xs"><thead class="border-b border-slate-soft bg-slate-bg/70 text-[10px] uppercase tracking-wider text-slate-muted"><tr><th class="px-4 py-3">Entrant</th><th class="px-4 py-3">Status</th><th class="px-4 py-3">Proof</th><th class="px-4 py-3">Tickets</th><th class="px-4 py-3">Joined</th><th class="px-4 py-3"></th></tr></thead>
+      <tbody class="divide-y divide-slate-soft">{{ range .Page.Entries }}<tr><td class="px-4 py-3"><div class="font-black text-slate-ink">{{ .Name }}</div><div class="text-slate-muted">+{{ .Phone }}{{ if .Email }} · {{ .Email }}{{ end }}</div></td><td class="px-4 py-3"><div class="font-black {{ if eq .Status "qualified" }}text-emerald-700{{ else if eq .Status "rejected" }}text-red-600{{ else }}text-slate-ink{{ end }}">{{ .Status }}</div>{{ if ne .RiskStatus "clear" }}<div class="mt-1 text-[9px] font-bold uppercase text-amber-700">risk: {{ .RiskStatus }}</div>{{ end }}</td><td class="px-4 py-3 text-slate-muted">{{ .Claims }} verified · {{ .Pending }} pending<br/>{{ .Referrals }} verified referral(s)</td><td class="px-4 py-3 font-mono font-bold">{{ .TicketCount }}</td><td class="px-4 py-3 text-slate-muted">{{ .CreatedAt.Format "02 Jan 15:04" }}</td><td class="px-4 py-3"><form method="post" action="/admin/draw/entries/{{ .ID }}"><input type="hidden" name="csrf" value="{{ $.CSRF }}" />{{ if eq .Status "rejected" }}<button name="action" value="restore" class="font-bold text-brand-700">Restore</button>{{ else }}<button name="action" value="reject" onclick="return confirm('Reject this entrant and void all tickets?')" class="font-bold text-red-600">Reject</button>{{ end }}</form></td></tr>{{ else }}<tr><td colspan="6" class="px-4 py-8 text-center text-slate-muted">No entrants match this filter.</td></tr>{{ end }}</tbody></table>
+    </div>
+  </div>
+
+  {{ if ne .Page.Campaign.Status "drawn" }}
+  <div class="rounded-xl border border-red-200 bg-red-50 p-5">
+    <div class="text-[10px] font-black uppercase tracking-widest text-red-700">Final irreversible action</div><h2 class="mt-1 text-base font-black text-slate-ink">Run the official draw</h2><p class="mt-1 max-w-3xl text-xs leading-5 text-slate-muted">The server freezes the current qualified-ticket pool, generates a cryptographic seed, assigns a deterministic score to every ticket, selects distinct winners and locks this campaign. Review all pending evidence first.</p>
+    {{ if eq .Page.Campaign.Status "closed" }}<form method="post" action="/admin/draw/run" class="mt-4 flex flex-col gap-2 sm:flex-row"><input type="hidden" name="csrf" value="{{ .CSRF }}" /><input name="confirm" required autocomplete="off" placeholder="Type RUN DRAW" class="rounded-md border-red-200 text-sm sm:w-52" /><button onclick="return confirm('This permanently locks the campaign and selects the winners. Continue?')" class="rounded-md bg-red-700 px-5 py-2.5 text-sm font-black text-white">Run official draw</button></form>{{ else }}<div class="mt-4 rounded-md border border-red-200 bg-white/70 px-4 py-3 text-xs font-bold text-red-700">Set the campaign state to Closed and save it before the draw can run.</div>{{ end }}
+  </div>
+  {{ end }}
+</section>
+{{ end }}

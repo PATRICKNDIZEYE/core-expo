@@ -112,6 +112,18 @@ func (s *Server) Handler() http.Handler {
 		r.Get("/deal/saved/{token}/return", h.DealBoostReturn)
 	})
 
+	// RITF visitor draw. Entrants remain anonymous platform users, but phone
+	// verification, referral qualification, evidence review and tickets are all
+	// persisted server-side.
+	r.Group(func(r chi.Router) {
+		r.Use(noStoreMW)
+		r.Get("/draw", h.DrawPage)
+		r.Post("/draw/start", h.DrawStart)
+		r.Post("/draw/verify", h.DrawVerify)
+		r.Post("/draw/evidence", h.DrawEvidence)
+		r.Get("/draw/r/{code}", h.DrawReferral)
+	})
+
 	// Legacy pre-multi-expo URLs (printed QR codes, old links, bookmarks)
 	// permanently redirect to the RITF-scoped equivalents.
 	for _, p := range []string{
@@ -237,6 +249,12 @@ func (s *Server) Handler() http.Handler {
 		r.Get("/product-of-day", h.AdminProductDay)
 		r.Post("/product-of-day", h.AdminProductDaySave)
 		r.Post("/product-of-day/{id}/delete", h.AdminProductDayDelete)
+		r.Get("/draw", h.AdminDraw)
+		r.Post("/draw", h.AdminDrawSave)
+		r.Post("/draw/tasks/{id}", h.AdminDrawTaskSave)
+		r.Post("/draw/claims/{id}", h.AdminDrawClaimReview)
+		r.Post("/draw/entries/{id}", h.AdminDrawEntryStatus)
+		r.Post("/draw/run", h.AdminDrawRun)
 		r.Get("/offers", h.AdminOffers)
 		r.Get("/offers/{id}", h.AdminOfferDetail)
 		r.Post("/offers/{id}", h.AdminOfferUpdate)
