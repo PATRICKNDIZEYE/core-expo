@@ -25,9 +25,9 @@ SET title_rw = CASE code
 WHERE campaign_id IN (SELECT id FROM draw_campaigns WHERE expo_id = 'ritf');
 
 UPDATE draw_tickets
-SET code = regexp_replace(code, '^RITF-', 'EXPO-')
+SET ticket_code = regexp_replace(ticket_code, '^RITF-', 'EXPO-')
 WHERE campaign_id IN (SELECT id FROM draw_campaigns WHERE expo_id = 'ritf')
-  AND code LIKE 'RITF-%';
+  AND ticket_code LIKE 'RITF-%';
 
 -- +goose Down
 UPDATE draw_campaigns
@@ -56,6 +56,6 @@ SET title_rw = CASE code
 WHERE campaign_id IN (SELECT id FROM draw_campaigns WHERE expo_id = 'ritf');
 
 UPDATE draw_tickets
-SET code = regexp_replace(code, '^EXPO-', 'RITF-')
+SET ticket_code = regexp_replace(ticket_code, '^EXPO-', 'RITF-')
 WHERE campaign_id IN (SELECT id FROM draw_campaigns WHERE expo_id = 'ritf')
-  AND code LIKE 'EXPO-%';
+  AND ticket_code LIKE 'EXPO-%';
