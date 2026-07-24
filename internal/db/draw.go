@@ -262,7 +262,7 @@ func issueClaimTickets(ctx context.Context, tx pgx.Tx, claimID, entryID, campaig
 		source := fmt.Sprintf("claim:%s:%d", claimID, i)
 		_, err := tx.Exec(ctx, `INSERT INTO draw_tickets
 			(campaign_id, entry_id, claim_id, ticket_code, source_key)
-			VALUES ($1,$2,$3,'RITF-' || to_char(nextval('draw_ticket_number_seq'),'FM000000000'),$4)
+			VALUES ($1,$2,$3,'EXPO-' || to_char(nextval('draw_ticket_number_seq'),'FM000000000'),$4)
 			ON CONFLICT (campaign_id, source_key) DO NOTHING`, campaignID, entryID, claimID, source)
 		if err != nil {
 			return err
@@ -299,7 +299,7 @@ func recomputeDrawQualification(ctx context.Context, tx pgx.Tx, entryID uuid.UUI
 		}
 		_, err = tx.Exec(ctx, `INSERT INTO draw_tickets
 			(campaign_id, entry_id, ticket_code, source_key)
-			VALUES ($1,$2,'RITF-' || to_char(nextval('draw_ticket_number_seq'),'FM000000000'),$3)
+			VALUES ($1,$2,'EXPO-' || to_char(nextval('draw_ticket_number_seq'),'FM000000000'),$3)
 			ON CONFLICT (campaign_id, source_key) DO NOTHING`, campaignID, entryID, "base:"+entryID.String())
 		return err
 	}

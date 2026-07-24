@@ -16,6 +16,7 @@ import (
 
 	"github.com/patrickndizeye/expo-hub/internal/auth"
 	"github.com/patrickndizeye/expo-hub/internal/db"
+	"github.com/patrickndizeye/expo-hub/internal/i18n"
 	"github.com/patrickndizeye/expo-hub/internal/notify"
 )
 
@@ -49,6 +50,41 @@ var drawEntryLimiter = struct {
 	sync.Mutex
 	windows map[string]*leadWindow
 }{windows: map[string]*leadWindow{}}
+
+func localizeDrawMessage(lang, message string) string {
+	translations := map[string][2]string{
+		"We could not load the participation tasks. Refresh this page to try again.":              {"Ntitwashoboye kuzana ibyo usabwa gukora. Ongera ufungure uru rupapuro.", "Impossible de charger les actions. Actualisez la page pour réessayer."},
+		"Too many attempts from this connection. Please wait a few minutes and try again.":        {"Wagerageje inshuro nyinshi kuri iyi internet. Tegereza iminota mike wongere ugerageze.", "Trop de tentatives depuis cette connexion. Patientez quelques minutes puis réessayez."},
+		"Enter your full name and a valid WhatsApp number.":                                       {"Andika amazina yawe yose na nimero ya WhatsApp ikora.", "Saisissez votre nom complet et un numéro WhatsApp valide."},
+		"Enter a valid email address for the verification code.":                                  {"Andika email ikora kugira ngo woherezwe kode yo kwemeza.", "Saisissez une adresse e-mail valide pour recevoir le code."},
+		"Email verification is temporarily unavailable. Please try again later.":                  {"Kwemeza email ntibiri gukora ubu. Ongera ugerageze nyuma.", "La vérification par e-mail est temporairement indisponible. Réessayez plus tard."},
+		"This draw is not accepting entries right now.":                                           {"Tombola ntiyakira abiyandikisha muri aka kanya.", "La tombola n’accepte pas d’inscriptions pour le moment."},
+		"We could not start your entry. Please try again.":                                        {"Ntitwashoboye gutangira kukwandikisha. Ongera ugerageze.", "Impossible de démarrer votre inscription. Réessayez."},
+		"A verification code was sent recently. Wait one minute before requesting another.":       {"Kode iherutse koherezwa. Tegereza umunota umwe mbere yo gusaba indi.", "Un code vient d’être envoyé. Attendez une minute avant d’en demander un autre."},
+		"We could not save your entry. Please try again.":                                         {"Ntitwashoboye kubika amakuru yawe. Ongera ugerageze.", "Impossible d’enregistrer votre participation. Réessayez."},
+		"We sent a 6-digit verification code to your email.":                                      {"Twohereje kode y’imibare itandatu kuri email yawe.", "Nous avons envoyé un code à six chiffres à votre adresse e-mail."},
+		"Start your entry again so we can verify your email.":                                     {"Ongera utangire kwiyandikisha kugira ngo twemeze email yawe.", "Recommencez votre inscription afin de vérifier votre e-mail."},
+		"That code is invalid or has expired. Request a new code.":                                {"Iyo kode ntiyemewe cyangwa igihe cyayo cyarangiye. Saba indi kode.", "Ce code est invalide ou expiré. Demandez-en un nouveau."},
+		"That code does not match. Check your email and try again.":                               {"Iyo kode si yo. Reba muri email yawe wongere ugerageze.", "Ce code ne correspond pas. Consultez votre e-mail et réessayez."},
+		"We could not verify this entry. Please try again.":                                       {"Ntitwashoboye kwemeza kwiyandikisha kwawe. Ongera ugerageze.", "Impossible de vérifier votre participation. Réessayez."},
+		"Email verified. Complete one verified task to unlock your official ticket.":              {"Email yawe yemejwe. Kora kimwe mu bisabwa kandi kigenzurwe kugira ngo ubone itike yawe.", "E-mail vérifié. Effectuez une action vérifiable pour obtenir votre billet officiel."},
+		"Verify your email before submitting evidence.":                                           {"Banza wemeze email yawe mbere yo kohereza icyemezo.", "Vérifiez votre e-mail avant d’envoyer une preuve."},
+		"Paste the full public Instagram post or reel URL.":                                       {"Shyiramo URL yuzuye ya post cyangwa reel ya Instagram ibonwa na bose.", "Collez l’URL complète de la publication ou du reel Instagram public."},
+		"We could not submit that evidence. Please try again.":                                    {"Ntitwashoboye kwakira icyo cyemezo. Ongera ugerageze.", "Impossible d’envoyer cette preuve. Réessayez."},
+		"Evidence received. An organiser will review the public post before awarding the ticket.": {"Icyemezo cyawe cyakiriwe. Abategura bazagenzura iyo post mbere yo gutanga itike.", "Preuve reçue. Les organisateurs vérifieront la publication avant d’accorder le billet."},
+	}
+	translated, ok := translations[message]
+	if !ok {
+		return message
+	}
+	if lang == "rw" {
+		return translated[0]
+	}
+	if lang == "fr" {
+		return translated[1]
+	}
+	return message
+}
 
 func drawEntryAllowed(ip string) bool {
 	drawEntryLimiter.Lock()
@@ -135,6 +171,9 @@ func (d *Deps) drawCampaignForPage(r *http.Request) (*db.DrawCampaign, error) {
 }
 
 func (d *Deps) renderDraw(w http.ResponseWriter, r *http.Request, p drawPage) {
+	lang := i18n.Resolve(r)
+	p.Error = localizeDrawMessage(lang, p.Error)
+	p.Info = localizeDrawMessage(lang, p.Info)
 	csrf := ensureDrawCSRF(w, r)
 	p.CSRF = csrf
 	if p.Campaign == nil {
@@ -181,7 +220,7 @@ func (d *Deps) renderDraw(w http.ResponseWriter, r *http.Request, p drawPage) {
 			p.Winners, _ = d.DB.Draw.Winners(r.Context(), p.Campaign.ID)
 		}
 	}
-	d.RenderWith(w, r, "draw", "RITF Draw", p, "bare", nil)
+	d.RenderWith(w, r, "draw", "Expo 2026 Draw", p, "bare", nil)
 }
 
 func (d *Deps) DrawPage(w http.ResponseWriter, r *http.Request) {
@@ -312,7 +351,7 @@ func (d *Deps) DrawVerify(w http.ResponseWriter, r *http.Request) {
 	}
 	entry, err := d.drawEntryFromCookie(r)
 	if err != nil {
-		d.renderDraw(w, r, drawPage{Error: "Start your entry again so we can verify your phone."})
+		d.renderDraw(w, r, drawPage{Error: "Start your entry again so we can verify your email."})
 		return
 	}
 	code := strings.TrimSpace(r.PostFormValue("code"))
@@ -323,7 +362,7 @@ func (d *Deps) DrawVerify(w http.ResponseWriter, r *http.Request) {
 	want := auth.HashToken(code)
 	if len(want) != len(entry.OTPHash) || subtle.ConstantTimeCompare(want, entry.OTPHash) != 1 {
 		_ = d.DB.Draw.FailOTP(r.Context(), entry.ID)
-		d.renderDraw(w, r, drawPage{Entry: entry, Error: "That code does not match. Check WhatsApp and try again."})
+		d.renderDraw(w, r, drawPage{Entry: entry, Error: "That code does not match. Check your email and try again."})
 		return
 	}
 	if err := d.DB.Draw.VerifyEntry(r.Context(), entry.ID); err != nil {
@@ -331,7 +370,7 @@ func (d *Deps) DrawVerify(w http.ResponseWriter, r *http.Request) {
 		d.renderDraw(w, r, drawPage{Entry: entry, Error: "We could not verify this entry. Please try again."})
 		return
 	}
-	http.Redirect(w, r, "/draw?info="+url.QueryEscape("Phone verified. Complete one verified task to unlock your official ticket."), http.StatusSeeOther)
+	http.Redirect(w, r, "/draw?info="+url.QueryEscape("Email verified. Complete one verified task to unlock your official ticket."), http.StatusSeeOther)
 }
 
 func validInstagramEvidence(raw string) bool {
@@ -351,7 +390,7 @@ func (d *Deps) DrawEvidence(w http.ResponseWriter, r *http.Request) {
 	}
 	entry, err := d.drawEntryFromCookie(r)
 	if err != nil || entry.VerifiedAt == nil {
-		d.renderDraw(w, r, drawPage{Error: "Verify your phone before submitting evidence."})
+		d.renderDraw(w, r, drawPage{Error: "Verify your email before submitting evidence."})
 		return
 	}
 	taskID, err := uuid.Parse(r.PostFormValue("task_id"))
@@ -419,7 +458,7 @@ func (d *Deps) AdminDraw(w http.ResponseWriter, r *http.Request) {
 	claims, _ := d.DB.Draw.AdminClaims(r.Context(), campaign.ID, 100)
 	winners, _ := d.DB.Draw.Winners(r.Context(), campaign.ID)
 	run, _ := d.DB.Draw.RunInfo(r.Context(), campaign.ID)
-	d.RenderApp(w, r, "admin_draw", "RITF draw", adminDrawPage{
+	d.RenderApp(w, r, "admin_draw", "Expo 2026 draw", adminDrawPage{
 		Campaign: campaign, Tasks: tasks, Stats: stats, Entries: entries,
 		Claims: claims, Winners: winners, Run: run, Status: status,
 	})
