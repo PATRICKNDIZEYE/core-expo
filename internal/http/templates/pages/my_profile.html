@@ -128,35 +128,45 @@
   <!-- Photos -->
   <div id="photos" class="rounded-lg bg-white border border-slate-soft shadow-card">
     <div class="px-5 py-4 border-b border-slate-soft">
-      <div class="text-xs uppercase tracking-widest text-slate-muted font-bold">Banner &amp; gallery images{{ if .Expo }} · {{ .Expo.ShortName }}{{ end }}</div>
+      <div class="text-xs uppercase tracking-widest text-slate-muted font-bold">{{ t .Lang "ph.h" }}{{ if .Expo }} · {{ .Expo.ShortName }}{{ end }}</div>
       <p class="text-[11px] text-slate-muted mt-0.5">{{ t .Lang "ph.sub" }}</p>
     </div>
-    <form method="post" action="/my/images" enctype="multipart/form-data" class="p-5">
-      <div class="grid gap-3 sm:grid-cols-[auto,1fr,1fr,auto] items-end">
+    <form id="banner-upload-form" method="post" action="/my/images" enctype="multipart/form-data" class="p-5">
+      <div class="grid gap-3 sm:grid-cols-[10rem,1fr,1fr,auto] items-end">
         <input type="hidden" name="csrf" value="{{ .CSRF }}" />
-        <img id="photo-preview" alt="" class="hidden h-16 w-16 rounded-lg object-cover border border-slate-soft bg-slate-bg" />
+        <input id="banner-crop-confirmed" type="hidden" name="crop_confirmed" value="0" />
+        <div>
+          <div class="text-xs font-semibold text-slate-ink">16:9 · 1600 × 900</div>
+          <div class="mt-1 relative aspect-[16/9] rounded-lg overflow-hidden border border-dashed border-slate-ring bg-slate-bg">
+            <img id="photo-preview" alt="" class="hidden absolute inset-0 h-full w-full object-cover" />
+            <div id="photo-placeholder" class="absolute inset-0 flex items-center justify-center text-[10px] font-bold uppercase tracking-widest text-slate-muted">Banner</div>
+          </div>
+        </div>
         <label class="block">
           <span class="text-xs font-semibold text-slate-ink">{{ t .Lang "ph.file" }} <span class="text-state-danger">*</span></span>
-          <input type="file" name="file" accept="image/jpeg,image/png,image/webp" required
-                 data-preview="#photo-preview"
+          <input id="banner-file" type="file" name="file" accept="image/jpeg,image/png,image/webp" required
                  class="mt-1 w-full text-sm text-slate-muted file:mr-3 file:rounded-md file:border-0 file:bg-brand-600 file:text-white file:text-sm file:font-semibold file:px-3.5 file:py-2 file:cursor-pointer hover:file:bg-brand-700" />
+          <span id="banner-ready" class="hidden mt-1 text-[11px] font-semibold text-state-success" data-ready="{{ t .Lang "ph.crop_ready" }}">{{ t .Lang "ph.crop_ready" }}</span>
         </label>
         <label class="block">
           <span class="text-xs font-semibold text-slate-ink">{{ t .Lang "ph.alt" }}</span>
           <input name="alt" placeholder="{{ t .Lang "ph.alt_ph" }}"
                  class="mt-1 w-full h-10 rounded-md border border-slate-ring bg-white px-3 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/40 focus:border-brand-600" />
         </label>
-        <button class="h-10 rounded-md bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold px-5 shadow-card transition">{{ t .Lang "ph.upload" }}</button>
+        <button id="banner-upload-button" disabled class="h-10 rounded-md bg-brand-600 hover:bg-brand-700 disabled:bg-slate-ring disabled:cursor-not-allowed text-white text-sm font-semibold px-5 shadow-card transition">{{ t .Lang "ph.upload" }}</button>
       </div>
     </form>
     {{ if .Page.Images }}
     <div class="px-5 pb-5 grid gap-4 grid-cols-2 sm:grid-cols-3">
-      {{ range .Page.Images }}
+      {{ range $ix, $image := .Page.Images }}
         <div class="rounded-lg border border-slate-soft overflow-hidden group">
-          <img src="{{ .URL }}" alt="{{ .Alt }}" loading="lazy" class="w-full aspect-[4/3] object-cover bg-slate-bg" />
+          <div class="relative">
+            <img src="{{ $image.URL }}" alt="{{ $image.Alt }}" loading="lazy" class="w-full aspect-[16/9] object-cover bg-slate-bg" />
+            {{ if eq $ix 0 }}<span class="absolute left-2 top-2 rounded-full bg-slate-deep/85 px-2 py-1 text-[9px] font-black uppercase tracking-wider text-white">{{ t $.Lang "ph.current" }}</span>{{ end }}
+          </div>
           <div class="p-2 flex items-center justify-between gap-2">
-            <span class="text-[10px] text-slate-muted truncate">{{ .Alt }}</span>
-            <form method="post" action="/my/images/{{ .ID }}/delete" class="shrink-0">
+            <span class="text-[10px] text-slate-muted truncate">{{ $image.Alt }}</span>
+            <form method="post" action="/my/images/{{ $image.ID }}/delete" class="shrink-0">
               <input type="hidden" name="csrf" value="{{ $.CSRF }}" />
               <button class="rounded-md border border-slate-soft bg-white hover:bg-red-50 hover:border-red-200 text-state-danger text-xs font-semibold px-2.5 py-1 transition"
                       onclick="return confirm('{{ t $.Lang "c.confirm_del" }}')">{{ t $.Lang "c.delete" }}</button>
@@ -174,5 +184,252 @@
     </div>
     {{ end }}
   </div>
+
+  <!-- The cropper is deliberately local and dependency-free so it still works
+       on slow event Wi-Fi after the page has loaded. -->
+  <div id="banner-crop-modal" class="hidden fixed inset-0 z-[80] bg-slate-deep/80 p-0 sm:p-5" role="dialog" aria-modal="true" aria-labelledby="banner-crop-title" aria-hidden="true">
+    <div class="mx-auto flex h-full w-full max-w-3xl flex-col bg-white sm:h-auto sm:max-h-full sm:rounded-xl sm:shadow-elev">
+      <div class="flex items-start justify-between gap-4 border-b border-slate-soft px-4 py-4 sm:px-6">
+        <div>
+          <h2 id="banner-crop-title" class="text-lg font-black tracking-tight text-slate-ink">{{ t .Lang "ph.crop_title" }}</h2>
+          <p class="mt-1 max-w-xl text-xs leading-relaxed text-slate-muted">{{ t .Lang "ph.crop_help" }}</p>
+        </div>
+        <button id="banner-crop-close" type="button" class="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-slate-soft text-xl text-slate-muted hover:bg-slate-bg" aria-label="{{ t .Lang "ph.crop_cancel" }}">&times;</button>
+      </div>
+      <div class="flex min-h-0 flex-1 flex-col px-4 py-4 sm:px-6">
+        <div class="relative overflow-hidden rounded-lg bg-slate-deep shadow-inner">
+          <canvas id="banner-crop-canvas" width="960" height="540" class="block aspect-[16/9] w-full cursor-move touch-none" aria-label="{{ t .Lang "ph.crop_title" }}"></canvas>
+          <div class="pointer-events-none absolute inset-0 rounded-lg border-2 border-white/80 shadow-[inset_0_0_0_1px_rgba(0,0,0,.25)]"></div>
+          <span class="pointer-events-none absolute bottom-2 right-2 rounded-full bg-slate-deep/70 px-2 py-1 text-[9px] font-black tracking-wider text-white">16:9</span>
+        </div>
+        <label class="mt-5 block">
+          <span class="flex items-center justify-between text-xs font-bold text-slate-ink"><span>{{ t .Lang "ph.zoom" }}</span><output id="banner-zoom-value">100%</output></span>
+          <input id="banner-zoom" type="range" min="100" max="300" value="100" step="1" class="mt-2 h-2 w-full cursor-pointer accent-brand-600" />
+        </label>
+      </div>
+      <div class="grid grid-cols-2 gap-3 border-t border-slate-soft bg-slate-bg/60 px-4 py-4 sm:flex sm:justify-end sm:px-6">
+        <button id="banner-crop-cancel" type="button" class="h-11 rounded-md border border-slate-ring bg-white px-5 text-sm font-bold text-slate-ink hover:bg-slate-bg">{{ t .Lang "ph.crop_cancel" }}</button>
+        <button id="banner-crop-use" type="button" class="h-11 rounded-md bg-brand-600 px-5 text-sm font-bold text-white shadow-card hover:bg-brand-700">{{ t .Lang "ph.crop_use" }}</button>
+      </div>
+    </div>
+  </div>
 </section>
+
+<script>
+(function () {
+  var input = document.getElementById('banner-file');
+  var form = document.getElementById('banner-upload-form');
+  var modal = document.getElementById('banner-crop-modal');
+  var canvas = document.getElementById('banner-crop-canvas');
+  var ctx = canvas.getContext('2d');
+  var zoomInput = document.getElementById('banner-zoom');
+  var zoomValue = document.getElementById('banner-zoom-value');
+  var useButton = document.getElementById('banner-crop-use');
+  var uploadButton = document.getElementById('banner-upload-button');
+  var confirmed = document.getElementById('banner-crop-confirmed');
+  var preview = document.getElementById('photo-preview');
+  var placeholder = document.getElementById('photo-placeholder');
+  var ready = document.getElementById('banner-ready');
+  var image = new Image();
+  var sourceURL = '';
+  var previewURL = '';
+  var baseScale = 1;
+  var zoom = 1;
+  var offsetX = 0;
+  var offsetY = 0;
+  var pointers = new Map();
+  var lastPoint = null;
+  var pinchStart = null;
+  var priorOverflow = '';
+
+  function clampPosition() {
+    var width = image.naturalWidth * baseScale * zoom;
+    var height = image.naturalHeight * baseScale * zoom;
+    var maxX = Math.max(0, (width - canvas.width) / 2);
+    var maxY = Math.max(0, (height - canvas.height) / 2);
+    offsetX = Math.max(-maxX, Math.min(maxX, offsetX));
+    offsetY = Math.max(-maxY, Math.min(maxY, offsetY));
+  }
+
+  function draw() {
+    if (!image.naturalWidth) return;
+    clampPosition();
+    var width = image.naturalWidth * baseScale * zoom;
+    var height = image.naturalHeight * baseScale * zoom;
+    var x = (canvas.width - width) / 2 + offsetX;
+    var y = (canvas.height - height) / 2 + offsetY;
+    ctx.fillStyle = '#2a1a0e';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(image, x, y, width, height);
+  }
+
+  function setZoom(nextZoom) {
+    zoom = Math.max(1, Math.min(3, nextZoom));
+    zoomInput.value = String(Math.round(zoom * 100));
+    zoomValue.value = Math.round(zoom * 100) + '%';
+    zoomValue.textContent = zoomValue.value;
+    draw();
+  }
+
+  function openCropper(file) {
+    if (sourceURL) URL.revokeObjectURL(sourceURL);
+    sourceURL = URL.createObjectURL(file);
+    image.onload = function () {
+      baseScale = Math.max(canvas.width / image.naturalWidth, canvas.height / image.naturalHeight);
+      offsetX = 0;
+      offsetY = 0;
+      setZoom(1);
+      modal.classList.remove('hidden');
+      modal.setAttribute('aria-hidden', 'false');
+      priorOverflow = document.body.style.overflow;
+      document.body.style.overflow = 'hidden';
+      useButton.focus();
+    };
+    image.onerror = function () {
+      resetSelection();
+      window.alert('This image could not be opened. Please choose a JPG, PNG or WebP photo.');
+    };
+    image.src = sourceURL;
+  }
+
+  function closeCropper(keepSelection) {
+    modal.classList.add('hidden');
+    modal.setAttribute('aria-hidden', 'true');
+    document.body.style.overflow = priorOverflow;
+    pointers.clear();
+    lastPoint = null;
+    pinchStart = null;
+    if (!keepSelection) resetSelection();
+  }
+
+  function resetSelection() {
+    input.value = '';
+    confirmed.value = '0';
+    uploadButton.disabled = true;
+    ready.classList.add('hidden');
+    preview.classList.add('hidden');
+    placeholder.classList.remove('hidden');
+    if (previewURL) URL.revokeObjectURL(previewURL);
+    previewURL = '';
+  }
+
+  input.addEventListener('change', function () {
+    var file = input.files && input.files[0];
+    confirmed.value = '0';
+    uploadButton.disabled = true;
+    ready.classList.add('hidden');
+    if (!file) return;
+    if (!/^image\/(jpeg|png|webp)$/.test(file.type)) {
+      resetSelection();
+      window.alert('Please choose a JPG, PNG or WebP photo.');
+      return;
+    }
+    openCropper(file);
+  });
+
+  zoomInput.addEventListener('input', function () {
+    setZoom(Number(zoomInput.value) / 100);
+  });
+
+  canvas.addEventListener('pointerdown', function (event) {
+    event.preventDefault();
+    canvas.setPointerCapture(event.pointerId);
+    pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    if (pointers.size === 1) lastPoint = { x: event.clientX, y: event.clientY };
+    if (pointers.size === 2) {
+      var points = Array.from(pointers.values());
+      pinchStart = { distance: Math.hypot(points[0].x - points[1].x, points[0].y - points[1].y), zoom: zoom };
+    }
+  });
+
+  canvas.addEventListener('pointermove', function (event) {
+    if (!pointers.has(event.pointerId)) return;
+    event.preventDefault();
+    pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    if (pointers.size === 2 && pinchStart) {
+      var points = Array.from(pointers.values());
+      var distance = Math.hypot(points[0].x - points[1].x, points[0].y - points[1].y);
+      if (pinchStart.distance > 0) setZoom(pinchStart.zoom * distance / pinchStart.distance);
+      return;
+    }
+    if (pointers.size === 1 && lastPoint) {
+      var rect = canvas.getBoundingClientRect();
+      offsetX += (event.clientX - lastPoint.x) * canvas.width / rect.width;
+      offsetY += (event.clientY - lastPoint.y) * canvas.height / rect.height;
+      lastPoint = { x: event.clientX, y: event.clientY };
+      draw();
+    }
+  });
+
+  function endPointer(event) {
+    pointers.delete(event.pointerId);
+    pinchStart = null;
+    if (pointers.size === 1) {
+      var point = Array.from(pointers.values())[0];
+      lastPoint = { x: point.x, y: point.y };
+    } else {
+      lastPoint = null;
+    }
+  }
+  canvas.addEventListener('pointerup', endPointer);
+  canvas.addEventListener('pointercancel', endPointer);
+
+  useButton.addEventListener('click', function () {
+    useButton.disabled = true;
+    var output = document.createElement('canvas');
+    output.width = 1600;
+    output.height = 900;
+    var outputCtx = output.getContext('2d');
+    var factor = output.width / canvas.width;
+    var width = image.naturalWidth * baseScale * zoom;
+    var height = image.naturalHeight * baseScale * zoom;
+    var x = (canvas.width - width) / 2 + offsetX;
+    var y = (canvas.height - height) / 2 + offsetY;
+    outputCtx.fillStyle = '#ffffff';
+    outputCtx.fillRect(0, 0, output.width, output.height);
+    outputCtx.drawImage(image, x * factor, y * factor, width * factor, height * factor);
+    output.toBlob(function (blob) {
+      useButton.disabled = false;
+      if (!blob) {
+        window.alert('The crop could not be saved. Please try another photo.');
+        return;
+      }
+      try {
+        var originalName = (input.files[0] && input.files[0].name) || 'profile-banner';
+        var safeName = originalName.replace(/\.[^.]+$/, '').replace(/[^a-zA-Z0-9_-]+/g, '-');
+        var cropped = new File([blob], safeName + '-1600x900.jpg', { type: 'image/jpeg', lastModified: Date.now() });
+        var transfer = new DataTransfer();
+        transfer.items.add(cropped);
+        input.files = transfer.files;
+      } catch (error) {
+        window.alert('Your browser could not attach the crop. Please update it and try again.');
+        return;
+      }
+      if (previewURL) URL.revokeObjectURL(previewURL);
+      previewURL = URL.createObjectURL(blob);
+      preview.src = previewURL;
+      preview.classList.remove('hidden');
+      placeholder.classList.add('hidden');
+      confirmed.value = '1';
+      uploadButton.disabled = false;
+      ready.classList.remove('hidden');
+      closeCropper(true);
+    }, 'image/jpeg', 0.9);
+  });
+
+  document.getElementById('banner-crop-close').addEventListener('click', function () { closeCropper(false); });
+  document.getElementById('banner-crop-cancel').addEventListener('click', function () { closeCropper(false); });
+  modal.addEventListener('click', function (event) { if (event.target === modal) closeCropper(false); });
+  document.addEventListener('keydown', function (event) {
+    if (event.key === 'Escape' && !modal.classList.contains('hidden')) closeCropper(false);
+  });
+  form.addEventListener('submit', function (event) {
+    if (confirmed.value !== '1') {
+      event.preventDefault();
+      if (input.files && input.files[0]) openCropper(input.files[0]);
+      else input.focus();
+    }
+  });
+})();
+</script>
 {{ end }}

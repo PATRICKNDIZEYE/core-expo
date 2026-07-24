@@ -195,7 +195,9 @@ Exhibitors can edit:
 - Phone, WhatsApp, email, website and business hours.
 - Required location.
 - Instagram, Facebook, X and TikTok.
-- Logo and ordered banner/gallery images.
+- Logo and ordered banner/gallery images. Banner uploads open a mobile-friendly
+  16:9 crop editor with drag and zoom controls, export at 1600×900, and become
+  the current banner while the previous banner remains in the gallery.
 
 ### Product catalogue
 

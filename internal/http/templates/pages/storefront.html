@@ -147,7 +147,7 @@
 {{ if .Page.Images }}
 <section class="mt-8">
   <h2 class="text-[11px] uppercase tracking-widest text-slate-muted font-bold">{{ t .Lang "sf.gallery" }}</h2>
-  <div class="mt-3 relative aspect-[16/9] sm:aspect-[2/1] rounded-lg overflow-hidden border border-slate-soft bg-slate-bg shadow-card"
+  <div class="mt-3 relative aspect-[16/9] rounded-lg overflow-hidden border border-slate-soft bg-slate-bg shadow-card"
        x-data="{ i: 0, n: {{ len .Page.Images }}, timer: null, play() { if (this.n > 1) this.timer = setInterval(() => this.i = (this.i + 1) % this.n, 4000) }, go(k) { clearInterval(this.timer); this.i = k; this.play() } }"
        x-init="play()">
     {{ range $ix, $im := .Page.Images }}

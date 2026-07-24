@@ -6,6 +6,8 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"image"
+	_ "image/jpeg"
 	"io"
 	"mime/multipart"
 	"net/http"
@@ -155,17 +157,19 @@ var allowedMime = map[string]string{
 }
 
 var errBadImageType = errors.New("unsupported image type")
+var errBannerNeedsCrop = errors.New("banner must be cropped to 1600x900 JPEG")
 
 // saveUpload stores the multipart file under UploadDir/<exhibitor>/ and returns
 // its public /uploads/... URL. Returns ("", nil) when the field was left empty.
 func (d *Deps) saveUpload(r *http.Request, exhibitorID string, field string) (string, error) {
-	_, hdr, err := r.FormFile(field)
+	file, hdr, err := r.FormFile(field)
 	if errors.Is(err, http.ErrMissingFile) {
 		return "", nil
 	}
 	if err != nil {
 		return "", err
 	}
+	_ = file.Close()
 	return d.saveUploadHeader(hdr, exhibitorID)
 }
 
@@ -217,6 +221,26 @@ func (d *Deps) saveUploadHeader(hdr *multipart.FileHeader, exhibitorID string) (
 		return "", err
 	}
 	return "/uploads/" + exhibitorID + "/" + filename, nil
+}
+
+// validateCroppedBanner is the server-side guard for the profile cropper. The
+// browser always exports a 1600x900 JPEG; checking it here prevents uncropped
+// originals (or clients with failed JavaScript) from reintroducing banners
+// that are clipped differently on visitors' phones.
+func validateCroppedBanner(hdr *multipart.FileHeader) error {
+	if hdr.Header.Get("Content-Type") != "image/jpeg" {
+		return errBannerNeedsCrop
+	}
+	file, err := hdr.Open()
+	if err != nil {
+		return err
+	}
+	defer file.Close()
+	cfg, format, err := image.DecodeConfig(file)
+	if err != nil || format != "jpeg" || cfg.Width != 1600 || cfg.Height != 900 {
+		return errBannerNeedsCrop
+	}
+	return nil
 }
 
 // parseVariants reads the parallel variant_label / variant_price form arrays.
@@ -665,6 +689,25 @@ func (d *Deps) MyImageUpload(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "upload too large", http.StatusRequestEntityTooLarge)
 		return
 	}
+	file, hdr, err := r.FormFile("file")
+	if errors.Is(err, http.ErrMissingFile) {
+		http.Redirect(w, r, "/my/profile?flash=Please+choose+a+photo#photos", http.StatusSeeOther)
+		return
+	}
+	if err != nil {
+		http.Error(w, "could not read upload", http.StatusBadRequest)
+		return
+	}
+	_ = file.Close()
+	if err := validateCroppedBanner(hdr); err != nil {
+		if errors.Is(err, errBannerNeedsCrop) {
+			http.Redirect(w, r, "/my/profile?flash=Please+crop+the+banner+before+uploading#photos", http.StatusSeeOther)
+			return
+		}
+		d.Log.Error("validate banner upload", "err", err)
+		http.Error(w, "could not read image", http.StatusBadRequest)
+		return
+	}
 	url, err := d.saveUpload(r, e.ID.String(), "file")
 	if err != nil {
 		if errors.Is(err, errBadImageType) {
@@ -681,8 +724,18 @@ func (d *Deps) MyImageUpload(w http.ResponseWriter, r *http.Request) {
 	}
 	alt := strings.TrimSpace(r.PostFormValue("alt"))
 	sort, _ := strconv.Atoi(r.PostFormValue("sort_order"))
-	_, _ = d.DB.Exhibitors.AddImage(r.Context(), e.ID, url, alt, sort)
-	http.Redirect(w, r, "/my/profile?flash=Uploaded#photos", http.StatusSeeOther)
+	image, err := d.DB.Exhibitors.AddImage(r.Context(), e.ID, url, alt, sort)
+	if err != nil {
+		d.Log.Error("add banner image", "err", err)
+		http.Error(w, "server error", http.StatusInternalServerError)
+		return
+	}
+	if err := d.DB.Exhibitors.SetBannerImage(r.Context(), image.ID, e.ID); err != nil {
+		d.Log.Error("set profile banner", "err", err)
+		http.Error(w, "server error", http.StatusInternalServerError)
+		return
+	}
+	http.Redirect(w, r, "/my/profile?flash=Banner+published#photos", http.StatusSeeOther)
 }
 
 func (d *Deps) MyImageDelete(w http.ResponseWriter, r *http.Request) {

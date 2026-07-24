@@ -780,6 +780,26 @@ func (r *ExhibitorRepo) AddImage(ctx context.Context, exhibitorID uuid.UUID, url
 	return im, err
 }
 
+// SetBannerImage makes an image the first profile image. The visitor guide
+// treats that first image as the stand banner; the remaining images retain
+// their relative gallery order.
+func (r *ExhibitorRepo) SetBannerImage(ctx context.Context, id int, exhibitorID uuid.UUID) error {
+	_, err := r.Pool.Exec(ctx, `
+		WITH ranked AS (
+			SELECT id,
+			       row_number() OVER (
+				 ORDER BY CASE WHEN id = $1 THEN 0 ELSE 1 END, sort_order, id
+			       )::integer - 1 AS new_sort
+			FROM exhibitor_images
+			WHERE exhibitor_id = $2
+		)
+		UPDATE exhibitor_images AS image
+		SET sort_order = ranked.new_sort
+		FROM ranked
+		WHERE image.id = ranked.id`, id, exhibitorID)
+	return err
+}
+
 func (r *ExhibitorRepo) DeleteImage(ctx context.Context, id int, exhibitorID uuid.UUID) error {
 	_, err := r.Pool.Exec(ctx, `DELETE FROM exhibitor_images WHERE id = $1 AND exhibitor_id = $2`, id, exhibitorID)
 	return err
