@@ -146,6 +146,7 @@ Each approved exhibitor receives a short, shareable URL such as:
 
 The one-screen digital card can show:
 
+- The yoInfo magenta brand palette, led by `#C1027D`.
 - Business logo, name, tagline, category and description.
 - Phone, WhatsApp, email, required business location and website.
 - Instagram, Facebook, X and TikTok links.
