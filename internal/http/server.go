@@ -107,6 +107,9 @@ func (s *Server) Handler() http.Handler {
 		r.Get("/deal", h.DealCreateForm)
 		r.Post("/deal", h.DealCreateSubmit)
 		r.Get("/deal/saved/{token}", h.DealSaved)
+		r.Post("/deal/saved/{token}/pay", h.DealBoostPay)
+		r.Get("/deal/saved/{token}/status", h.DealBoostStatus)
+		r.Get("/deal/saved/{token}/return", h.DealBoostReturn)
 	})
 
 	// Legacy pre-multi-expo URLs (printed QR codes, old links, bookmarks)
@@ -212,6 +215,8 @@ func (s *Server) Handler() http.Handler {
 		r.Post("/exhibitors/{id}/assign", h.AdminAssignBooth)
 		r.Post("/exhibitors/{id}/impersonate", h.AdminImpersonate)
 		r.Get("/payments", h.AdminPayments)
+		r.Get("/boosts", h.AdminBoosts)
+		r.Post("/boosts/{id}/status", h.AdminBoostStatus)
 		r.Get("/booths", h.AdminBooths)
 		r.Get("/booths/plan", h.AdminBoothsPlan)
 		r.Get("/floorplan", h.AdminFloorplan)

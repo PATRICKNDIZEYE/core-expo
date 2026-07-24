@@ -19,19 +19,30 @@ type DealDraftRepo struct{ Pool *pgxpool.Pool }
 func NewDealDraftRepo(pool *pgxpool.Pool) *DealDraftRepo { return &DealDraftRepo{Pool: pool} }
 
 type DealDraftInput struct {
-	ExpoID        string
-	Business      string
-	Body          string
-	Details       string
-	Badge         string
-	Accent        string
-	ValidUntil    *time.Time
-	BoostChannels []string
+	ExpoID               string
+	Business             string
+	Body                 string
+	Details              string
+	Badge                string
+	Accent               string
+	ValidUntil           *time.Time
+	BoostChannels        []string
+	BoostSubtotalRWF     int64
+	BoostDiscountPercent int
+	BoostDiscountRWF     int64
+	BoostTotalRWF        int64
+	SubscriberUserID     *uuid.UUID
 }
 
 func (r *DealDraftRepo) Create(ctx context.Context, in DealDraftInput) (domain.DealDraft, error) {
+	tx, err := r.Pool.Begin(ctx)
+	if err != nil {
+		return domain.DealDraft{}, err
+	}
+	defer tx.Rollback(ctx)
+
 	var d domain.DealDraft
-	err := r.Pool.QueryRow(ctx, `
+	err = tx.QueryRow(ctx, `
 		INSERT INTO deal_drafts (expo_id, business_name, body, details, badge, accent, valid_until, boost_channels)
 		VALUES ($1,$2,$3,$4,$5,$6,$7,$8)
 		RETURNING token, expo_id, business_name, body, details, badge, accent,
@@ -39,7 +50,25 @@ func (r *DealDraftRepo) Create(ctx context.Context, in DealDraftInput) (domain.D
 		in.ExpoID, in.Business, in.Body, in.Details, in.Badge, in.Accent, in.ValidUntil, in.BoostChannels,
 	).Scan(&d.Token, &d.ExpoID, &d.BusinessName, &d.Body, &d.Details, &d.Badge,
 		&d.Accent, &d.ValidUntil, &d.ClaimedExhibitorID, &d.ClaimedAt, &d.CreatedAt, &d.ExpiresAt, &d.BoostChannels)
-	return d, err
+	if err != nil {
+		return d, err
+	}
+	if len(in.BoostChannels) > 0 {
+		_, err = tx.Exec(ctx, `
+			INSERT INTO deal_boost_orders
+			       (draft_token, expo_id, subscriber_user_id, channels, subtotal_rwf,
+			        discount_percent, discount_rwf, total_rwf)
+			VALUES ($1,$2,$3,$4,$5,$6,$7,$8)`,
+			d.Token, in.ExpoID, in.SubscriberUserID, in.BoostChannels, in.BoostSubtotalRWF,
+			in.BoostDiscountPercent, in.BoostDiscountRWF, in.BoostTotalRWF)
+		if err != nil {
+			return d, err
+		}
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return d, err
+	}
+	return d, nil
 }
 
 // OpenByToken returns a live, unclaimed draft. Claimed and expired tokens are
@@ -96,6 +125,33 @@ func (r *DealDraftRepo) Claim(ctx context.Context, token, exhibitorID uuid.UUID)
 		return ErrNotFound
 	}
 
+	// A priced boost selection is never converted into a KT fulfilment request
+	// until its frozen order has been paid. This protects against users jumping
+	// directly to the registration URL and bypassing checkout.
+	var boostOrderID *uuid.UUID
+	boostRequestStatus := "requested"
+	if len(d.BoostChannels) > 0 {
+		var id uuid.UUID
+		var paymentStatus, fulfilmentStatus string
+		if err := tx.QueryRow(ctx, `
+			SELECT id, payment_status, fulfilment_status
+			FROM deal_boost_orders WHERE draft_token=$1 FOR UPDATE`, token,
+		).Scan(&id, &paymentStatus, &fulfilmentStatus); err != nil {
+			if errors.Is(err, pgx.ErrNoRows) {
+				return ErrConflict
+			}
+			return err
+		}
+		if paymentStatus != "SUCCESS" {
+			return ErrConflict
+		}
+		boostOrderID = &id
+		switch fulfilmentStatus {
+		case "scheduled", "completed", "cancelled":
+			boostRequestStatus = fulfilmentStatus
+		}
+	}
+
 	var offerID int
 	if err := tx.QueryRow(ctx, `
 		INSERT INTO offers (exhibitor_id, body, details, image_url, badge, accent, valid_until, sort_order)
@@ -105,7 +161,10 @@ func (r *DealDraftRepo) Claim(ctx context.Context, token, exhibitorID uuid.UUID)
 		return err
 	}
 	if len(d.BoostChannels) > 0 {
-		if _, err := tx.Exec(ctx, `INSERT INTO offer_boost_requests (offer_id, channels) VALUES ($1,$2)`, offerID, d.BoostChannels); err != nil {
+		if _, err := tx.Exec(ctx, `INSERT INTO offer_boost_requests (offer_id, channels, status) VALUES ($1,$2,$3)`, offerID, d.BoostChannels, boostRequestStatus); err != nil {
+			return err
+		}
+		if _, err := tx.Exec(ctx, `UPDATE deal_boost_orders SET offer_id=$2, updated_at=now() WHERE id=$1`, *boostOrderID, offerID); err != nil {
 			return err
 		}
 	}

@@ -1,0 +1,105 @@
+{{ define "content" }}
+<section class="space-y-5">
+  <div>
+    <div class="text-[11px] font-bold uppercase tracking-widest text-slate-muted">Kigali Today fulfilment</div>
+    <h1 class="mt-1 text-xl font-black tracking-tight text-slate-ink">Paid deal boosts</h1>
+    <p class="mt-0.5 text-sm text-slate-muted">See the exact customer message, services purchased, amount paid and delivery status. The default queue contains confirmed payments only.</p>
+  </div>
+
+  <div class="grid grid-cols-2 gap-3 lg:grid-cols-5">
+    <div class="rounded-lg border border-slate-soft bg-white p-4 shadow-card lg:col-span-2"><div class="text-[10px] font-bold uppercase tracking-wider text-slate-muted">Boost revenue</div><div class="mt-1 text-2xl font-black">RWF {{ .Page.CollectedFmt }}</div></div>
+    <div class="rounded-lg border border-emerald-100 bg-emerald-50 p-4"><div class="text-[10px] font-bold uppercase tracking-wider text-emerald-700">Paid orders</div><div class="mt-1 text-2xl font-black text-emerald-900">{{ .Page.Totals.Paid }}</div></div>
+    <div class="rounded-lg border border-fuchsia-100 bg-fuchsia-50 p-4"><div class="text-[10px] font-bold uppercase tracking-wider text-fuchsia-700">Ready for KT</div><div class="mt-1 text-2xl font-black text-fuchsia-900">{{ .Page.Totals.Ready }}</div></div>
+    <div class="rounded-lg border border-amber-100 bg-amber-50 p-4"><div class="text-[10px] font-bold uppercase tracking-wider text-amber-700">Pending payment</div><div class="mt-1 text-2xl font-black text-amber-900">{{ .Page.Totals.Pending }}</div></div>
+  </div>
+
+  <div class="flex flex-wrap items-center gap-2 text-xs">
+    <span class="mr-1 font-bold text-slate-muted">Payment:</span>
+    <a href="/admin/boosts?payment=SUCCESS" class="rounded-md border px-3 py-1.5 font-bold {{ if eq .Page.PaymentStatus "SUCCESS" }}border-slate-ink bg-slate-ink text-white{{ else }}border-slate-soft bg-white{{ end }}">Paid</a>
+    <a href="/admin/boosts?payment=PENDING" class="rounded-md border px-3 py-1.5 font-bold {{ if eq .Page.PaymentStatus "PENDING" }}border-slate-ink bg-slate-ink text-white{{ else }}border-slate-soft bg-white{{ end }}">Pending</a>
+    <a href="/admin/boosts?payment=FAILED" class="rounded-md border px-3 py-1.5 font-bold {{ if eq .Page.PaymentStatus "FAILED" }}border-slate-ink bg-slate-ink text-white{{ else }}border-slate-soft bg-white{{ end }}">Failed</a>
+    <a href="/admin/boosts?payment=UNPAID" class="rounded-md border px-3 py-1.5 font-bold {{ if eq .Page.PaymentStatus "UNPAID" }}border-slate-ink bg-slate-ink text-white{{ else }}border-slate-soft bg-white{{ end }}">Not started</a>
+    <a href="/admin/boosts?payment=" class="rounded-md border px-3 py-1.5 font-bold {{ if eq .Page.PaymentStatus "" }}border-slate-ink bg-slate-ink text-white{{ else }}border-slate-soft bg-white{{ end }}">All</a>
+  </div>
+
+  <form method="get" action="/admin/boosts" class="flex flex-wrap items-end gap-3 rounded-lg border border-slate-soft bg-white p-3 text-xs">
+    <input type="hidden" name="payment" value="{{ .Page.PaymentStatus }}" />
+    <label><span class="block text-[10px] font-black uppercase tracking-wide text-slate-muted">Service purchased</span>
+      <select name="channel" class="mt-1 rounded-md border-slate-soft py-1.5 text-xs font-bold">
+        <option value="">All services</option>
+        <option value="kt_press" {{ if eq .Page.Channel "kt_press" }}selected{{ end }}>KT Press</option>
+        <option value="kt_radio" {{ if eq .Page.Channel "kt_radio" }}selected{{ end }}>KT Radio</option>
+        <option value="kigali_today" {{ if eq .Page.Channel "kigali_today" }}selected{{ end }}>Kigali Today</option>
+        <option value="socials" {{ if eq .Page.Channel "socials" }}selected{{ end }}>All social channels</option>
+      </select>
+    </label>
+    <label><span class="block text-[10px] font-black uppercase tracking-wide text-slate-muted">KT status</span>
+      <select name="fulfilment" class="mt-1 rounded-md border-slate-soft py-1.5 text-xs font-bold">
+        <option value="">Every status</option>
+        <option value="ready" {{ if eq .Page.FulfilmentStatus "ready" }}selected{{ end }}>Ready</option>
+        <option value="scheduled" {{ if eq .Page.FulfilmentStatus "scheduled" }}selected{{ end }}>Scheduled</option>
+        <option value="completed" {{ if eq .Page.FulfilmentStatus "completed" }}selected{{ end }}>Completed</option>
+        <option value="cancelled" {{ if eq .Page.FulfilmentStatus "cancelled" }}selected{{ end }}>Cancelled</option>
+      </select>
+    </label>
+    <button class="rounded-md bg-slate-ink px-4 py-2 font-bold text-white">Apply filters</button>
+  </form>
+
+  {{ if .Page.Rows }}
+  <div class="space-y-3">
+    {{ range .Page.Rows }}
+    <article class="rounded-lg border border-slate-soft bg-white p-4 shadow-card sm:p-5">
+      <div class="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+        <div class="min-w-0 flex-1">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="rounded-full px-2 py-0.5 text-[10px] font-black uppercase {{ if eq .PaymentStatus "SUCCESS" }}bg-emerald-100 text-emerald-800{{ else if eq .PaymentStatus "PENDING" }}bg-amber-100 text-amber-800{{ else }}bg-slate-bg text-slate-muted{{ end }}">{{ .PaymentStatus }}</span>
+            <span class="rounded-full bg-fuchsia-50 px-2 py-0.5 text-[10px] font-black uppercase text-fuchsia-800">{{ .FulfilmentStatus }}</span>
+            {{ if .DiscountRWF }}<span class="rounded-full bg-brand-50 px-2 py-0.5 text-[10px] font-black uppercase text-brand-700">Member −{{ .DiscountPercent }}%</span>{{ end }}
+          </div>
+          <div class="mt-2 text-xs font-bold text-slate-muted">{{ .BusinessName }}</div>
+          <h2 class="mt-0.5 text-base font-black leading-snug text-slate-ink">{{ .Body }}</h2>
+          {{ if .Details }}<p class="mt-1 whitespace-pre-line text-sm leading-6 text-slate-muted">{{ .Details }}</p>{{ end }}
+          <div class="mt-3 flex flex-wrap gap-1.5">
+            {{ range .Channels }}<span class="rounded-md border border-fuchsia-100 bg-fuchsia-50 px-2 py-1 text-[10px] font-black text-fuchsia-800">{{ if eq . "kt_press" }}KT Press{{ else if eq . "kt_radio" }}KT Radio{{ else if eq . "kigali_today" }}Kigali Today{{ else }}All social channels{{ end }}</span>{{ end }}
+          </div>
+        </div>
+
+        <div class="w-full shrink-0 rounded-lg border border-slate-soft bg-slate-bg p-3 text-xs lg:w-72">
+          <dl class="space-y-1.5">
+            <div class="flex justify-between"><dt class="text-slate-muted">Total paid</dt><dd class="text-sm font-black text-slate-ink">{{ rwf .TotalRWF }} RWF</dd></div>
+            {{ if .DiscountRWF }}<div class="flex justify-between"><dt class="text-slate-muted">Before discount</dt><dd class="font-bold">{{ rwf .SubtotalRWF }} RWF</dd></div>{{ end }}
+            <div class="flex justify-between gap-3"><dt class="text-slate-muted">Payer</dt><dd class="truncate font-bold text-right">{{ if .PayerName }}{{ .PayerName }}{{ else }}—{{ end }}</dd></div>
+            <div class="flex justify-between gap-3"><dt class="text-slate-muted">Phone</dt><dd class="font-mono font-bold">{{ if .MSISDN }}+{{ .MSISDN }}{{ else }}—{{ end }}</dd></div>
+            {{ if .PayerEmail }}<div class="flex justify-between gap-3"><dt class="text-slate-muted">Email</dt><dd class="max-w-44 truncate font-bold" title="{{ .PayerEmail }}">{{ .PayerEmail }}</dd></div>{{ end }}
+            <div class="flex justify-between gap-3"><dt class="text-slate-muted">Method</dt><dd class="font-bold uppercase">{{ if .Method }}{{ .Method }}{{ else }}—{{ end }}</dd></div>
+            <div class="flex justify-between gap-3"><dt class="text-slate-muted">Reference</dt><dd class="max-w-40 truncate font-mono font-bold" title="{{ if .RefID }}{{ .RefID }}{{ else }}{{ .CustomerRef }}{{ end }}">{{ if .RefID }}{{ .RefID }}{{ else if .CustomerRef }}{{ .CustomerRef }}{{ else }}—{{ end }}</dd></div>
+            <div class="flex justify-between"><dt class="text-slate-muted">Paid</dt><dd class="font-bold">{{ if .PaidAt }}{{ .PaidAt.Format "02 Jan · 15:04" }}{{ else }}—{{ end }}</dd></div>
+          </dl>
+          {{ if eq .PaymentStatus "SUCCESS" }}
+          <form method="post" action="/admin/boosts/{{ .ID }}/status" class="mt-3 border-t border-slate-soft pt-3">
+            <input type="hidden" name="csrf" value="{{ $.CSRF }}" />
+            <label class="text-[10px] font-black uppercase tracking-wide text-slate-muted">KT delivery status</label>
+            <div class="mt-1.5 flex gap-2">
+              <select name="status" class="min-w-0 flex-1 rounded-md border-slate-soft bg-white py-1.5 text-xs font-bold">
+                <option value="ready" {{ if eq .FulfilmentStatus "ready" }}selected{{ end }}>Ready</option>
+                <option value="scheduled" {{ if eq .FulfilmentStatus "scheduled" }}selected{{ end }}>Scheduled</option>
+                <option value="completed" {{ if eq .FulfilmentStatus "completed" }}selected{{ end }}>Completed</option>
+                <option value="cancelled" {{ if eq .FulfilmentStatus "cancelled" }}selected{{ end }}>Cancelled</option>
+              </select>
+              <button class="rounded-md bg-slate-ink px-3 py-1.5 font-bold text-white">Save</button>
+            </div>
+          </form>
+          {{ end }}
+        </div>
+      </div>
+    </article>
+    {{ end }}
+  </div>
+  {{ else }}
+  <div class="rounded-lg border border-dashed border-slate-ring bg-white p-10 text-center">
+    <div class="font-black text-slate-ink">No matching boost orders</div>
+    <p class="mt-1 text-sm text-slate-muted">Paid customer requests will appear here immediately after XentriPay confirmation.</p>
+  </div>
+  {{ end }}
+</section>
+{{ end }}

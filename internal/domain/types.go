@@ -221,6 +221,46 @@ type DealDraft struct {
 	BoostChannels      []string
 }
 
+// DealBoostOrder is a frozen quote for paid distribution of one QR-funnel
+// deal. The selected channels and prices never change after the draft is
+// submitted, which keeps payment reconciliation and KT fulfilment auditable.
+type DealBoostOrder struct {
+	ID               uuid.UUID
+	DraftToken       uuid.UUID
+	ExpoID           string
+	SubscriberUserID *uuid.UUID
+	OfferID          *int
+	Channels         []string
+	SubtotalRWF      int64
+	DiscountPercent  int
+	DiscountRWF      int64
+	TotalRWF         int64
+	PaymentStatus    string
+	FulfilmentStatus string
+	CreatedAt        time.Time
+	UpdatedAt        time.Time
+	PaidAt           *time.Time
+}
+
+// DealBoostPayment is one gateway attempt for a boost order. Orders can be
+// retried after a failed/expired prompt while retaining every attempt.
+type DealBoostPayment struct {
+	ID          uuid.UUID
+	OrderID     uuid.UUID
+	AmountRWF   int64
+	Currency    string
+	Method      string
+	PayerName   string
+	PayerEmail  string
+	MSISDN      string
+	RefID       string
+	TID         string
+	CustomerRef string
+	Status      string
+	CreatedAt   time.Time
+	UpdatedAt   time.Time
+}
+
 type ExhibitorImage struct {
 	ID          int
 	ExhibitorID uuid.UUID

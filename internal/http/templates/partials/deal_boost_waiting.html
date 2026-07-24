@@ -1,0 +1,19 @@
+{{ define "deal_boost_waiting" }}
+<div id="deal-boost-status"
+     hx-get="/deal/saved/{{ .Token }}/status"
+     hx-trigger="every 4s"
+     hx-swap="outerHTML"
+     class="mt-5 rounded-xl border border-amber-200 bg-amber-50 px-4 py-4">
+  <div class="flex items-start gap-3">
+    <span class="relative mt-1.5 flex h-3 w-3 shrink-0">
+      <span class="absolute inline-flex h-full w-full animate-ping rounded-full bg-amber-500 opacity-60"></span>
+      <span class="relative inline-flex h-3 w-3 rounded-full bg-amber-600"></span>
+    </span>
+    <div>
+      <div class="font-black text-[#3b2a1c]">Confirm the payment on your phone</div>
+      <p class="mt-1 text-xs leading-5 text-[#7b6752]">We are checking automatically. Keep this page open; your paid receipt and registration button will appear as soon as XentriPay confirms.</p>
+      <div class="mt-2 inline-flex rounded-lg border border-[#eadcc7] bg-white px-3 py-1.5 text-sm font-black">RWF {{ rwf .Order.TotalRWF }}</div>
+    </div>
+  </div>
+</div>
+{{ end }}

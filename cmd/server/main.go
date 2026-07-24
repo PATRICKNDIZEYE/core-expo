@@ -63,7 +63,7 @@ func main() {
 
 	// XentriPay: reconcile PENDING collections in the background.
 	pay := payments.New(cfg.XentriPayBaseURL, cfg.XentriPayKey, log)
-	payments.StartPoller(ctx, pay, deps.Payments, log)
+	payments.StartPoller(ctx, pay, deps.Payments, deps.DealBoosts, log)
 
 	srv := &httpapp.Server{
 		Cfg:  cfg,

@@ -33,11 +33,16 @@ type dealCreatePage struct {
 	BoostKTRadio     bool
 	BoostKigaliToday bool
 	BoostSocials     bool
+	BoostServices    []dealBoostService
+	IsSubscriber     bool
 }
 
 type dealSavedPage struct {
-	Draft domain.DealDraft
-	Token string
+	Draft         domain.DealDraft
+	Token         string
+	Order         *domain.DealBoostOrder
+	LatestPayment *domain.DealBoostPayment
+	Enabled       bool
 }
 
 var dealDraftLimiter = struct {
@@ -69,15 +74,34 @@ func dealDraftAllow(ip string) bool {
 }
 
 func dealPrefillJSON(p dealCreatePage) string {
-	b, _ := json.Marshal(map[string]string{
+	boosts := make([]string, 0, 4)
+	if p.BoostKTPress {
+		boosts = append(boosts, "kt_press")
+	}
+	if p.BoostKTRadio {
+		boosts = append(boosts, "kt_radio")
+	}
+	if p.BoostKigaliToday {
+		boosts = append(boosts, "kigali_today")
+	}
+	if p.BoostSocials {
+		boosts = append(boosts, "socials")
+	}
+	prices := make(map[string]int64, len(dealBoostServices))
+	for _, service := range dealBoostServices {
+		prices[service.Code] = service.PriceRWF
+	}
+	b, _ := json.Marshal(map[string]any{
 		"business": p.Business, "body": p.Body, "details": p.Details,
 		"badge": p.Badge, "accent": p.Accent,
+		"boosts": boosts, "prices": prices, "subscriber": p.IsSubscriber,
 	})
 	return string(b)
 }
 
 func (d *Deps) DealCreateForm(w http.ResponseWriter, r *http.Request) {
-	p := dealCreatePage{Accent: "sunset"}
+	_, subscriber := d.dealBoostSubscriber(r)
+	p := dealCreatePage{Accent: "sunset", BoostServices: dealBoostServices, IsSubscriber: subscriber}
 	p.Prefill = dealPrefillJSON(p)
 	d.RenderWith(w, r, "deal_create", "Create your RITF deal", p, "auth", nil)
 }
@@ -89,20 +113,18 @@ func (d *Deps) DealCreateSubmit(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	p := dealCreatePage{
-		Business:   strings.TrimSpace(r.PostFormValue("business")),
-		Body:       strings.TrimSpace(r.PostFormValue("body")),
-		Details:    strings.TrimSpace(r.PostFormValue("details")),
-		Badge:      strings.TrimSpace(r.PostFormValue("badge")),
-		Accent:     strings.TrimSpace(r.PostFormValue("accent")),
-		ValidUntil: strings.TrimSpace(r.PostFormValue("valid_until")),
+		Business:      strings.TrimSpace(r.PostFormValue("business")),
+		Body:          strings.TrimSpace(r.PostFormValue("body")),
+		Details:       strings.TrimSpace(r.PostFormValue("details")),
+		Badge:         strings.TrimSpace(r.PostFormValue("badge")),
+		Accent:        strings.TrimSpace(r.PostFormValue("accent")),
+		ValidUntil:    strings.TrimSpace(r.PostFormValue("valid_until")),
+		BoostServices: dealBoostServices,
 	}
-	boostAllowed := map[string]bool{"kt_press": true, "kt_radio": true, "kigali_today": true, "socials": true}
-	var boostChannels []string
-	for _, channel := range r.PostForm["boost_channel"] {
-		if boostAllowed[channel] {
-			boostChannels = append(boostChannels, channel)
-		}
-	}
+	subscriberUserID, subscriber := d.dealBoostSubscriber(r)
+	p.IsSubscriber = subscriber
+	quote := quoteDealBoost(r.PostForm["boost_channel"], subscriber)
+	boostChannels := quote.Channels
 	p.BoostKTPress = boostAllowedSelected(boostChannels, "kt_press")
 	p.BoostKTRadio = boostAllowedSelected(boostChannels, "kt_radio")
 	p.BoostKigaliToday = boostAllowedSelected(boostChannels, "kigali_today")
@@ -154,6 +176,9 @@ func (d *Deps) DealCreateSubmit(w http.ResponseWriter, r *http.Request) {
 	draft, err := d.DB.DealDrafts.Create(r.Context(), db.DealDraftInput{
 		ExpoID: dealDraftExpoID, Business: p.Business, Body: p.Body,
 		Details: p.Details, Badge: p.Badge, Accent: p.Accent, ValidUntil: validUntil, BoostChannels: boostChannels,
+		BoostSubtotalRWF: quote.SubtotalRWF, BoostDiscountPercent: quote.DiscountPercent,
+		BoostDiscountRWF: quote.DiscountRWF, BoostTotalRWF: quote.TotalRWF,
+		SubscriberUserID: subscriberUserID,
 	})
 	if err != nil {
 		d.Log.Error("create anonymous deal draft", "err", err)
@@ -186,9 +211,15 @@ func (d *Deps) DealSaved(w http.ResponseWriter, r *http.Request) {
 		http.NotFound(w, r)
 		return
 	}
-	d.RenderWith(w, r, "deal_saved", "Your deal is ready", dealSavedPage{
-		Draft: draft, Token: token.String(),
-	}, "auth", nil)
+	page := dealSavedPage{Draft: draft, Token: token.String(), Enabled: d.Pay.Enabled()}
+	if order, oerr := d.DB.DealBoosts.ByDraft(r.Context(), token); oerr == nil {
+		page.Order = &order
+		if latest, perr := d.DB.DealBoosts.LatestPayment(r.Context(), order.ID); perr == nil {
+			page.LatestPayment = &latest
+		}
+	}
+	d.refreshBoostOnSaved(r, &page)
+	d.RenderWith(w, r, "deal_saved", "Your deal is ready", page, "auth", nil)
 }
 
 func (d *Deps) DealQR(w http.ResponseWriter, r *http.Request) {

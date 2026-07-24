@@ -15,6 +15,10 @@ import (
 // ErrNotFound is returned by repository methods when a row is missing.
 var ErrNotFound = errors.New("not found")
 
+// ErrConflict is returned when the requested state transition is no longer
+// valid (for example, attempting to pay an order that already succeeded).
+var ErrConflict = errors.New("conflict")
+
 type UserRepo struct{ Pool *pgxpool.Pool }
 
 func NewUserRepo(p *pgxpool.Pool) *UserRepo { return &UserRepo{Pool: p} }

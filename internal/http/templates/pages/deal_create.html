@@ -4,7 +4,12 @@
   function dealComposer() {
     const saved = JSON.parse(document.getElementById('deal-prefill').textContent || '{}');
     return Object.assign({
-      accents: { '': '#b9541f', sunset: '#e85b2a', forest: '#2f7d46', royal: '#2456b8', berry: '#b3266e', gold: '#c98a2d', night: '#1f2733' }
+      accents: { '': '#b9541f', sunset: '#e85b2a', forest: '#2f7d46', royal: '#2456b8', berry: '#b3266e', gold: '#c98a2d', night: '#1f2733' },
+      boosts: [], prices: {}, subscriber: false,
+      boostSubtotal() { return this.boosts.reduce((sum, code) => sum + (this.prices[code] || 0), 0); },
+      boostDiscount() { return this.subscriber ? Math.floor(this.boostSubtotal() * 0.30) : 0; },
+      boostTotal() { return this.boostSubtotal() - this.boostDiscount(); },
+      money(value) { return new Intl.NumberFormat('en-RW').format(value) + ' RWF'; }
     }, saved);
   }
 </script>
@@ -62,7 +67,7 @@
           </label>
         </div>
 
-        <details class="group mt-4 rounded-xl border border-[#efc6ac] bg-[#fff6ef]">
+        <details class="group mt-4 rounded-xl border border-[#efc6ac] bg-[#fff6ef]" :open="boosts.length > 0">
           <summary class="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-sm font-black text-[#9f431f]">
             <span class="flex items-center gap-2">
               <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/><path d="M12 21a9 9 0 1 0 0-18"/></svg>
@@ -71,12 +76,31 @@
             <svg class="h-4 w-4 transition group-open:rotate-180" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>
           </summary>
           <div class="border-t border-[#efc6ac] px-4 py-4">
-            <p class="mb-3 text-xs leading-5 text-[#7b6752]">{{ t .Lang "deal.boost_sub" }}</p>
+            <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+              <p class="text-xs leading-5 text-[#7b6752]">Select any services you want. Every checked price is added to your total.</p>
+              {{ if .Page.IsSubscriber }}
+              <span class="rounded-full bg-emerald-100 px-2.5 py-1 text-[10px] font-black uppercase tracking-wide text-emerald-800">Member price · 30% off</span>
+              {{ else }}
+              <a href="/login?next=/deal" class="text-[10px] font-black uppercase tracking-wide text-[#b9541f] underline underline-offset-2">Subscribers save 30% · Sign in</a>
+              {{ end }}
+            </div>
             <div class="grid gap-2 sm:grid-cols-2">
-              <label class="flex cursor-pointer items-center gap-3 rounded-lg border border-[#eadcc7] bg-white px-3 py-3 text-sm font-bold text-[#3b2a1c]"><input type="checkbox" name="boost_channel" value="kt_press" {{ if .Page.BoostKTPress }}checked{{ end }} class="rounded border-[#decdb0] text-[#d96e34] focus:ring-[#d96e34]" />KT Press</label>
-              <label class="flex cursor-pointer items-center gap-3 rounded-lg border border-[#eadcc7] bg-white px-3 py-3 text-sm font-bold text-[#3b2a1c]"><input type="checkbox" name="boost_channel" value="kt_radio" {{ if .Page.BoostKTRadio }}checked{{ end }} class="rounded border-[#decdb0] text-[#d96e34] focus:ring-[#d96e34]" />KT Radio</label>
-              <label class="flex cursor-pointer items-center gap-3 rounded-lg border border-[#eadcc7] bg-white px-3 py-3 text-sm font-bold text-[#3b2a1c]"><input type="checkbox" name="boost_channel" value="kigali_today" {{ if .Page.BoostKigaliToday }}checked{{ end }} class="rounded border-[#decdb0] text-[#d96e34] focus:ring-[#d96e34]" />Kigali Today</label>
-              <label class="flex cursor-pointer items-center gap-3 rounded-lg border border-[#eadcc7] bg-white px-3 py-3 text-sm font-bold text-[#3b2a1c]"><input type="checkbox" name="boost_channel" value="socials" {{ if .Page.BoostSocials }}checked{{ end }} class="rounded border-[#decdb0] text-[#d96e34] focus:ring-[#d96e34]" />{{ t .Lang "deal.boost_socials" }}</label>
+              {{ range .Page.BoostServices }}
+              <label class="flex cursor-pointer items-center gap-3 rounded-xl border bg-white px-3 py-3 transition"
+                     :class="boosts.includes('{{ .Code }}') ? 'border-[#d96e34] ring-2 ring-[#d96e34]/15' : 'border-[#eadcc7]'">
+                <input type="checkbox" name="boost_channel" value="{{ .Code }}" x-model="boosts" class="rounded border-[#decdb0] text-[#d96e34] focus:ring-[#d96e34]" />
+                <span class="min-w-0 flex-1">
+                  <span class="block text-sm font-black text-[#3b2a1c]">{{ .Name }}</span>
+                  <span class="block text-[10px] font-bold text-[#9c8767]">{{ if eq .Code "kt_press" }}Article placement{{ else if eq .Code "kt_radio" }}Radio promotion{{ else if eq .Code "kigali_today" }}Website promotion{{ else }}Social media distribution{{ end }}</span>
+                </span>
+                <span class="shrink-0 text-xs font-black text-[#b9541f]">{{ rwf .PriceRWF }} RWF</span>
+              </label>
+              {{ end }}
+            </div>
+            <div x-show="boosts.length" x-cloak class="mt-3 rounded-xl bg-[#2a1a0e] px-4 py-3 text-white">
+              <div class="flex items-center justify-between text-xs text-white/65"><span>Services subtotal</span><span x-text="money(boostSubtotal())"></span></div>
+              <div x-show="subscriber" class="mt-1 flex items-center justify-between text-xs text-emerald-300"><span>Subscriber discount (30%)</span><span x-text="'-' + money(boostDiscount())"></span></div>
+              <div class="mt-2 flex items-end justify-between border-t border-white/10 pt-2"><span class="text-xs font-black uppercase tracking-wide text-white/70">Total to pay</span><span class="text-xl font-black" x-text="money(boostTotal())"></span></div>
             </div>
           </div>
         </details>
@@ -127,10 +151,10 @@
         </details>
 
         <button class="mt-4 flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#d96e34] px-5 font-black text-white shadow-[0_9px_22px_rgba(217,110,52,.22)] transition hover:bg-[#b9541f] focus:outline-none focus:ring-4 focus:ring-[#d96e34]/20">
-          {{ t .Lang "deal.continue_cta" }}
+          <span x-text="boosts.length ? 'Continue to secure payment · ' + money(boostTotal()) : '{{ t .Lang "deal.continue_cta" }}'"></span>
           <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
         </button>
-        <p class="mt-2.5 text-center text-[11px] leading-4 text-[#8a7358]">{{ t .Lang "deal.save_note" }}</p>
+        <p class="mt-2.5 text-center text-[11px] leading-4 text-[#8a7358]" x-text="boosts.length ? 'Your deal and exact price are saved before payment.' : '{{ t .Lang "deal.save_note" }}'"></p>
       </form>
 
       <aside class="sticky top-5 hidden lg:block">
