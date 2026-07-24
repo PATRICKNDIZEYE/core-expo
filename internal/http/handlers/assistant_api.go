@@ -23,9 +23,11 @@ type assistantRequest struct {
 }
 
 type assistantResponse struct {
-	Answer  string `json:"answer"`
-	Booth   string `json:"booth,omitempty"`
-	PlaceID string `json:"placeId,omitempty"`
+	Answer      string              `json:"answer"`
+	Cards       []assistant.CardRef `json:"cards,omitempty"`
+	Booth       string              `json:"booth,omitempty"`
+	PlaceID     string              `json:"placeId,omitempty"`
+	Suggestions []string            `json:"suggestions,omitempty"`
 }
 
 var assistantLimiter = struct {
@@ -141,8 +143,11 @@ Use ONLY the supplied RITF data. Never invent a stand, product, price, event, op
 If the data does not contain the answer, say so plainly and suggest what the visitor can search for.
 Do not claim to know the visitor's live position. The app computes walking routes after your answer.
 For emergencies, direct the visitor to the Security Office; do not provide medical diagnosis.
-Return only JSON: {"answer":"plain text, maximum 110 words","booth":"exact booth code or empty","placeId":"exact place id or empty"}.
-Set booth only when one listed stand is the useful destination. Set placeId only from the supplied place IDs.
+Prefer a visual, actionable answer over a paragraph whenever the catalogue or venue data can help.
+Return only JSON: {"answer":"one short lead-in, maximum 28 words","cards":[{"booth":"exact booth code","product":"exact product name or empty"}],"booth":"legacy primary booth or empty","placeId":"exact place id or empty","suggestions":["up to 3 useful short follow-up questions"]}.
+For product, shopping, exhibitor or service discovery, return 1-4 cards. Copy booth codes and product names exactly from the supplied catalogue. Use an empty product only for an exhibitor-level result.
+Set booth to the first card's booth. Set placeId only from the supplied place IDs and do not return catalogue cards for a venue-place answer.
+Keep answer extremely short when cards are present; the cards will carry the details and actions.
 
 VENUE PLACES:
 `, languageName)
@@ -269,8 +274,15 @@ func (d *Deps) ApiAssistant(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	validBooths := make(map[string]bool, len(entries))
+	validProducts := make(map[string]map[string]string, len(entries))
 	for _, entry := range entries {
-		validBooths[strings.ToUpper(entry.Booth)] = true
+		booth := strings.ToUpper(entry.Booth)
+		validBooths[booth] = true
+		validProducts[booth] = make(map[string]string, len(entry.Products))
+		for _, value := range entry.Products {
+			name := strings.TrimSpace(strings.SplitN(value, " — ", 2)[0])
+			validProducts[booth][strings.ToLower(name)] = name
+		}
 	}
 	reply.Booth = strings.ToUpper(strings.TrimSpace(reply.Booth))
 	if !validBooths[reply.Booth] {
@@ -280,6 +292,51 @@ func (d *Deps) ApiAssistant(w http.ResponseWriter, r *http.Request) {
 	if _, ok := ritfPlaces[reply.PlaceID]; !ok {
 		reply.PlaceID = ""
 	}
+	// Treat model card output as untrusted references. Invalid stands are
+	// removed and product names are replaced with the canonical database value.
+	// The UI will only ever render its own approved catalogue data.
+	cleanCards := make([]assistant.CardRef, 0, 4)
+	seenCards := make(map[string]bool)
+	if reply.PlaceID == "" {
+		for _, card := range reply.Cards {
+			if len(cleanCards) == 4 {
+				break
+			}
+			booth := strings.ToUpper(strings.TrimSpace(card.Booth))
+			if !validBooths[booth] {
+				continue
+			}
+			product := ""
+			if requested := strings.ToLower(strings.TrimSpace(card.Product)); requested != "" {
+				product = validProducts[booth][requested]
+			}
+			key := booth + "\x00" + product
+			if seenCards[key] {
+				continue
+			}
+			seenCards[key] = true
+			cleanCards = append(cleanCards, assistant.CardRef{Booth: booth, Product: product})
+		}
+		if len(cleanCards) == 0 && reply.Booth != "" {
+			cleanCards = append(cleanCards, assistant.CardRef{Booth: reply.Booth})
+		}
+	}
+	reply.Cards = cleanCards
+	if len(reply.Cards) > 0 {
+		reply.Booth = reply.Cards[0].Booth
+	}
+	cleanSuggestions := make([]string, 0, 3)
+	for _, suggestion := range reply.Suggestions {
+		suggestion = strings.TrimSpace(suggestion)
+		if suggestion == "" || len([]rune(suggestion)) > 90 {
+			continue
+		}
+		cleanSuggestions = append(cleanSuggestions, suggestion)
+		if len(cleanSuggestions) == 3 {
+			break
+		}
+	}
+	reply.Suggestions = cleanSuggestions
 	// Remove control characters before returning model output to the browser.
 	reply.Answer = strings.Map(func(r rune) rune {
 		if unicode.IsControl(r) && r != '\n' && r != '\t' {

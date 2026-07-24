@@ -22,9 +22,19 @@ type Message struct {
 }
 
 type Reply struct {
-	Answer  string `json:"answer"`
-	Booth   string `json:"booth,omitempty"`
-	PlaceID string `json:"placeId,omitempty"`
+	Answer      string    `json:"answer"`
+	Cards       []CardRef `json:"cards,omitempty"`
+	Booth       string    `json:"booth,omitempty"`
+	PlaceID     string    `json:"placeId,omitempty"`
+	Suggestions []string  `json:"suggestions,omitempty"`
+}
+
+// CardRef is deliberately only a reference into the approved catalogue. The
+// browser resolves it against its live directory and owns all visible card
+// content (image, price, stand label and CTA), so the model cannot invent it.
+type CardRef struct {
+	Booth   string `json:"booth"`
+	Product string `json:"product,omitempty"`
 }
 
 type Client struct {

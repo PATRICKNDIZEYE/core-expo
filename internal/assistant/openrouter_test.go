@@ -32,7 +32,7 @@ func TestCompleteUsesServerSideCredentialsAndParsesStructuredReply(t *testing.T)
 			StatusCode: http.StatusOK,
 			Header:     http.Header{"Content-Type": []string{"application/json"}},
 			Body: io.NopCloser(strings.NewReader(
-				`{"choices":[{"message":{"content":"{\"answer\":\"Inyange is at Stand G17.\",\"booth\":\"G17\"}"}}]}`,
+				`{"choices":[{"message":{"content":"{\"answer\":\"Here are the best juice matches.\",\"cards\":[{\"booth\":\"G17\",\"product\":\"Orange Juice\"}],\"booth\":\"G17\",\"suggestions\":[\"Show me dairy products\"]}"}}]}`,
 			)),
 		}, nil
 	})
@@ -43,7 +43,7 @@ func TestCompleteUsesServerSideCredentialsAndParsesStructuredReply(t *testing.T)
 	if err != nil {
 		t.Fatalf("Complete: %v", err)
 	}
-	if reply.Answer != "Inyange is at Stand G17." || reply.Booth != "G17" {
+	if reply.Answer != "Here are the best juice matches." || reply.Booth != "G17" || len(reply.Cards) != 1 || reply.Cards[0].Product != "Orange Juice" || len(reply.Suggestions) != 1 {
 		t.Fatalf("reply = %#v", reply)
 	}
 	if got.Model != "google/test-model" || len(got.Messages) != 2 || got.Messages[0].Role != "system" {
