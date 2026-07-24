@@ -203,6 +203,23 @@ type Offer struct {
 	CreatedAt   time.Time
 }
 
+// DealDraft is a short-lived offer composed before exhibitor registration.
+// It is never part of the public feed; registration claims it into offers.
+type DealDraft struct {
+	Token              uuid.UUID
+	ExpoID             string
+	BusinessName       string
+	Body               string
+	Details            string
+	Badge              string
+	Accent             string
+	ValidUntil         *time.Time
+	ClaimedExhibitorID *uuid.UUID
+	ClaimedAt          *time.Time
+	CreatedAt          time.Time
+	ExpiresAt          time.Time
+}
+
 type ExhibitorImage struct {
 	ID          int
 	ExhibitorID uuid.UUID

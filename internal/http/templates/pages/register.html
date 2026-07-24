@@ -62,12 +62,28 @@
         </div>
       {{ end }}
 
+      {{ if .Page.Deal }}
+        <div class="mt-5 rounded-xl border border-[#efc6ac] bg-[#fff6ef] px-4 py-4" role="status">
+          <div class="flex items-start gap-3">
+            <span class="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[#e2763d] text-white">
+              <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M5 13l4 4L19 7"/></svg>
+            </span>
+            <div class="min-w-0">
+              <div class="text-[10px] font-black uppercase tracking-[.14em] text-[#b9541f]">{{ t .Lang "deal.registration_banner" }}</div>
+              <div class="mt-0.5 font-black leading-snug text-slate-ink">{{ .Page.Deal.Body }}</div>
+              <p class="mt-1 text-xs leading-5 text-slate-muted">{{ t .Lang "deal.registration_note" }}</p>
+            </div>
+          </div>
+        </div>
+      {{ end }}
+
       {{ if .Page.Error }}
         <div class="mt-5 rounded-md border border-state-danger/30 bg-state-danger/5 text-state-danger text-sm font-semibold px-4 py-3" role="alert">{{ .Page.Error }}</div>
       {{ end }}
 
       <form method="post" action="/register" class="mt-6 space-y-5">
         <input type="hidden" name="booth" value="{{ .Page.Booth }}" />
+        <input type="hidden" name="deal" value="{{ .Page.DealToken }}" />
         <!-- 0 · Fair -->
         <fieldset class="space-y-3">
           <legend class="text-sm font-bold text-slate-ink mb-1">{{ t .Lang "reg.expo" }}</legend>
@@ -181,7 +197,11 @@
 
       <div class="mt-6 pt-5 border-t border-slate-soft flex items-center justify-between gap-3 text-sm">
         <span class="text-slate-muted">{{ t .Lang "reg.have" }}
+          {{ if .Page.DealToken }}
+          <a href="/login?next=/deal/saved/{{ .Page.DealToken }}" class="font-bold text-brand-700 hover:text-brand-800">{{ t .Lang "nav.login" }} →</a>
+          {{ else }}
           <a href="/login" class="font-bold text-brand-700 hover:text-brand-800">{{ t .Lang "nav.login" }} →</a>
+          {{ end }}
         </span>
         <a href="/" class="text-xs font-semibold text-slate-muted hover:text-brand-700">{{ t .Lang "login.back" }}</a>
       </div>

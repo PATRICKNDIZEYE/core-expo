@@ -451,6 +451,58 @@ the exhibitor's behalf. Follow-up remains the exhibitor's responsibility.
 
 ## 15. Offer and yoInfo workflow
 
+### Deal-first QR acquisition workflow
+
+The public campaign link is `https://expo.yoguide.africa/deal`. A printable,
+resolution-independent QR for that exact link is available at
+`https://expo.yoguide.africa/deal/qr.svg`.
+
+1. A prospective exhibitor scans the campaign QR and lands on the RITF deal
+   composer. No account is required at this point.
+2. They enter their business name, deal headline, optional details, badge,
+   card colour and expiry date. A visitor-card preview updates while they type.
+3. Expo Hub validates and rate-limits the public submission, then stores it as
+   a private seven-day draft. Draft tokens are unguessable UUIDs.
+4. The confirmation page shows the completed deal first, then asks the person
+   to create their free exhibitor account. The deal data is carried into the
+   registration link, so it is not typed again.
+5. When registration creates the RITF exhibitor profile, Expo Hub atomically
+   turns the single-use draft into that profile's first offer.
+6. A person who already has an exhibitor account can log in, return to the same
+   saved page and add the deal to their existing account instead.
+7. The draft itself is never public. The resulting offer follows the normal
+   approval, moderation and expiry rules below.
+
+The funnel is intentionally RITF-only while the organiser console is operating
+in RITF-only mode. Payment is not part of this funnel and is not a visibility
+gate.
+
+### Requested Kigali Today boost extension
+
+The following commercial extension is recorded for the next implementation of
+the deal composer. It is a separate add-on and must not be presented as part of
+the existing yoInfo subscription:
+
+- **yoInfo** remains a subscription product.
+- **Boost on Kigali Today** is pay-as-you-go and priced per day.
+- After composing the offer, the client may independently select any of these
+  channels: **Radio — RWF 5,000/day**, **Social Media — RWF 3,000/day**, and
+  **Website — RWF 5,000/day**.
+- The interface uses checkboxes, updates the figure immediately as channels are
+  selected, and shows a clear total before the boost request is sent. The daily
+  total is the sum of the selected channels; selecting all three is RWF 13,000
+  per day. A multi-day total is `daily total × number of days`.
+- The author identifies the language in which the post was written, then chooses
+  one or more broadcast languages from **English**, **French** and
+  **Kinyarwanda**. The delivery workflow must create the requested language
+  versions rather than changing the author's original text.
+- Sending the request creates a pending boost order. It must not be marked paid
+  or scheduled until the separate Kigali Today payment/confirmation step has
+  succeeded.
+
+This note defines pricing and product behaviour; the current QR deal funnel does
+not yet charge, translate or schedule Kigali Today boosts.
+
 1. An exhibitor creates an offer with a title/body and optional details, image,
    badge, accent colour and expiry date.
 2. If the exhibitor is approved and the offer is active, the offer enters the

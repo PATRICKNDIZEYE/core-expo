@@ -15,6 +15,8 @@ import (
 	"time"
 	"unicode"
 
+	"github.com/google/uuid"
+
 	"github.com/patrickndizeye/expo-hub/internal/auth"
 	"github.com/patrickndizeye/expo-hub/internal/db"
 	"github.com/patrickndizeye/expo-hub/internal/domain"
@@ -42,6 +44,8 @@ type registerPage struct {
 	Locked      bool          // fair was pre-selected — hide the other options
 	Booth       string        // plot code being claimed via a map deep-link ("" = none)
 	Countries   []domain.Country
+	DealToken   string
+	Deal        *domain.DealDraft
 }
 
 type verifyPage struct {
@@ -296,10 +300,30 @@ func (d *Deps) RegisterForm(w http.ResponseWriter, r *http.Request) {
 	if !locked {
 		sel = "ritf"
 	}
+	deal, dealToken := d.dealDraftForRegistration(r.Context(), r.URL.Query().Get("deal"))
+	business := ""
+	if deal != nil {
+		// Anonymous deal creation is a RITF-only acquisition funnel. Locking the
+		// registration to its expo prevents the offer crossing workspaces.
+		sel, locked, business = deal.ExpoID, true, deal.BusinessName
+	}
 	d.RenderWith(w, r, "register", "Register", registerPage{
-		Expo: sel, Expos: expos, Locked: locked, Country: "RW", Countries: domain.Countries,
+		Expo: sel, Expos: expos, Locked: locked, Country: "RW", Countries: domain.Countries, Business: business,
 		Booth: d.availableBoothCode(r.Context(), sel, r.URL.Query().Get("booth")),
+		Deal:  deal, DealToken: dealToken,
 	}, "auth", nil)
+}
+
+func (d *Deps) dealDraftForRegistration(ctx context.Context, raw string) (*domain.DealDraft, string) {
+	token, err := uuid.Parse(strings.TrimSpace(raw))
+	if err != nil {
+		return nil, ""
+	}
+	draft, err := d.DB.DealDrafts.OpenByToken(ctx, token)
+	if err != nil || draft.ExpoID != dealDraftExpoID {
+		return nil, ""
+	}
+	return &draft, token.String()
 }
 
 // availableBoothCode normalises a deep-linked plot code and returns it only
@@ -330,6 +354,11 @@ func (d *Deps) RegisterSubmit(w http.ResponseWriter, r *http.Request) {
 	pw := r.PostFormValue("password")
 	expoID := r.PostFormValue("expo")
 	locked := r.PostFormValue("locked") == "1"
+	rawDealToken := strings.TrimSpace(r.PostFormValue("deal"))
+	deal, dealToken := d.dealDraftForRegistration(r.Context(), rawDealToken)
+	if deal != nil {
+		expoID, locked = deal.ExpoID, true
+	}
 	if !d.knownExpo(r.Context(), expoID) {
 		expoID = "ritf"
 	}
@@ -350,7 +379,12 @@ func (d *Deps) RegisterSubmit(w http.ResponseWriter, r *http.Request) {
 			Phone: phoneRaw, Country: country, Channel: channel, Error: msg,
 			Expo: expoID, Expos: expos, Locked: locked, Booth: booth,
 			Countries: domain.Countries,
+			Deal:      deal, DealToken: dealToken,
 		}, "auth", nil)
+	}
+	if rawDealToken != "" && deal == nil {
+		fail("That saved deal has expired or was already used. Create a new deal, or submit this form again to register without it.")
+		return
 	}
 
 	if email != "" && !emailRe.MatchString(email) {
@@ -416,12 +450,19 @@ func (d *Deps) RegisterSubmit(w http.ResponseWriter, r *http.Request) {
 		d.Log.Error("create exhibitor", "err", err)
 		// Best-effort: user account exists but exhibitor row failed. /my will
 		// prompt to complete setup once they verify and log in.
-	} else if booth != "" {
-		// Hold the deep-linked plot for this new profile (status → reserved,
-		// pending an organiser's approval). Best-effort: a lost race just means
-		// no reservation — the plot stays available and an admin can assign it.
-		if _, cerr := d.DB.Venue.ClaimBooth(r.Context(), expoID, booth, ex.ID); cerr != nil {
-			d.Log.Info("register claim booth", "expo", expoID, "booth", booth, "err", cerr)
+	} else {
+		if deal != nil {
+			if derr := d.DB.DealDrafts.Claim(r.Context(), deal.Token, ex.ID); derr != nil {
+				d.Log.Error("claim registration deal draft", "draft", deal.Token, "exhibitor", ex.ID, "err", derr)
+			}
+		}
+		if booth != "" {
+			// Hold the deep-linked plot for this new profile (status → reserved,
+			// pending an organiser's approval). Best-effort: a lost race just means
+			// no reservation — the plot stays available and an admin can assign it.
+			if _, cerr := d.DB.Venue.ClaimBooth(r.Context(), expoID, booth, ex.ID); cerr != nil {
+				d.Log.Info("register claim booth", "expo", expoID, "booth", booth, "err", cerr)
+			}
 		}
 	}
 
@@ -436,7 +477,11 @@ func (d *Deps) RegisterSubmit(w http.ResponseWriter, r *http.Request) {
 			http.Redirect(w, r, "/login?flash=Account+created.+Please+log+in.", http.StatusSeeOther)
 			return
 		}
-		http.Redirect(w, r, "/my?flash=Welcome!+Complete+your+profile+to+get+listed.", http.StatusSeeOther)
+		flash := "/my?flash=Welcome!+Complete+your+profile+to+get+listed."
+		if deal != nil {
+			flash = "/my/offers?flash=Your+deal+was+added.+Complete+your+profile+and+wait+for+approval+to+publish+it."
+		}
+		http.Redirect(w, r, flash, http.StatusSeeOther)
 		return
 	}
 

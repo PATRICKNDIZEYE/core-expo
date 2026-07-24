@@ -93,6 +93,17 @@ func (s *Server) Handler() http.Handler {
 	r.Post("/api/leads", h.ApiLeadCreate)
 	r.Options("/api/leads", h.ApiLeadPreflight)
 
+	// QR acquisition funnel: compose the RITF deal first, then create or use an
+	// exhibitor account to attach it. These concrete routes must precede the
+	// single-segment business-card fallback below.
+	r.Get("/deal/qr.svg", h.DealQR)
+	r.Group(func(r chi.Router) {
+		r.Use(noStoreMW)
+		r.Get("/deal", h.DealCreateForm)
+		r.Post("/deal", h.DealCreateSubmit)
+		r.Get("/deal/saved/{token}", h.DealSaved)
+	})
+
 	// Legacy pre-multi-expo URLs (printed QR codes, old links, bookmarks)
 	// permanently redirect to the RITF-scoped equivalents.
 	for _, p := range []string{
@@ -161,6 +172,7 @@ func (s *Server) Handler() http.Handler {
 		r.Post("/products/{id}/delete", h.MyProductDelete)
 		r.Get("/offers", h.MyOffers)
 		r.Post("/offers", h.MyOfferCreate)
+		r.Post("/offers/claim-draft", h.MyDealDraftClaim)
 		r.Get("/offers/{id}", h.MyOfferDetail)
 		r.Post("/offers/{id}", h.MyOfferUpdate)
 		r.Post("/offers/{id}/delete", h.MyOfferDelete)
