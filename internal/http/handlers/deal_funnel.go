@@ -21,14 +21,18 @@ const (
 )
 
 type dealCreatePage struct {
-	Business   string
-	Body       string
-	Details    string
-	Badge      string
-	Accent     string
-	ValidUntil string
-	Error      string
-	Prefill    string
+	Business         string
+	Body             string
+	Details          string
+	Badge            string
+	Accent           string
+	ValidUntil       string
+	Error            string
+	Prefill          string
+	BoostKTPress     bool
+	BoostKTRadio     bool
+	BoostKigaliToday bool
+	BoostSocials     bool
 }
 
 type dealSavedPage struct {
@@ -92,6 +96,17 @@ func (d *Deps) DealCreateSubmit(w http.ResponseWriter, r *http.Request) {
 		Accent:     strings.TrimSpace(r.PostFormValue("accent")),
 		ValidUntil: strings.TrimSpace(r.PostFormValue("valid_until")),
 	}
+	boostAllowed := map[string]bool{"kt_press": true, "kt_radio": true, "kigali_today": true, "socials": true}
+	var boostChannels []string
+	for _, channel := range r.PostForm["boost_channel"] {
+		if boostAllowed[channel] {
+			boostChannels = append(boostChannels, channel)
+		}
+	}
+	p.BoostKTPress = boostAllowedSelected(boostChannels, "kt_press")
+	p.BoostKTRadio = boostAllowedSelected(boostChannels, "kt_radio")
+	p.BoostKigaliToday = boostAllowedSelected(boostChannels, "kigali_today")
+	p.BoostSocials = boostAllowedSelected(boostChannels, "socials")
 	if !offerAccents[p.Accent] {
 		p.Accent = "sunset"
 	}
@@ -138,7 +153,7 @@ func (d *Deps) DealCreateSubmit(w http.ResponseWriter, r *http.Request) {
 
 	draft, err := d.DB.DealDrafts.Create(r.Context(), db.DealDraftInput{
 		ExpoID: dealDraftExpoID, Business: p.Business, Body: p.Body,
-		Details: p.Details, Badge: p.Badge, Accent: p.Accent, ValidUntil: validUntil,
+		Details: p.Details, Badge: p.Badge, Accent: p.Accent, ValidUntil: validUntil, BoostChannels: boostChannels,
 	})
 	if err != nil {
 		d.Log.Error("create anonymous deal draft", "err", err)
@@ -146,6 +161,15 @@ func (d *Deps) DealCreateSubmit(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	http.Redirect(w, r, "/deal/saved/"+draft.Token.String(), http.StatusSeeOther)
+}
+
+func boostAllowedSelected(channels []string, want string) bool {
+	for _, channel := range channels {
+		if channel == want {
+			return true
+		}
+	}
+	return false
 }
 
 func (d *Deps) DealSaved(w http.ResponseWriter, r *http.Request) {

@@ -19,25 +19,26 @@ type DealDraftRepo struct{ Pool *pgxpool.Pool }
 func NewDealDraftRepo(pool *pgxpool.Pool) *DealDraftRepo { return &DealDraftRepo{Pool: pool} }
 
 type DealDraftInput struct {
-	ExpoID     string
-	Business   string
-	Body       string
-	Details    string
-	Badge      string
-	Accent     string
-	ValidUntil *time.Time
+	ExpoID        string
+	Business      string
+	Body          string
+	Details       string
+	Badge         string
+	Accent        string
+	ValidUntil    *time.Time
+	BoostChannels []string
 }
 
 func (r *DealDraftRepo) Create(ctx context.Context, in DealDraftInput) (domain.DealDraft, error) {
 	var d domain.DealDraft
 	err := r.Pool.QueryRow(ctx, `
-		INSERT INTO deal_drafts (expo_id, business_name, body, details, badge, accent, valid_until)
-		VALUES ($1,$2,$3,$4,$5,$6,$7)
+		INSERT INTO deal_drafts (expo_id, business_name, body, details, badge, accent, valid_until, boost_channels)
+		VALUES ($1,$2,$3,$4,$5,$6,$7,$8)
 		RETURNING token, expo_id, business_name, body, details, badge, accent,
-		          valid_until, claimed_exhibitor_id, claimed_at, created_at, expires_at`,
-		in.ExpoID, in.Business, in.Body, in.Details, in.Badge, in.Accent, in.ValidUntil,
+		          valid_until, claimed_exhibitor_id, claimed_at, created_at, expires_at, boost_channels`,
+		in.ExpoID, in.Business, in.Body, in.Details, in.Badge, in.Accent, in.ValidUntil, in.BoostChannels,
 	).Scan(&d.Token, &d.ExpoID, &d.BusinessName, &d.Body, &d.Details, &d.Badge,
-		&d.Accent, &d.ValidUntil, &d.ClaimedExhibitorID, &d.ClaimedAt, &d.CreatedAt, &d.ExpiresAt)
+		&d.Accent, &d.ValidUntil, &d.ClaimedExhibitorID, &d.ClaimedAt, &d.CreatedAt, &d.ExpiresAt, &d.BoostChannels)
 	return d, err
 }
 
@@ -47,11 +48,11 @@ func (r *DealDraftRepo) OpenByToken(ctx context.Context, token uuid.UUID) (domai
 	var d domain.DealDraft
 	err := r.Pool.QueryRow(ctx, `
 		SELECT token, expo_id, business_name, body, details, badge, accent,
-		       valid_until, claimed_exhibitor_id, claimed_at, created_at, expires_at
+		       valid_until, claimed_exhibitor_id, claimed_at, created_at, expires_at, boost_channels
 		FROM deal_drafts
 		WHERE token = $1 AND claimed_at IS NULL AND expires_at > now()`, token,
 	).Scan(&d.Token, &d.ExpoID, &d.BusinessName, &d.Body, &d.Details, &d.Badge,
-		&d.Accent, &d.ValidUntil, &d.ClaimedExhibitorID, &d.ClaimedAt, &d.CreatedAt, &d.ExpiresAt)
+		&d.Accent, &d.ValidUntil, &d.ClaimedExhibitorID, &d.ClaimedAt, &d.CreatedAt, &d.ExpiresAt, &d.BoostChannels)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return d, ErrNotFound
 	}
@@ -71,12 +72,12 @@ func (r *DealDraftRepo) Claim(ctx context.Context, token, exhibitorID uuid.UUID)
 	var d domain.DealDraft
 	err = tx.QueryRow(ctx, `
 		SELECT token, expo_id, business_name, body, details, badge, accent,
-		       valid_until, claimed_exhibitor_id, claimed_at, created_at, expires_at
+		       valid_until, claimed_exhibitor_id, claimed_at, created_at, expires_at, boost_channels
 		FROM deal_drafts
 		WHERE token = $1 AND claimed_at IS NULL AND expires_at > now()
 		FOR UPDATE`, token,
 	).Scan(&d.Token, &d.ExpoID, &d.BusinessName, &d.Body, &d.Details, &d.Badge,
-		&d.Accent, &d.ValidUntil, &d.ClaimedExhibitorID, &d.ClaimedAt, &d.CreatedAt, &d.ExpiresAt)
+		&d.Accent, &d.ValidUntil, &d.ClaimedExhibitorID, &d.ClaimedAt, &d.CreatedAt, &d.ExpiresAt, &d.BoostChannels)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return ErrNotFound
 	}
@@ -95,12 +96,18 @@ func (r *DealDraftRepo) Claim(ctx context.Context, token, exhibitorID uuid.UUID)
 		return ErrNotFound
 	}
 
-	if _, err := tx.Exec(ctx, `
+	var offerID int
+	if err := tx.QueryRow(ctx, `
 		INSERT INTO offers (exhibitor_id, body, details, image_url, badge, accent, valid_until, sort_order)
-		VALUES ($1,$2,$3,'',$4,$5,$6,0)`,
+		VALUES ($1,$2,$3,'',$4,$5,$6,0) RETURNING id`,
 		exhibitorID, d.Body, d.Details, d.Badge, d.Accent, d.ValidUntil,
-	); err != nil {
+	).Scan(&offerID); err != nil {
 		return err
+	}
+	if len(d.BoostChannels) > 0 {
+		if _, err := tx.Exec(ctx, `INSERT INTO offer_boost_requests (offer_id, channels) VALUES ($1,$2)`, offerID, d.BoostChannels); err != nil {
+			return err
+		}
 	}
 	if _, err := tx.Exec(ctx, `
 		UPDATE deal_drafts

@@ -656,10 +656,11 @@ func (r *ExhibitorRepo) ListPublishedOffers(ctx context.Context, expoID string, 
 // AdminOfferRow is an offer with its owner, for the organiser moderation view.
 type AdminOfferRow struct {
 	domain.Offer
-	Exhibitor string
-	Slug      string
-	BoothCode string
-	Approved  bool
+	Exhibitor     string
+	Slug          string
+	BoothCode     string
+	Approved      bool
+	BoostChannels []string
 }
 
 // AdminListOffers returns every offer in the expo (including hidden and
@@ -668,7 +669,8 @@ func (r *ExhibitorRepo) AdminListOffers(ctx context.Context, expoID string) ([]A
 	rows, err := r.Pool.Query(ctx, `
 		SELECT o.id, o.exhibitor_id, o.body, o.details, o.image_url, o.badge, o.accent,
 		       o.valid_until, o.hidden_at, o.sort_order, o.created_at,
-		       e.name, e.slug, COALESCE(b.code, ''), e.approved_at IS NOT NULL
+		       e.name, e.slug, COALESCE(b.code, ''), e.approved_at IS NOT NULL,
+		       COALESCE((SELECT br.channels FROM offer_boost_requests br WHERE br.offer_id = o.id), '{}'::text[])
 		FROM offers o
 		JOIN exhibitors e ON e.id = o.exhibitor_id
 		LEFT JOIN exhibitor_booths eb ON eb.exhibitor_id = e.id
@@ -684,7 +686,7 @@ func (r *ExhibitorRepo) AdminListOffers(ctx context.Context, expoID string) ([]A
 		var o AdminOfferRow
 		if err := rows.Scan(&o.ID, &o.ExhibitorID, &o.Body, &o.Details, &o.ImageURL, &o.Badge, &o.Accent,
 			&o.ValidUntil, &o.HiddenAt, &o.SortOrder, &o.CreatedAt,
-			&o.Exhibitor, &o.Slug, &o.BoothCode, &o.Approved); err != nil {
+			&o.Exhibitor, &o.Slug, &o.BoothCode, &o.Approved, &o.BoostChannels); err != nil {
 			return nil, err
 		}
 		out = append(out, o)
@@ -698,7 +700,8 @@ func (r *ExhibitorRepo) AdminGetOffer(ctx context.Context, id int, expoID string
 	err := r.Pool.QueryRow(ctx, `
 		SELECT o.id, o.exhibitor_id, o.body, o.details, o.image_url, o.badge, o.accent,
 		       o.valid_until, o.hidden_at, o.sort_order, o.created_at,
-		       e.name, e.slug, COALESCE(b.code, ''), e.approved_at IS NOT NULL
+		       e.name, e.slug, COALESCE(b.code, ''), e.approved_at IS NOT NULL,
+		       COALESCE((SELECT br.channels FROM offer_boost_requests br WHERE br.offer_id = o.id), '{}'::text[])
 		FROM offers o
 		JOIN exhibitors e ON e.id = o.exhibitor_id
 		LEFT JOIN exhibitor_booths eb ON eb.exhibitor_id = e.id
@@ -706,7 +709,7 @@ func (r *ExhibitorRepo) AdminGetOffer(ctx context.Context, id int, expoID string
 		WHERE o.id = $1 AND e.expo_id = $2`, id, expoID,
 	).Scan(&o.ID, &o.ExhibitorID, &o.Body, &o.Details, &o.ImageURL, &o.Badge, &o.Accent,
 		&o.ValidUntil, &o.HiddenAt, &o.SortOrder, &o.CreatedAt,
-		&o.Exhibitor, &o.Slug, &o.BoothCode, &o.Approved)
+		&o.Exhibitor, &o.Slug, &o.BoothCode, &o.Approved, &o.BoostChannels)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return o, ErrNotFound
 	}

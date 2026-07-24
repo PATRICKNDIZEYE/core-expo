@@ -477,31 +477,24 @@ The funnel is intentionally RITF-only while the organiser console is operating
 in RITF-only mode. Payment is not part of this funnel and is not a visibility
 gate.
 
-### Requested Kigali Today boost extension
+### Media boost extension
 
-The following commercial extension is recorded for the next implementation of
-the deal composer. It is a separate add-on and must not be presented as part of
-the existing yoInfo subscription:
+The deal composer lets the client request additional distribution after writing
+the offer.
 
-- **yoInfo** remains a subscription product.
-- **Boost on Kigali Today** is pay-as-you-go and priced per day.
-- After composing the offer, the client may independently select any of these
-  channels: **Radio — RWF 5,000/day**, **Social Media — RWF 3,000/day**, and
-  **Website — RWF 5,000/day**.
-- The interface uses checkboxes, updates the figure immediately as channels are
-  selected, and shows a clear total before the boost request is sent. The daily
-  total is the sum of the selected channels; selecting all three is RWF 13,000
-  per day. A multi-day total is `daily total × number of days`.
+- The available destinations are **KT Press**, **KT Radio**, **Kigali Today**
+  and **all our social channels**.
+- The interface uses independent checkboxes for the four destinations.
+- Selected channels are saved with the private draft and become a boost request
+  attached to the offer when the exhibitor account is created.
 - The author identifies the language in which the post was written, then chooses
   one or more broadcast languages from **English**, **French** and
   **Kinyarwanda**. The delivery workflow must create the requested language
   versions rather than changing the author's original text.
-- Sending the request creates a pending boost order. It must not be marked paid
-  or scheduled until the separate Kigali Today payment/confirmation step has
-  succeeded.
+- Sending the request creates a pending boost request for organiser follow-up.
 
-This note defines pricing and product behaviour; the current QR deal funnel does
-not yet charge, translate or schedule Kigali Today boosts.
+The current workflow records the request; it does not automatically translate or
+schedule media publication.
 
 1. An exhibitor creates an offer with a title/body and optional details, image,
    badge, accent colour and expiry date.

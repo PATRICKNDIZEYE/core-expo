@@ -21,6 +21,13 @@
     </p>
   </div>
 
+  {{ if .Page.Row.BoostChannels }}
+  <div class="rounded-lg border border-fuchsia-100 bg-fuchsia-50 px-5 py-4">
+    <div class="text-[10px] font-black uppercase tracking-wider text-fuchsia-700">Boost requested</div>
+    <div class="mt-2 flex flex-wrap gap-2">{{ range .Page.Row.BoostChannels }}<span class="rounded-full bg-white border border-fuchsia-100 px-3 py-1 text-xs font-bold text-fuchsia-800">{{ if eq . "kt_press" }}KT Press{{ else if eq . "kt_radio" }}KT Radio{{ else if eq . "kigali_today" }}Kigali Today{{ else }}All our social channels{{ end }}</span>{{ end }}</div>
+  </div>
+  {{ end }}
+
   <form method="post" action="/admin/offers/{{ .Page.Row.ID }}" enctype="multipart/form-data"
         x-data="{ o: {{ safeJS .Page.Prefill }},
                   accents: { '': '#b9541f', sunset: '#e85b2a', forest: '#2f7d46', royal: '#2456b8', berry: '#b3266e', gold: '#c98a2d', night: '#1f2733' },

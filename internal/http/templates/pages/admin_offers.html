@@ -36,6 +36,7 @@
                   {{ .Body }}
                 </div>
                 {{ if .Details }}<p class="text-xs text-slate-muted truncate max-w-[280px]">{{ .Details }}</p>{{ end }}
+                {{ if .BoostChannels }}<span class="mt-1 inline-flex rounded-full bg-fuchsia-50 border border-fuchsia-100 px-2 py-0.5 text-[10px] font-black uppercase text-fuchsia-700">Boost requested · {{ len .BoostChannels }} channels</span>{{ end }}
               </div>
             </a>
           </td>

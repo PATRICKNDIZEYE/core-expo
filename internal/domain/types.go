@@ -218,6 +218,7 @@ type DealDraft struct {
 	ClaimedAt          *time.Time
 	CreatedAt          time.Time
 	ExpiresAt          time.Time
+	BoostChannels      []string
 }
 
 type ExhibitorImage struct {
