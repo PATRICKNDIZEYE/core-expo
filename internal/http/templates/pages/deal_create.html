@@ -9,110 +9,137 @@
   }
 </script>
 
-<div data-expo="ritf" class="min-h-screen bg-[#fff8f1]">
-  <div class="mx-auto grid min-h-screen max-w-6xl lg:grid-cols-[1.03fr_.97fr]">
-    <section class="relative overflow-hidden bg-[#21160f] px-5 py-8 text-white sm:px-9 lg:flex lg:flex-col lg:justify-between lg:px-12 lg:py-11">
-      <div class="pointer-events-none absolute -right-28 -top-24 h-80 w-80 rounded-full bg-[#f26a24]/20 blur-3xl"></div>
-      <div class="pointer-events-none absolute -bottom-28 -left-24 h-80 w-80 rounded-full bg-[#c1027d]/15 blur-3xl"></div>
-      <a href="/" class="relative inline-flex items-center gap-3">
-        <img src="/static/img/brand/yoexpo-guide.png" alt="yoExpoGuide" class="h-9 w-auto" />
-        <span class="rounded-full border border-white/15 bg-white/10 px-3 py-1 text-[10px] font-black uppercase tracking-[.15em]">RITF 2026</span>
-      </a>
+<div data-expo="ritf" class="min-h-screen bg-[#fffaf5]" x-data="dealComposer()">
+  <header class="mx-auto flex max-w-5xl items-center justify-between px-4 py-4 pr-20 sm:px-6 sm:pr-24 lg:py-5">
+    <a href="/" class="inline-flex items-center gap-2.5">
+      <img src="/static/img/brand/yoexpo-guide.png" alt="yoExpoGuide" class="h-8 w-auto sm:h-9" />
+      <span class="hidden rounded-full border border-[#eadcc7] bg-white px-2.5 py-1 text-[10px] font-black uppercase tracking-wider text-[#8a7358] sm:inline-flex">RITF 2026</span>
+    </a>
+    <a href="/deal/qr.svg" download class="hidden text-xs font-bold text-[#8a7358] hover:text-[#b9541f] md:block">{{ t .Lang "deal.download_qr" }}</a>
+  </header>
 
-      <div class="relative mt-12 max-w-xl lg:my-auto lg:mt-0">
-        <div class="inline-flex items-center gap-2 rounded-full border border-[#f26a24]/40 bg-[#f26a24]/10 px-3 py-1.5 text-xs font-bold text-[#ffb083]">
-          <span class="h-1.5 w-1.5 rounded-full bg-[#f26a24]"></span>
-          {{ t .Lang "deal.kicker" }}
-        </div>
-        <h1 class="mt-5 text-4xl font-black leading-[1.05] tracking-tight sm:text-5xl">{{ t .Lang "deal.hero" }}</h1>
-        <p class="mt-4 max-w-lg text-sm leading-6 text-white/65 sm:text-base">{{ t .Lang "deal.hero_sub" }}</p>
-        <div class="mt-8 grid grid-cols-3 gap-2 sm:gap-3">
-          <div class="rounded-xl border border-white/10 bg-white/[.06] p-3 sm:p-4"><div class="text-xl font-black text-[#ff8b50]">1</div><div class="mt-1 text-[11px] font-semibold leading-4 text-white/65">{{ t .Lang "deal.step1" }}</div></div>
-          <div class="rounded-xl border border-white/10 bg-white/[.06] p-3 sm:p-4"><div class="text-xl font-black text-[#ff8b50]">2</div><div class="mt-1 text-[11px] font-semibold leading-4 text-white/65">{{ t .Lang "deal.step2" }}</div></div>
-          <div class="rounded-xl border border-white/10 bg-white/[.06] p-3 sm:p-4"><div class="text-xl font-black text-[#ff8b50]">3</div><div class="mt-1 text-[11px] font-semibold leading-4 text-white/65">{{ t .Lang "deal.step3" }}</div></div>
-        </div>
-      </div>
+  <main class="mx-auto max-w-5xl px-4 pb-10 sm:px-6 sm:pb-14">
+    <!-- The action comes first on mobile: no promotional screen before the form. -->
+    <section class="max-w-2xl pt-2 sm:pt-4">
+      <div class="text-[10px] font-black uppercase tracking-[.16em] text-[#c45f2d]">{{ t .Lang "deal.kicker" }}</div>
+      <h1 class="mt-1 text-3xl font-black leading-tight tracking-tight text-[#2a1a0e] sm:text-4xl">{{ t .Lang "deal.form_h" }}</h1>
+      <p class="mt-2 max-w-xl text-sm leading-5 text-[#7b6752] sm:text-[15px]">{{ t .Lang "deal.mobile_sub" }}</p>
 
-      <div class="relative mt-10 flex items-center justify-between gap-4 text-[11px] text-white/45 lg:mt-0">
-        <span>{{ t .Lang "deal.no_account" }}</span>
-        <a href="/deal/qr.svg" download class="font-bold text-white/70 hover:text-white">{{ t .Lang "deal.download_qr" }}</a>
-      </div>
+      <ol class="mt-4 flex items-center text-[10px] font-bold text-[#8a7358] sm:text-xs" aria-label="{{ t .Lang "deal.progress" }}">
+        <li class="flex items-center gap-1.5 text-[#b9541f]"><span class="grid h-5 w-5 place-items-center rounded-full bg-[#e2763d] text-[9px] text-white">1</span>{{ t .Lang "deal.step1_short" }}</li>
+        <li class="mx-2 h-px min-w-4 flex-1 bg-[#decdb0] sm:mx-3"></li>
+        <li class="flex items-center gap-1.5"><span class="grid h-5 w-5 place-items-center rounded-full border border-[#decdb0] bg-white text-[9px]">2</span>{{ t .Lang "deal.step2_short" }}</li>
+        <li class="mx-2 h-px min-w-4 flex-1 bg-[#decdb0] sm:mx-3"></li>
+        <li class="flex items-center gap-1.5"><span class="grid h-5 w-5 place-items-center rounded-full border border-[#decdb0] bg-white text-[9px]">3</span>{{ t .Lang "deal.step3_short" }}</li>
+      </ol>
     </section>
 
-    <section class="px-5 py-8 sm:px-9 lg:px-12 lg:py-11" x-data="dealComposer()">
-      <div class="mx-auto max-w-xl">
-        <div class="pr-20">
-          <div class="text-[11px] font-black uppercase tracking-[.16em] text-[#b9541f]">{{ t .Lang "deal.form_kicker" }}</div>
-          <h2 class="mt-1 text-2xl font-black tracking-tight text-[#2a1a0e]">{{ t .Lang "deal.form_h" }}</h2>
-          <p class="mt-1 text-sm text-[#8a7358]">{{ t .Lang "deal.form_sub" }}</p>
+    {{ if .Page.Error }}
+    <div class="mt-5 max-w-2xl rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-700" role="alert">{{ t .Lang .Page.Error }}</div>
+    {{ end }}
+
+    <div class="mt-5 grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_330px] lg:gap-7">
+      <form method="post" action="/deal" class="rounded-2xl border border-[#eadcc7] bg-white p-4 shadow-[0_12px_38px_rgba(75,45,20,.08)] sm:p-6">
+        <div class="absolute -left-[10000px]" aria-hidden="true"><label>Website<input name="website" tabindex="-1" autocomplete="off" /></label></div>
+
+        <div class="grid gap-4 sm:grid-cols-2">
+          <label class="block sm:col-span-2">
+            <span class="text-sm font-bold text-[#3b2a1c]">{{ t .Lang "reg.business" }}</span>
+            <input name="business" x-model="business" required maxlength="120" autocomplete="organization" placeholder="{{ t .Lang "reg.business_ph" }}"
+                   class="mt-1.5 h-11 w-full rounded-xl border-[#decdb0] bg-[#fffdf9] px-4 text-base focus:border-[#d96e34] focus:ring-2 focus:ring-[#d96e34]/20 sm:text-sm" />
+          </label>
+
+          <label class="block sm:col-span-2">
+            <span class="text-sm font-bold text-[#3b2a1c]">{{ t .Lang "of.headline" }}</span>
+            <input name="body" x-model="body" required maxlength="140" placeholder="{{ t .Lang "of.ph" }}"
+                   class="mt-1.5 h-11 w-full rounded-xl border-[#decdb0] bg-[#fffdf9] px-4 text-base focus:border-[#d96e34] focus:ring-2 focus:ring-[#d96e34]/20 sm:text-sm" />
+          </label>
+
+          <label class="block sm:col-span-2">
+            <span class="text-sm font-bold text-[#3b2a1c]">{{ t .Lang "of.details" }} <span class="font-normal text-[#9c8767]">({{ t .Lang "reg.optional" }})</span></span>
+            <textarea name="details" x-model="details" rows="2" maxlength="800" placeholder="{{ t .Lang "of.details_ph" }}"
+                      class="mt-1.5 w-full resize-none rounded-xl border-[#decdb0] bg-[#fffdf9] px-4 py-3 text-base focus:border-[#d96e34] focus:ring-2 focus:ring-[#d96e34]/20 sm:text-sm"></textarea>
+          </label>
         </div>
 
-        {{ if .Page.Error }}
-        <div class="mt-5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-700" role="alert">{{ .Page.Error }}</div>
-        {{ end }}
-
-        <form method="post" action="/deal" class="mt-6 space-y-4">
-          <div class="absolute -left-[10000px]" aria-hidden="true"><label>Website<input name="website" tabindex="-1" autocomplete="off" /></label></div>
-          <label class="block">
-            <span class="text-sm font-bold text-[#3b2a1c]">{{ t .Lang "reg.business" }} *</span>
-            <input name="business" x-model="business" required maxlength="120" autocomplete="organization" placeholder="{{ t .Lang "reg.business_ph" }}"
-                   class="mt-1.5 h-11 w-full rounded-xl border-[#decdb0] bg-white px-4 text-sm focus:border-[#d96e34] focus:ring-2 focus:ring-[#d96e34]/20" />
-          </label>
-          <label class="block">
-            <span class="text-sm font-bold text-[#3b2a1c]">{{ t .Lang "of.headline" }} *</span>
-            <input name="body" x-model="body" required maxlength="140" placeholder="{{ t .Lang "of.ph" }}"
-                   class="mt-1.5 h-11 w-full rounded-xl border-[#decdb0] bg-white px-4 text-sm focus:border-[#d96e34] focus:ring-2 focus:ring-[#d96e34]/20" />
-          </label>
-          <label class="block">
-            <span class="text-sm font-bold text-[#3b2a1c]">{{ t .Lang "of.details" }}</span>
-            <textarea name="details" x-model="details" rows="3" maxlength="800" placeholder="{{ t .Lang "of.details_ph" }}"
-                      class="mt-1.5 w-full rounded-xl border-[#decdb0] bg-white px-4 py-3 text-sm focus:border-[#d96e34] focus:ring-2 focus:ring-[#d96e34]/20"></textarea>
-          </label>
-          <div class="grid gap-4 sm:grid-cols-2">
+        <!-- Secondary styling controls stay out of the main path. -->
+        <details class="group mt-4 rounded-xl border border-[#eadcc7] bg-[#fffaf5]">
+          <summary class="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-sm font-bold text-[#5f4b38]">
+            <span class="flex items-center gap-2">
+              <svg class="h-4 w-4 text-[#b9541f]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 3v18M3 12h18"/></svg>
+              {{ t .Lang "deal.options" }}
+            </span>
+            <svg class="h-4 w-4 transition group-open:rotate-180" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>
+          </summary>
+          <div class="grid gap-4 border-t border-[#eadcc7] px-4 py-4 sm:grid-cols-2">
             <label class="block">
               <span class="text-sm font-bold text-[#3b2a1c]">{{ t .Lang "of.badge" }}</span>
               <input name="badge" x-model="badge" maxlength="24" placeholder="{{ t .Lang "of.badge_ph" }}"
-                     class="mt-1.5 h-11 w-full rounded-xl border-[#decdb0] bg-white px-4 text-sm focus:border-[#d96e34] focus:ring-2 focus:ring-[#d96e34]/20" />
+                     class="mt-1.5 h-10 w-full rounded-lg border-[#decdb0] bg-white px-3 text-sm focus:border-[#d96e34] focus:ring-2 focus:ring-[#d96e34]/20" />
             </label>
             <label class="block">
               <span class="text-sm font-bold text-[#3b2a1c]">{{ t .Lang "of.valid" }}</span>
               <input type="date" name="valid_until" value="{{ .Page.ValidUntil }}"
-                     class="mt-1.5 h-11 w-full rounded-xl border-[#decdb0] bg-white px-3 text-sm focus:border-[#d96e34] focus:ring-2 focus:ring-[#d96e34]/20" />
+                     class="mt-1.5 h-10 w-full rounded-lg border-[#decdb0] bg-white px-3 text-sm focus:border-[#d96e34] focus:ring-2 focus:ring-[#d96e34]/20" />
             </label>
-          </div>
-          <fieldset>
-            <legend class="text-sm font-bold text-[#3b2a1c]">{{ t .Lang "of.accent" }}</legend>
-            <div class="mt-2 flex flex-wrap gap-3">
-              <template x-for="a in Object.keys(accents)" :key="a">
-                <label class="cursor-pointer">
-                  <input type="radio" name="accent" :value="a" x-model="accent" class="sr-only" />
-                  <span class="block h-8 w-8 rounded-full border-[3px] transition" :style="`background:${accents[a]}`" :class="accent === a ? 'border-[#2a1a0e] scale-110' : 'border-white shadow'"></span>
-                </label>
-              </template>
-            </div>
-          </fieldset>
-
-          <div class="rounded-2xl border border-[#eadcc7] bg-white p-4 shadow-[0_10px_35px_rgba(90,60,25,.08)]">
-            <div class="mb-2 text-[10px] font-black uppercase tracking-[.15em] text-[#9c8767]">{{ t .Lang "of.preview" }}</div>
-            <div class="rounded-xl border-l-[5px] bg-[#fffaf5] p-4" :style="`border-left-color:${accents[accent]}`">
-              <div class="flex items-start justify-between gap-3">
-                <span class="text-[10px] font-black uppercase tracking-wider" :style="`color:${accents[accent]}`">{{ t .Lang "of.deal_tag" }}</span>
-                <span x-show="badge" x-text="badge" class="rounded-full px-2.5 py-1 text-[10px] font-black uppercase text-white" :style="`background:${accents[accent]}`"></span>
+            <fieldset class="sm:col-span-2">
+              <legend class="text-sm font-bold text-[#3b2a1c]">{{ t .Lang "of.accent" }}</legend>
+              <div class="mt-2 flex flex-wrap gap-3">
+                <template x-for="a in Object.keys(accents)" :key="a">
+                  <label class="cursor-pointer">
+                    <input type="radio" name="accent" :value="a" x-model="accent" class="sr-only" />
+                    <span class="block h-8 w-8 rounded-full border-[3px] transition" :style="`background:${accents[a]}`" :class="accent === a ? 'border-[#2a1a0e] scale-110' : 'border-white shadow'"></span>
+                  </label>
+                </template>
               </div>
-              <div class="mt-1 font-black leading-snug text-[#2a1a0e]" x-text="body || '{{ t .Lang "of.ph" }}'"></div>
-              <p class="mt-1 text-xs leading-5 text-[#8a7358]" x-show="details" x-text="details"></p>
-              <div class="mt-3 text-[11px] font-bold text-[#8a7358]" x-text="business || '{{ t .Lang "reg.business" }}'"></div>
-            </div>
+            </fieldset>
           </div>
+        </details>
 
-          <button class="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#d96e34] px-5 font-black text-white shadow-[0_10px_24px_rgba(217,110,52,.25)] transition hover:bg-[#b9541f]">
-            {{ t .Lang "deal.save_cta" }}
-            <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
-          </button>
-          <p class="text-center text-[11px] leading-4 text-[#8a7358]">{{ t .Lang "deal.save_note" }}</p>
-        </form>
-      </div>
-    </section>
+        <!-- On phones preview is optional and never blocks the submit action. -->
+        <details class="group mt-3 rounded-xl border border-[#eadcc7] lg:hidden">
+          <summary class="flex cursor-pointer list-none items-center justify-between px-4 py-3 text-sm font-bold text-[#5f4b38]">
+            <span>{{ t .Lang "deal.preview_link" }}</span>
+            <svg class="h-4 w-4 transition group-open:rotate-180" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>
+          </summary>
+          <div class="border-t border-[#eadcc7] p-3">
+            {{ template "deal_live_preview" . }}
+          </div>
+        </details>
+
+        <button class="mt-4 flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#d96e34] px-5 font-black text-white shadow-[0_9px_22px_rgba(217,110,52,.22)] transition hover:bg-[#b9541f] focus:outline-none focus:ring-4 focus:ring-[#d96e34]/20">
+          {{ t .Lang "deal.continue_cta" }}
+          <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
+        </button>
+        <p class="mt-2.5 text-center text-[11px] leading-4 text-[#8a7358]">{{ t .Lang "deal.save_note" }}</p>
+      </form>
+
+      <aside class="sticky top-5 hidden lg:block">
+        <div class="mb-2 flex items-center justify-between">
+          <span class="text-[10px] font-black uppercase tracking-[.15em] text-[#9c8767]">{{ t .Lang "of.preview" }}</span>
+          <span class="rounded-full bg-emerald-50 px-2 py-1 text-[9px] font-black uppercase tracking-wide text-emerald-700">{{ t .Lang "deal.live_preview" }}</span>
+        </div>
+        <div class="rounded-2xl border border-[#eadcc7] bg-white p-4 shadow-[0_12px_38px_rgba(75,45,20,.08)]">
+          {{ template "deal_live_preview" . }}
+        </div>
+        <div class="mt-4 rounded-xl border border-[#eadcc7] bg-white px-4 py-3 text-xs leading-5 text-[#7b6752]">
+          <div class="font-black text-[#3b2a1c]">{{ t .Lang "deal.no_account" }}</div>
+          <div>{{ t .Lang "deal.account_after" }}</div>
+        </div>
+      </aside>
+    </div>
+  </main>
+</div>
+{{ end }}
+
+{{ define "deal_live_preview" }}
+<div class="rounded-xl border-l-[5px] bg-[#fffaf5] p-4" :style="`border-left-color:${accents[accent]}`">
+  <div class="flex items-start justify-between gap-3">
+    <span class="text-[10px] font-black uppercase tracking-wider" :style="`color:${accents[accent]}`">{{ t .Lang "of.deal_tag" }}</span>
+    <span x-show="badge" x-text="badge" class="rounded-full px-2.5 py-1 text-[10px] font-black uppercase text-white" :style="`background:${accents[accent]}`"></span>
   </div>
+  <div class="mt-1 font-black leading-snug text-[#2a1a0e]" x-text="body || '{{ t .Lang "of.ph" }}'"></div>
+  <p class="mt-1 text-xs leading-5 text-[#8a7358]" x-show="details" x-text="details"></p>
+  <div class="mt-3 border-t border-[#eadcc7] pt-3 text-[11px] font-bold text-[#8a7358]" x-text="business || '{{ t .Lang "reg.business" }}'"></div>
 </div>
 {{ end }}
