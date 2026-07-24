@@ -330,6 +330,11 @@ func withStaticHeaders(h http.Handler) http.Handler {
 		// keep first-paint snappy without stale JS/CSS.
 		if strings.HasSuffix(r.URL.Path, ".css") || strings.HasSuffix(r.URL.Path, ".js") {
 			w.Header().Set("Cache-Control", "public, max-age=3600, stale-while-revalidate=86400")
+		} else if strings.HasSuffix(r.URL.Path, ".mp4") || strings.HasSuffix(r.URL.Path, ".webm") {
+			// Versioned welcome media is large but immutable. Browsers can retain
+			// it across expo visits, while http.FileServer still provides byte
+			// ranges for immediate progressive playback on first load.
+			w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
 		} else if strings.HasPrefix(r.URL.Path, "uploads/") {
 			w.Header().Set("Cache-Control", "public, max-age=604800")
 		} else {
