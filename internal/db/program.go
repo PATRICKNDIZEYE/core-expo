@@ -144,6 +144,135 @@ func (r *ProgramRepo) DeletePromotion(ctx context.Context, id uuid.UUID) error {
 	return nil
 }
 
+// ---- featured products ----------------------------------------------------
+
+const featuredProductCols = `fp.id, fp.expo_id, fp.product_id, fp.feature_date,
+	fp.eyebrow, fp.note, fp.is_active, fp.created_at, fp.updated_at,
+	p.name, p.description, p.price_cents, p.currency,
+	COALESCE((SELECT pi.url FROM product_images pi WHERE pi.product_id = p.id ORDER BY pi.sort_order, pi.id LIMIT 1), ''),
+	e.id, e.name, e.slug, COALESCE(b.code, 'Unassigned')`
+
+func scanFeaturedProduct(row pgx.Row, fp *domain.FeaturedProduct) error {
+	return row.Scan(
+		&fp.ID, &fp.ExpoID, &fp.ProductID, &fp.FeatureDate,
+		&fp.Eyebrow, &fp.Note, &fp.IsActive, &fp.CreatedAt, &fp.UpdatedAt,
+		&fp.ProductName, &fp.ProductDescription, &fp.PriceCents, &fp.Currency, &fp.ImageURL,
+		&fp.ExhibitorID, &fp.ExhibitorName, &fp.ExhibitorSlug, &fp.BoothCode,
+	)
+}
+
+func (r *ProgramRepo) ListFeaturedProductChoices(ctx context.Context, expoID string) ([]domain.FeaturedProductChoice, error) {
+	rows, err := r.Pool.Query(ctx,
+		`SELECT p.id, p.name,
+		        COALESCE((SELECT pi.url FROM product_images pi WHERE pi.product_id = p.id ORDER BY pi.sort_order, pi.id LIMIT 1), ''),
+		        e.name, b.code
+		 FROM products p
+		 JOIN exhibitors e ON e.id = p.exhibitor_id AND e.expo_id = $1 AND e.approved_at IS NOT NULL
+		 JOIN exhibitor_booths eb ON eb.exhibitor_id = e.id
+		 JOIN booths b ON b.id = eb.booth_id AND b.expo_id = $1
+		 ORDER BY e.name, p.sort_order, p.name`, expoID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []domain.FeaturedProductChoice
+	for rows.Next() {
+		var p domain.FeaturedProductChoice
+		if err := rows.Scan(&p.ProductID, &p.ProductName, &p.ImageURL, &p.ExhibitorName, &p.BoothCode); err != nil {
+			return nil, err
+		}
+		out = append(out, p)
+	}
+	return out, rows.Err()
+}
+
+func (r *ProgramRepo) ListFeaturedProductsAdmin(ctx context.Context, expoID string) ([]domain.FeaturedProduct, error) {
+	rows, err := r.Pool.Query(ctx,
+		`SELECT `+featuredProductCols+`
+		 FROM featured_products fp
+		 JOIN products p ON p.id = fp.product_id
+		 JOIN exhibitors e ON e.id = p.exhibitor_id
+		 LEFT JOIN exhibitor_booths eb ON eb.exhibitor_id = e.id
+		 LEFT JOIN booths b ON b.id = eb.booth_id
+		 WHERE fp.expo_id = $1
+		 ORDER BY fp.feature_date DESC, fp.id DESC`, expoID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []domain.FeaturedProduct
+	for rows.Next() {
+		var fp domain.FeaturedProduct
+		if err := scanFeaturedProduct(rows, &fp); err != nil {
+			return nil, err
+		}
+		out = append(out, fp)
+	}
+	return out, rows.Err()
+}
+
+// CurrentFeaturedProduct returns the latest active spotlight scheduled on or
+// before date. That keeps one item live until an organiser schedules the next.
+func (r *ProgramRepo) CurrentFeaturedProduct(ctx context.Context, expoID string, date time.Time) (domain.FeaturedProduct, error) {
+	var fp domain.FeaturedProduct
+	err := scanFeaturedProduct(r.Pool.QueryRow(ctx,
+		`SELECT `+featuredProductCols+`
+		 FROM featured_products fp
+		 JOIN products p ON p.id = fp.product_id
+		 JOIN exhibitors e ON e.id = p.exhibitor_id AND e.approved_at IS NOT NULL
+		 JOIN exhibitor_booths eb ON eb.exhibitor_id = e.id
+		 JOIN booths b ON b.id = eb.booth_id AND b.expo_id = fp.expo_id
+		 WHERE fp.expo_id = $1
+		   AND fp.is_active
+		   AND fp.feature_date = (
+		     SELECT MAX(latest.feature_date)
+		     FROM featured_products latest
+		     WHERE latest.expo_id = $1 AND latest.feature_date <= $2::date
+		   )
+		 ORDER BY fp.feature_date DESC, fp.id DESC
+		 LIMIT 1`, expoID, date), &fp)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return fp, ErrNotFound
+	}
+	return fp, err
+}
+
+func (r *ProgramRepo) UpsertFeaturedProduct(ctx context.Context, fp domain.FeaturedProduct) error {
+	ct, err := r.Pool.Exec(ctx,
+		`INSERT INTO featured_products (expo_id, product_id, feature_date, eyebrow, note, is_active)
+		 SELECT $1, p.id, $3::date, $4, $5, $6
+		 FROM products p
+		 JOIN exhibitors e ON e.id = p.exhibitor_id AND e.expo_id = $1 AND e.approved_at IS NOT NULL
+		 JOIN exhibitor_booths eb ON eb.exhibitor_id = e.id
+		 JOIN booths b ON b.id = eb.booth_id AND b.expo_id = $1
+		 WHERE p.id = $2
+		 ON CONFLICT (expo_id, feature_date) DO UPDATE SET
+		   product_id = EXCLUDED.product_id,
+		   eyebrow = EXCLUDED.eyebrow,
+		   note = EXCLUDED.note,
+		   is_active = EXCLUDED.is_active,
+		   updated_at = now()`,
+		fp.ExpoID, fp.ProductID, fp.FeatureDate, fp.Eyebrow, fp.Note, fp.IsActive)
+	if err != nil {
+		return err
+	}
+	if ct.RowsAffected() == 0 {
+		return ErrNotFound
+	}
+	return nil
+}
+
+func (r *ProgramRepo) DeleteFeaturedProduct(ctx context.Context, expoID string, id int64) error {
+	ct, err := r.Pool.Exec(ctx, `DELETE FROM featured_products WHERE id=$1 AND expo_id=$2`, id, expoID)
+	if err != nil {
+		return err
+	}
+	if ct.RowsAffected() == 0 {
+		return ErrNotFound
+	}
+	return nil
+}
+
 // PromotedExhibitors returns approved exhibitors with a live promotion in the
 // given slot ("" = any slot), shaped like ListPublic rows for reuse of the
 // storefront card partial.

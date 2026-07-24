@@ -89,6 +89,7 @@ func (s *Server) Handler() http.Handler {
 	// Public catalogue API for the guide app: live exhibitor profiles, stand
 	// QR codes, and visitor lead capture.
 	r.Get("/api/exhibitors", h.ApiExhibitors)
+	r.Get("/api/product-of-day", h.ApiProductOfDay)
 	r.Get("/api/qr.svg", h.ApiStandQR)
 	r.Post("/api/leads", h.ApiLeadCreate)
 	r.Options("/api/leads", h.ApiLeadPreflight)
@@ -224,6 +225,9 @@ func (s *Server) Handler() http.Handler {
 		r.Get("/promotions", h.AdminPromotions)
 		r.Post("/promotions", h.AdminPromotionCreate)
 		r.Post("/promotions/{id}/delete", h.AdminPromotionDelete)
+		r.Get("/product-of-day", h.AdminProductDay)
+		r.Post("/product-of-day", h.AdminProductDaySave)
+		r.Post("/product-of-day/{id}/delete", h.AdminProductDayDelete)
 		r.Get("/offers", h.AdminOffers)
 		r.Get("/offers/{id}", h.AdminOfferDetail)
 		r.Post("/offers/{id}", h.AdminOfferUpdate)

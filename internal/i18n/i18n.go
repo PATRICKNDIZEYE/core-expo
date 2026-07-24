@@ -126,6 +126,7 @@ var messages = map[string]map[string]string{
 	"nav.sponsors":   {"en": "Sponsors", "rw": "Abaterankunga", "fr": "Sponsors"},
 	"nav.events":     {"en": "Programme", "rw": "Gahunda", "fr": "Programme"},
 	"nav.promotions": {"en": "Promotions", "rw": "Kwamamaza", "fr": "Promotions"},
+	"nav.productday":  {"en": "Product of the day", "rw": "Igicuruzwa cy'umunsi", "fr": "Produit du jour"},
 	"nav.live":       {"en": "Happening now", "rw": "Ibiri kuba", "fr": "En ce moment"},
 	"nav.login":      {"en": "Log in", "rw": "Injira", "fr": "Connexion"},
 	"nav.logout":     {"en": "Log out", "rw": "Sohoka", "fr": "Déconnexion"},

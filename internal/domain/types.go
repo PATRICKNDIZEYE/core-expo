@@ -299,6 +299,41 @@ type Promotion struct {
 	ExhibitorSlug string
 }
 
+// FeaturedProduct is an organiser-curated daily catalogue spotlight. Public
+// reads only return rows whose exhibitor is approved and assigned to a booth.
+// The joined fields keep both the admin preview and the guide API self-contained.
+type FeaturedProduct struct {
+	ID          int64
+	ExpoID      string
+	ProductID   int
+	FeatureDate time.Time
+	Eyebrow     string
+	Note        string
+	IsActive    bool
+	CreatedAt   time.Time
+	UpdatedAt   time.Time
+
+	ProductName        string
+	ProductDescription string
+	PriceCents         *int64
+	Currency           string
+	ImageURL           string
+	ExhibitorID        uuid.UUID
+	ExhibitorName      string
+	ExhibitorSlug      string
+	BoothCode          string
+}
+
+// FeaturedProductChoice is one approved, mapped catalogue product that an
+// organiser may schedule as Product of the Day.
+type FeaturedProductChoice struct {
+	ProductID     int
+	ProductName   string
+	ImageURL      string
+	ExhibitorName string
+	BoothCode     string
+}
+
 // ProgramEvent is an entry in the fair programme (forums, launches, B2B…).
 // Capacity 0 means unlimited; EntryFeeCents nil means free with gate entry.
 type ProgramEvent struct {
