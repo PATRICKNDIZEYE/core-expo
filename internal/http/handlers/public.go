@@ -125,10 +125,11 @@ func (d *Deps) StandsList(w http.ResponseWriter, r *http.Request) {
 // ---------- Storefront ----------
 
 type storefrontData struct {
-	E        domain.PublicExhibitor
-	Products []domain.Product
-	Offers   []domain.Offer
-	Images   []domain.ExhibitorImage
+	E           domain.PublicExhibitor
+	ContactName string
+	Products    []domain.Product
+	Offers      []domain.Offer
+	Images      []domain.ExhibitorImage
 }
 
 func (d *Deps) StandsShow(w http.ResponseWriter, r *http.Request) {
@@ -165,9 +166,13 @@ func (d *Deps) renderStorefront(w http.ResponseWriter, r *http.Request, e domain
 		return o.HiddenAt != nil || (o.ValidUntil != nil && o.ValidUntil.Before(time.Now().Truncate(24*time.Hour)))
 	})
 	images, _ := d.DB.Exhibitors.ListImages(ctx, e.ID)
+	contactName := ""
+	if owner, ownerErr := d.DB.Users.ByID(ctx, e.UserID); ownerErr == nil {
+		contactName = owner.DisplayName
+	}
 
 	d.Render(w, r, "storefront", e.Name, storefrontData{
-		E: e, Products: products, Offers: offers, Images: images,
+		E: e, ContactName: contactName, Products: products, Offers: offers, Images: images,
 	})
 }
 

@@ -83,6 +83,13 @@ func (r *UserRepo) UpdatePassword(ctx context.Context, id uuid.UUID, hash string
 	return err
 }
 
+// UpdateDisplayName keeps the public contact person editable from the
+// exhibitor profile instead of freezing it at registration time.
+func (r *UserRepo) UpdateDisplayName(ctx context.Context, id uuid.UUID, name string) error {
+	_, err := r.Pool.Exec(ctx, `UPDATE users SET display_name = $2 WHERE id = $1`, id, name)
+	return err
+}
+
 // Delete removes the account. Exhibitor rows, products, offers, images and
 // sessions all cascade via FK; analytics events keep their rows with the
 // exhibitor reference set to NULL (schema ON DELETE SET NULL).

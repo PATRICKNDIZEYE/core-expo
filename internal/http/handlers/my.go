@@ -246,10 +246,11 @@ func parseVariants(r *http.Request) []domain.ProductVariant {
 // ---------- Profile (identity, contact, logo, socials, photos) ----------
 
 type myProfileData struct {
-	E          domain.Exhibitor
-	SubcatOpts []view.Option
-	SubcatSel  string // selected subcategory id as text ("" = none)
-	Images     []domain.ExhibitorImage
+	E           domain.Exhibitor
+	ContactName string
+	SubcatOpts  []view.Option
+	SubcatSel   string // selected subcategory id as text ("" = none)
+	Images      []domain.ExhibitorImage
 }
 
 func (d *Deps) MyProfileForm(w http.ResponseWriter, r *http.Request) {
@@ -271,7 +272,11 @@ func (d *Deps) MyProfileForm(w http.ResponseWriter, r *http.Request) {
 		sel = strconv.Itoa(*e.SubcategoryID)
 	}
 	images, _ := d.DB.Exhibitors.ListImages(r.Context(), e.ID)
-	d.RenderApp(w, r, "my_profile", "Profile", myProfileData{E: e, SubcatOpts: opts, SubcatSel: sel, Images: images})
+	contactName := ""
+	if u, userErr := d.DB.Users.ByID(r.Context(), e.UserID); userErr == nil {
+		contactName = u.DisplayName
+	}
+	d.RenderApp(w, r, "my_profile", "Profile", myProfileData{E: e, ContactName: contactName, SubcatOpts: opts, SubcatSel: sel, Images: images})
 }
 
 func (d *Deps) MyProfileSubmit(w http.ResponseWriter, r *http.Request) {
@@ -288,9 +293,15 @@ func (d *Deps) MyProfileSubmit(w http.ResponseWriter, r *http.Request) {
 	if name == "" {
 		name = e.Name
 	}
+	contactName := strings.TrimSpace(r.PostFormValue("contact_name"))
+	contactRole := strings.TrimSpace(r.PostFormValue("contact_role"))
+	if contactName == "" || contactRole == "" {
+		d.RedirectFlash(w, r, "/my/profile", "Contact person name and role are required")
+		return
+	}
 	upd := db.ProfileUpdate{
 		Name:        name,
-		ContactRole: strings.TrimSpace(r.PostFormValue("contact_role")),
+		ContactRole: contactRole,
 		Tagline:     strings.TrimSpace(r.PostFormValue("tagline")),
 		Description: strings.TrimSpace(r.PostFormValue("description")),
 		Phone:       strings.TrimSpace(r.PostFormValue("phone")),
@@ -326,6 +337,11 @@ func (d *Deps) MyProfileSubmit(w http.ResponseWriter, r *http.Request) {
 	}
 	if err := d.DB.Exhibitors.UpdateProfile(r.Context(), e.ID, upd); err != nil {
 		d.Log.Error("update profile", "err", err)
+		http.Error(w, "server error", 500)
+		return
+	}
+	if err := d.DB.Users.UpdateDisplayName(r.Context(), e.UserID, contactName); err != nil {
+		d.Log.Error("update contact person name", "err", err)
 		http.Error(w, "server error", 500)
 		return
 	}

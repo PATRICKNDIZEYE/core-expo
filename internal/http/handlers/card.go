@@ -85,20 +85,17 @@ func vEscape(s string) string {
 	return s
 }
 
-// CardVCF serves the "Save contact" download for a card.
-func (d *Deps) CardVCF(w http.ResponseWriter, r *http.Request) {
-	slug := strings.ToLower(chi.URLParam(r, "slug"))
-	c, err := d.DB.Exhibitors.CardBySlug(r.Context(), slug)
-	if err != nil {
-		d.NotFound(w, r)
-		return
-	}
+func buildCardVCard(c db.CardRow) string {
 	var b strings.Builder
 	b.WriteString("BEGIN:VCARD\r\nVERSION:3.0\r\n")
-	b.WriteString("FN:" + vEscape(c.Name) + "\r\n")
+	contactName := strings.TrimSpace(c.ContactName)
+	if contactName == "" {
+		contactName = c.Name
+	}
+	b.WriteString("FN:" + vEscape(contactName) + "\r\n")
 	b.WriteString("ORG:" + vEscape(c.Name) + "\r\n")
-	if c.Tagline != "" {
-		b.WriteString("TITLE:" + vEscape(c.Tagline) + "\r\n")
+	if c.ContactRole != "" {
+		b.WriteString("TITLE:" + vEscape(c.ContactRole) + "\r\n")
 	}
 	if c.Phone != "" {
 		b.WriteString("TEL;TYPE=CELL,VOICE:" + vEscape(c.Phone) + "\r\n")
@@ -115,10 +112,24 @@ func (d *Deps) CardVCF(w http.ResponseWriter, r *http.Request) {
 	if c.Location != "" {
 		b.WriteString("ADR;TYPE=WORK:;;" + vEscape(c.Location) + ";;;;\r\n")
 	}
-	b.WriteString("NOTE:" + vEscape("Powered by YoInfo — "+cardURL(c.Slug)) + "\r\n")
+	note := "Powered by YoInfo — " + cardURL(c.Slug)
+	if c.Tagline != "" {
+		note = c.Tagline + " — " + note
+	}
+	b.WriteString("NOTE:" + vEscape(note) + "\r\n")
 	b.WriteString("END:VCARD\r\n")
+	return b.String()
+}
 
+// CardVCF serves the "Save contact" download for a card.
+func (d *Deps) CardVCF(w http.ResponseWriter, r *http.Request) {
+	slug := strings.ToLower(chi.URLParam(r, "slug"))
+	c, err := d.DB.Exhibitors.CardBySlug(r.Context(), slug)
+	if err != nil {
+		d.NotFound(w, r)
+		return
+	}
 	w.Header().Set("Content-Type", "text/vcard; charset=utf-8")
 	w.Header().Set("Content-Disposition", `attachment; filename="`+c.Slug+`.vcf"`)
-	_, _ = w.Write([]byte(b.String()))
+	_, _ = w.Write([]byte(buildCardVCard(c)))
 }

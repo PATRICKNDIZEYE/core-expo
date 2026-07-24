@@ -571,6 +571,7 @@ var messages = map[string]map[string]string{
 	"sf.zone":     {"en": "Zone", "rw": "Agace", "fr": "Zone"},
 	"sf.stand":    {"en": "Stand", "rw": "Sitandi", "fr": "Stand"},
 	"sf.phone":    {"en": "Phone", "rw": "Telefoni", "fr": "Téléphone"},
+	"sf.contact":  {"en": "Contact person", "rw": "Uhagarariye ikigo", "fr": "Personne de contact"},
 	"sf.hours":    {"en": "Hours", "rw": "Amasaha", "fr": "Horaires"},
 	"sf.website":  {"en": "Website", "rw": "Urubuga", "fr": "Site web"},
 	"sf.offers":   {"en": "Expo offers", "rw": "Ibiciro byihariye by'imurikagurisha", "fr": "Offres de la foire"},

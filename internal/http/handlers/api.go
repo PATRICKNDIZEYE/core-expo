@@ -29,6 +29,8 @@ type apiExhibitor struct {
 	Zone        string       `json:"zone,omitempty"`
 	Name        string       `json:"name"`
 	Slug        string       `json:"slug"`
+	ContactName string       `json:"contactName,omitempty"`
+	ContactRole string       `json:"contactRole,omitempty"`
 	Published   bool         `json:"published"`
 	Tagline     string       `json:"tagline,omitempty"`
 	Description string       `json:"description,omitempty"`
@@ -118,6 +120,8 @@ func (d *Deps) ApiExhibitors(w http.ResponseWriter, r *http.Request) {
 			Zone:        ce.ZoneID,
 			Name:        ce.Name,
 			Slug:        ce.Slug,
+			ContactName: ce.ContactName,
+			ContactRole: ce.ContactRole,
 			Tagline:     ce.Tagline,
 			Description: ce.Description,
 			LogoURL:     abs(ce.LogoURL),

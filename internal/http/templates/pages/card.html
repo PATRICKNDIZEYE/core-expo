@@ -122,6 +122,9 @@
   .body { padding: 12px 22px 22px; text-align: center; }
   h1 { font-size: 22px; font-weight: 900; letter-spacing: -.02em; }
   .tagline { margin-top: 4px; font-size: 13.5px; font-weight: 600; color: var(--yi-primary-dark); line-height: 1.45; }
+  .contact-person { margin-top: 9px; display: grid; gap: 2px; }
+  .contact-person strong { font-size: 13.5px; font-weight: 850; color: var(--yi-ink); }
+  .contact-person span { font-size: 11.5px; font-weight: 650; color: var(--yi-muted); }
   .chips { margin-top: 12px; display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
   .chip {
     font-size: 11px; font-weight: 700; letter-spacing: .04em;
@@ -315,6 +318,12 @@
       <div class="body">
         <h1>{{ .Page.C.Name }}</h1>
         {{ if .Page.C.Tagline }}<p class="tagline">{{ .Page.C.Tagline }}</p>{{ end }}
+        {{ if .Page.C.ContactName }}
+        <div class="contact-person">
+          <strong>{{ .Page.C.ContactName }}</strong>
+          {{ if .Page.C.ContactRole }}<span>{{ .Page.C.ContactRole }}</span>{{ end }}
+        </div>
+        {{ end }}
 
         {{ if .Page.C.CategoryName }}
         <div class="chips"><span class="chip">{{ .Page.C.CategoryName }}</span></div>

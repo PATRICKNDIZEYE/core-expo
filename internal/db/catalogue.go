@@ -12,8 +12,9 @@ import (
 // never hides a profile that an admin has explicitly approved.
 type CatalogueExhibitor struct {
 	domain.PublicExhibitor
-	Email     string
-	Published bool
+	Email       string
+	ContactName string
+	Published   bool
 }
 
 // AssistantCatalogueEntry is a compact, single-query grounding row for the
@@ -71,6 +72,7 @@ func (r *ExhibitorRepo) ListCatalogue(ctx context.Context, expoID string) ([]Cat
 		        COALESCE(c.name,'') AS catname,
 		        COALESCE(c.id,0)   AS catid,
 		        COALESCE(u.email,'') AS email,
+		        u.display_name AS contact_name,
 		        (e.approved_at IS NOT NULL) AS published
 		 FROM exhibitors e
 		 JOIN exhibitor_booths eb ON eb.exhibitor_id = e.id
@@ -90,12 +92,12 @@ func (r *ExhibitorRepo) ListCatalogue(ctx context.Context, expoID string) ([]Cat
 		var ce CatalogueExhibitor
 		pe := &ce.PublicExhibitor
 		if err := rows.Scan(
-			&pe.ID, &pe.UserID, &pe.ExpoID, &pe.Name, &pe.Slug, &pe.SubcategoryID, &pe.Tagline, &pe.Description,
+			&pe.ID, &pe.UserID, &pe.ExpoID, &pe.Name, &pe.Slug, &pe.ContactRole, &pe.SubcategoryID, &pe.Tagline, &pe.Description,
 			&pe.LogoURL, &pe.Phone, &pe.Hours, &pe.Location, &pe.Website,
 			&pe.Instagram, &pe.Facebook, &pe.X, &pe.TikTok, &pe.WhatsApp,
 			&pe.ApprovedAt, &pe.SubmittedAt, &pe.CreatedAt, &pe.UpdatedAt,
 			&pe.BoothCode, &pe.ZoneID, &pe.SubcategoryLabel, &pe.CategoryName, &pe.CategoryID,
-			&ce.Email, &ce.Published,
+			&ce.Email, &ce.ContactName, &ce.Published,
 		); err != nil {
 			return nil, err
 		}

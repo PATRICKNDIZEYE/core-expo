@@ -34,6 +34,13 @@
           {{ if .SubcategoryLabel }}<span class="text-sm text-slate-muted">{{ .SubcategoryLabel }}</span>{{ end }}
         </div>
         {{ if .Tagline }}<p class="mt-3 text-slate-muted italic">“{{ .Tagline }}”</p>{{ end }}
+        {{ if $.Page.ContactName }}
+        <div class="mt-3 inline-flex flex-wrap items-center gap-x-2 gap-y-1 rounded-md border border-slate-soft bg-slate-bg/70 px-3 py-2 text-sm">
+          <span class="text-[10px] font-black uppercase tracking-widest text-slate-muted">{{ t $.Lang "sf.contact" }}</span>
+          <strong class="text-slate-ink">{{ $.Page.ContactName }}</strong>
+          {{ if .ContactRole }}<span class="text-slate-muted">· {{ .ContactRole }}</span>{{ end }}
+        </div>
+        {{ end }}
       </div>
     </div>
 

@@ -146,6 +146,7 @@ func (r *ExhibitorRepo) PublicBySlug(ctx context.Context, expoID, slug string) (
 type CardRow struct {
 	domain.PublicExhibitor
 	Email         string
+	ContactName   string
 	ExpoShortName string
 }
 
@@ -162,7 +163,8 @@ func (r *ExhibitorRepo) CardBySlug(ctx context.Context, slug string) (CardRow, e
 		        COALESCE(sc.label,'') AS sublabel,
 		        COALESCE(c.name,'') AS catname,
 		        COALESCE(c.id,0)   AS catid,
-		        u.email,
+		        COALESCE(u.email,''),
+		        u.display_name,
 		        x.short_name
 		 FROM exhibitors e
 		 JOIN users u ON u.id = e.user_id
@@ -180,7 +182,7 @@ func (r *ExhibitorRepo) CardBySlug(ctx context.Context, slug string) (CardRow, e
 		&c.Instagram, &c.Facebook, &c.X, &c.TikTok, &c.WhatsApp,
 		&c.ApprovedAt, &c.SubmittedAt, &c.CreatedAt, &c.UpdatedAt,
 		&c.BoothCode, &c.ZoneID, &c.SubcategoryLabel, &c.CategoryName, &c.CategoryID,
-		&c.Email, &c.ExpoShortName,
+		&c.Email, &c.ContactName, &c.ExpoShortName,
 	)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return c, ErrNotFound
