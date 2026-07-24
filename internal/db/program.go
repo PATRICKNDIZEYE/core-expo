@@ -23,6 +23,81 @@ type ProgramRepo struct{ Pool *pgxpool.Pool }
 
 func NewProgramRepo(p *pgxpool.Pool) *ProgramRepo { return &ProgramRepo{Pool: p} }
 
+// ---- yoInfo editorial news -------------------------------------------------
+
+const yoInfoNewsCols = `id, expo_id, title, summary, body, image_url, tag,
+	source_name, source_url, is_published, published_at, created_by, created_at, updated_at`
+
+func scanYoInfoNews(rows pgx.Rows, n *domain.YoInfoNews) error {
+	return rows.Scan(
+		&n.ID, &n.ExpoID, &n.Title, &n.Summary, &n.Body, &n.ImageURL, &n.Tag,
+		&n.SourceName, &n.SourceURL, &n.IsPublished, &n.PublishedAt, &n.CreatedBy,
+		&n.CreatedAt, &n.UpdatedAt,
+	)
+}
+
+func (r *ProgramRepo) listYoInfoNews(ctx context.Context, expoID, extra string) ([]domain.YoInfoNews, error) {
+	rows, err := r.Pool.Query(ctx, `SELECT `+yoInfoNewsCols+`
+		FROM yoinfo_news WHERE expo_id = $1 `+extra+`
+		ORDER BY published_at DESC, created_at DESC`, expoID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []domain.YoInfoNews
+	for rows.Next() {
+		var n domain.YoInfoNews
+		if err := scanYoInfoNews(rows, &n); err != nil {
+			return nil, err
+		}
+		out = append(out, n)
+	}
+	return out, rows.Err()
+}
+
+func (r *ProgramRepo) ListPublishedYoInfoNews(ctx context.Context, expoID string) ([]domain.YoInfoNews, error) {
+	return r.listYoInfoNews(ctx, expoID, `AND is_published AND published_at <= now()`)
+}
+
+func (r *ProgramRepo) ListYoInfoNewsAdmin(ctx context.Context, expoID string) ([]domain.YoInfoNews, error) {
+	return r.listYoInfoNews(ctx, expoID, ``)
+}
+
+func (r *ProgramRepo) CreateYoInfoNews(ctx context.Context, n domain.YoInfoNews) error {
+	_, err := r.Pool.Exec(ctx, `
+		INSERT INTO yoinfo_news
+			(expo_id, title, summary, body, image_url, tag, source_name, source_url,
+			 is_published, published_at, created_by)
+		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)`,
+		n.ExpoID, n.Title, n.Summary, n.Body, n.ImageURL, n.Tag, n.SourceName,
+		n.SourceURL, n.IsPublished, n.PublishedAt, n.CreatedBy)
+	return err
+}
+
+func (r *ProgramRepo) UpdateYoInfoNews(ctx context.Context, n domain.YoInfoNews) error {
+	ct, err := r.Pool.Exec(ctx, `
+		UPDATE yoinfo_news SET
+			title=$3, summary=$4, body=$5,
+			image_url=CASE WHEN $6 <> '' THEN $6 ELSE image_url END,
+			tag=$7, source_name=$8, source_url=$9, is_published=$10,
+			published_at=$11, updated_at=now()
+		WHERE id=$1 AND expo_id=$2`,
+		n.ID, n.ExpoID, n.Title, n.Summary, n.Body, n.ImageURL, n.Tag,
+		n.SourceName, n.SourceURL, n.IsPublished, n.PublishedAt)
+	if err == nil && ct.RowsAffected() == 0 {
+		return ErrNotFound
+	}
+	return err
+}
+
+func (r *ProgramRepo) DeleteYoInfoNews(ctx context.Context, expoID string, id uuid.UUID) error {
+	ct, err := r.Pool.Exec(ctx, `DELETE FROM yoinfo_news WHERE id=$1 AND expo_id=$2`, id, expoID)
+	if err == nil && ct.RowsAffected() == 0 {
+		return ErrNotFound
+	}
+	return err
+}
+
 // tierRank orders sponsor tiers on the public page: paying tiers by weight,
 // institutional partners last (they anchor the page footer section).
 const tierRank = `array_position(ARRAY['title','platinum','gold','silver','partner','institutional'], s.tier)`

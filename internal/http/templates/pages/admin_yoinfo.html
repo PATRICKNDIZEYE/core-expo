@@ -1,0 +1,110 @@
+{{ define "content" }}
+<section class="space-y-5" x-data="{ add: false }">
+  <div class="flex flex-wrap items-end justify-between gap-4">
+    <div>
+      <div class="text-[11px] uppercase tracking-widest text-slate-muted font-bold">Editorial feed</div>
+      <h1 class="mt-1 text-xl font-black tracking-tight text-slate-ink">yoInfo news</h1>
+      <p class="text-sm text-slate-muted mt-0.5">Publish Expo announcements, partnerships and reporting. News opens with “Read more”; exhibitor deals continue to use “Visit stand”.</p>
+    </div>
+    <button @click="add = !add" class="rounded-md bg-brand-600 hover:bg-brand-700 text-white text-sm font-bold px-4 py-2 transition">
+      <span x-show="!add">+ Publish news</span><span x-show="add" x-cloak>Close</span>
+    </button>
+  </div>
+
+  <form x-show="add" x-cloak method="post" action="/admin/yoinfo" enctype="multipart/form-data"
+        class="rounded-lg bg-white border border-slate-soft shadow-card p-5 grid gap-3 sm:grid-cols-2">
+    <input type="hidden" name="csrf" value="{{ .CSRF }}" />
+    <label class="block text-sm sm:col-span-2">
+      <span class="font-semibold text-slate-ink">Headline *</span>
+      <input name="title" required maxlength="220" class="mt-1 w-full rounded-md border-slate-soft text-sm" />
+    </label>
+    <label class="block text-sm sm:col-span-2">
+      <span class="font-semibold text-slate-ink">Short summary *</span>
+      <textarea name="summary" required rows="2" maxlength="600" class="mt-1 w-full rounded-md border-slate-soft text-sm" placeholder="Shown on the vertical feed card"></textarea>
+    </label>
+    <label class="block text-sm sm:col-span-2">
+      <span class="font-semibold text-slate-ink">Full story *</span>
+      <textarea name="body" required rows="6" maxlength="10000" class="mt-1 w-full rounded-md border-slate-soft text-sm" placeholder="Separate paragraphs with a blank line"></textarea>
+    </label>
+    <label class="block text-sm">
+      <span class="font-semibold text-slate-ink">Category</span>
+      <input name="tag" maxlength="40" value="Expo News" class="mt-1 w-full rounded-md border-slate-soft text-sm" />
+    </label>
+    <label class="block text-sm">
+      <span class="font-semibold text-slate-ink">Publish at</span>
+      <input type="datetime-local" name="published_at" value="{{ dtlocal .Page.Now }}" class="mt-1 w-full rounded-md border-slate-soft text-sm" />
+    </label>
+    <label class="block text-sm">
+      <span class="font-semibold text-slate-ink">Source name</span>
+      <input name="source_name" maxlength="120" placeholder="e.g. KT Press" class="mt-1 w-full rounded-md border-slate-soft text-sm" />
+    </label>
+    <label class="block text-sm">
+      <span class="font-semibold text-slate-ink">Read-more source link</span>
+      <input type="url" name="source_url" maxlength="1000" placeholder="https://…" class="mt-1 w-full rounded-md border-slate-soft text-sm" />
+    </label>
+    <label class="block text-sm">
+      <span class="font-semibold text-slate-ink">Image URL</span>
+      <input type="url" name="image_url" maxlength="1000" placeholder="https://…" class="mt-1 w-full rounded-md border-slate-soft text-sm" />
+    </label>
+    <label class="block text-sm">
+      <span class="font-semibold text-slate-ink">Or upload image</span>
+      <input type="file" name="image" accept="image/jpeg,image/png,image/webp" class="mt-1 block w-full text-xs text-slate-muted file:mr-3 file:rounded-md file:border-0 file:bg-brand-50 file:px-3 file:py-2 file:text-xs file:font-semibold file:text-brand-700" />
+    </label>
+    <div class="sm:col-span-2 flex items-center justify-between gap-3 pt-1">
+      <label class="inline-flex items-center gap-2 text-sm font-semibold text-slate-ink">
+        <input type="checkbox" name="is_published" checked class="rounded border-slate-soft text-brand-600" /> Publish in yoInfo
+      </label>
+      <button class="rounded-md bg-slate-ink hover:bg-slate-deep text-white text-sm font-bold px-5 py-2.5 transition">Save story</button>
+    </div>
+  </form>
+
+  {{ if .Page.Rows }}
+  <div class="space-y-3">
+    {{ range .Page.Rows }}
+    <details class="group rounded-lg bg-white border border-slate-soft shadow-card overflow-hidden">
+      <summary class="list-none cursor-pointer flex items-center gap-3 p-4">
+        {{ if .ImageURL }}
+          <img src="{{ .ImageURL }}" alt="" class="h-14 w-20 rounded-md object-cover border border-slate-soft shrink-0" loading="lazy" />
+        {{ else }}
+          <span class="h-14 w-20 rounded-md bg-slate-bg border border-slate-soft grid place-items-center text-slate-ring text-xs shrink-0">News</span>
+        {{ end }}
+        <div class="min-w-0 flex-1">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="font-bold text-sm text-slate-ink truncate">{{ .Title }}</span>
+            {{ if .IsPublished }}<span class="rounded-full bg-emerald-50 border border-emerald-100 px-2 py-0.5 text-[10px] font-black uppercase text-emerald-700">live</span>{{ else }}<span class="rounded-full bg-slate-bg border border-slate-soft px-2 py-0.5 text-[10px] font-black uppercase text-slate-muted">draft</span>{{ end }}
+          </div>
+          <p class="mt-1 text-xs text-slate-muted truncate">{{ .Summary }}</p>
+          <div class="mt-1 text-[11px] font-semibold text-slate-muted">{{ .Tag }}{{ if .SourceName }} · {{ .SourceName }}{{ end }} · {{ .PublishedAt.Format "02 Jan 2006 15:04" }}</div>
+        </div>
+        <span class="text-xs font-bold text-brand-700 group-open:hidden">Edit ↓</span>
+      </summary>
+      <div class="border-t border-slate-soft p-4 space-y-3">
+        <form method="post" action="/admin/yoinfo/{{ .ID }}" enctype="multipart/form-data" class="grid gap-3 sm:grid-cols-2">
+          <input type="hidden" name="csrf" value="{{ $.CSRF }}" />
+          <label class="block text-sm sm:col-span-2"><span class="font-semibold">Headline *</span><input name="title" required maxlength="220" value="{{ .Title }}" class="mt-1 w-full rounded-md border-slate-soft text-sm" /></label>
+          <label class="block text-sm sm:col-span-2"><span class="font-semibold">Short summary *</span><textarea name="summary" required rows="2" maxlength="600" class="mt-1 w-full rounded-md border-slate-soft text-sm">{{ .Summary }}</textarea></label>
+          <label class="block text-sm sm:col-span-2"><span class="font-semibold">Full story *</span><textarea name="body" required rows="6" maxlength="10000" class="mt-1 w-full rounded-md border-slate-soft text-sm">{{ .Body }}</textarea></label>
+          <label class="block text-sm"><span class="font-semibold">Category</span><input name="tag" maxlength="40" value="{{ .Tag }}" class="mt-1 w-full rounded-md border-slate-soft text-sm" /></label>
+          <label class="block text-sm"><span class="font-semibold">Publish at</span><input type="datetime-local" name="published_at" value="{{ dtlocal .PublishedAt }}" class="mt-1 w-full rounded-md border-slate-soft text-sm" /></label>
+          <label class="block text-sm"><span class="font-semibold">Source name</span><input name="source_name" maxlength="120" value="{{ .SourceName }}" class="mt-1 w-full rounded-md border-slate-soft text-sm" /></label>
+          <label class="block text-sm"><span class="font-semibold">Read-more source link</span><input type="url" name="source_url" maxlength="1000" value="{{ .SourceURL }}" class="mt-1 w-full rounded-md border-slate-soft text-sm" /></label>
+          <label class="block text-sm"><span class="font-semibold">Replacement image URL</span><input type="url" name="image_url" maxlength="1000" placeholder="Leave empty to keep current image" class="mt-1 w-full rounded-md border-slate-soft text-sm" /></label>
+          <label class="block text-sm"><span class="font-semibold">Or upload replacement</span><input type="file" name="image" accept="image/jpeg,image/png,image/webp" class="mt-1 block w-full text-xs text-slate-muted" /></label>
+          <div class="sm:col-span-2 flex items-center justify-between gap-3">
+            <label class="inline-flex items-center gap-2 text-sm font-semibold"><input type="checkbox" name="is_published" {{ if .IsPublished }}checked{{ end }} class="rounded border-slate-soft text-brand-600" /> Published</label>
+            <button class="rounded-md bg-brand-600 hover:bg-brand-700 text-white text-sm font-bold px-5 py-2 transition">Save changes</button>
+          </div>
+        </form>
+        <form method="post" action="/admin/yoinfo/{{ .ID }}/delete" class="flex justify-end" onsubmit="return confirm('Delete this yoInfo story? This cannot be undone.')">
+          <input type="hidden" name="csrf" value="{{ $.CSRF }}" />
+          <button class="text-xs font-bold text-red-600 hover:text-red-700">Delete story</button>
+        </form>
+      </div>
+    </details>
+    {{ end }}
+  </div>
+  {{ else }}
+  <div class="rounded-lg border border-dashed border-slate-ring bg-white p-8 text-center text-sm text-slate-muted">No yoInfo news yet — publish the first story above.</div>
+  {{ end }}
+</section>
+{{ end }}

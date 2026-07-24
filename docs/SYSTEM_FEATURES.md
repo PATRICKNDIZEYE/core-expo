@@ -79,18 +79,21 @@ visitors using the RITF guide.
 
 ### Wishlist
 
-- Visitors can save or remove products from a personal wishlist.
-- The wishlist is stored locally in the browser so it survives closing and
-  reopening the guide on the same device.
+- Product pages use an **Ask at stand** action that starts indoor directions to
+  the exhibitor; the visitor guide does not maintain a wishlist.
 
 ### yoInfo
 
 - Opens from the floating yoInfo button.
-- Provides expo stories, visitor tips and editorial content in a magazine-style
-  reader.
+- Provides Expo news, visitor tips and editorial content in a vertically
+  scrolling, full-screen feed on mobile.
 - Includes live offers created by approved exhibitors in Expo Hub.
+- Organisers can publish independent news with a headline, summary, full story,
+  image, category, source link, publication time and draft/live status.
 - Offer cards can contain an image, badge, colour, validity date and a link back
   to the exhibitor's stand.
+- News cards use **Read more** and can link to the credited source; only deal
+  cards use **Visit stand**.
 - Hidden, expired or deleted offers are not shown publicly.
 
 ### Expo assistant
@@ -278,6 +281,7 @@ approved.
 - Manage sponsors, tiers, logos, websites and display order.
 - Create and remove promoted exhibitor placements.
 - Review, edit, hide, show or delete exhibitor offers.
+- Create, schedule, publish, edit or delete yoInfo editorial news.
 - Create, publish and edit programme events/sessions.
 - Review and remove public event registrations.
 
@@ -506,6 +510,16 @@ schedule media publication.
 6. Expired, hidden or deleted offers disappear from the public feed.
 
 Payment is not used as the visibility gate for offers. Approval is the gate.
+
+### Editorial news workflow
+
+1. An administrator opens **yoInfo news** in the organiser panel.
+2. They enter a headline, card summary, full story, category, image and optional
+   credited source link, then choose a publication time and draft/live status.
+3. Published stories enter the same feed as exhibitor deals, ordered by
+   publication time.
+4. The guide renders news with **Read more** and deals with **Visit stand**.
+5. The administrator can revise, unpublish or delete the story at any time.
 
 ## 16. Visitor journey workflow
 

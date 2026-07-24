@@ -3,6 +3,7 @@ package handlers
 import (
 	"encoding/json"
 	"net/http"
+	"sort"
 	"strconv"
 	"strings"
 	"time"
@@ -32,8 +33,11 @@ type yoInfoLink struct {
 
 type yoInfoPost struct {
 	ID         string       `json:"id"`
+	Kind       string       `json:"kind"`
+	CTAType    string       `json:"ctaType"`
 	Title      *string      `json:"title"`
 	Content    string       `json:"content"`
+	Body       string       `json:"body,omitempty"`
 	ImageURL   *string      `json:"imageUrl"`
 	Author     yoInfoAuthor `json:"author"`
 	Tags       []yoInfoTag  `json:"tags"`
@@ -42,6 +46,8 @@ type yoInfoPost struct {
 	Badge      string       `json:"badge,omitempty"`
 	Accent     string       `json:"accent,omitempty"`
 	ValidUntil string       `json:"validUntil,omitempty"`
+	SourceName string       `json:"sourceName,omitempty"`
+	SourceURL  string       `json:"sourceUrl,omitempty"`
 	CreatedAt  time.Time    `json:"createdAt"`
 }
 
@@ -65,6 +71,13 @@ func (d *Deps) YoInfoPosts(w http.ResponseWriter, r *http.Request) {
 		_ = json.NewEncoder(w).Encode(map[string]string{"error": "server error"})
 		return
 	}
+	news, err := d.DB.Program.ListPublishedYoInfoNews(r.Context(), expoID)
+	if err != nil {
+		d.Log.Error("yoinfo news feed", "err", err)
+		w.WriteHeader(http.StatusInternalServerError)
+		_ = json.NewEncoder(w).Encode(map[string]string{"error": "server error"})
+		return
+	}
 	base := publicBaseURL(r)
 	abs := func(u string) *string {
 		if u == "" {
@@ -76,7 +89,7 @@ func (d *Deps) YoInfoPosts(w http.ResponseWriter, r *http.Request) {
 		return &u
 	}
 	dealLabel := "Deal"
-	posts := make([]yoInfoPost, 0, len(offers))
+	posts := make([]yoInfoPost, 0, len(offers)+len(news))
 	for _, o := range offers {
 		title := o.Body
 		content := o.Details
@@ -85,8 +98,11 @@ func (d *Deps) YoInfoPosts(w http.ResponseWriter, r *http.Request) {
 		}
 		p := yoInfoPost{
 			ID:        "offer-" + expoID + "-" + strconv.Itoa(o.ID),
+			Kind:      "deal",
+			CTAType:   "stand",
 			Title:     &title,
 			Content:   content,
+			Body:      content,
 			ImageURL:  abs(o.ImageURL),
 			Author:    yoInfoAuthor{ID: o.ExhibitorID.String(), Name: o.Exhibitor},
 			Tags:      []yoInfoTag{{}},
@@ -107,6 +123,36 @@ func (d *Deps) YoInfoPosts(w http.ResponseWriter, r *http.Request) {
 		}
 		posts = append(posts, p)
 	}
+	for _, n := range news {
+		title := n.Title
+		ctaType := "read"
+		if n.SourceURL != "" {
+			ctaType = "external"
+		}
+		p := yoInfoPost{
+			ID:         "news-" + n.ID.String(),
+			Kind:       "news",
+			CTAType:    ctaType,
+			Title:      &title,
+			Content:    n.Summary,
+			Body:       n.Body,
+			ImageURL:   abs(n.ImageURL),
+			Author:     yoInfoAuthor{ID: "editorial", Name: n.SourceName},
+			Tags:       []yoInfoTag{{}},
+			Links:      []yoInfoLink{},
+			SourceName: n.SourceName,
+			SourceURL:  n.SourceURL,
+			CreatedAt:  n.PublishedAt,
+		}
+		p.Tags[0].Tag.Name = "news"
+		p.Tags[0].Tag.Label = n.Tag
+		if n.SourceURL != "" {
+			sourceTitle := "Read the original story"
+			p.Links = append(p.Links, yoInfoLink{URL: n.SourceURL, Title: &sourceTitle})
+		}
+		posts = append(posts, p)
+	}
+	sort.SliceStable(posts, func(i, j int) bool { return posts[i].CreatedAt.After(posts[j].CreatedAt) })
 	w.Header().Set("Cache-Control", "public, max-age=120")
 	_ = json.NewEncoder(w).Encode(posts)
 }

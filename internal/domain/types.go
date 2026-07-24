@@ -304,6 +304,25 @@ type PublicOffer struct {
 	BoothCode   string
 }
 
+// YoInfoNews is organiser-published editorial content in the visitor feed.
+// Unlike an exhibitor offer it links to a source article, not a stand.
+type YoInfoNews struct {
+	ID          uuid.UUID
+	ExpoID      string
+	Title       string
+	Summary     string
+	Body        string
+	ImageURL    string
+	Tag         string
+	SourceName  string
+	SourceURL   string
+	IsPublished bool
+	PublishedAt time.Time
+	CreatedBy   *uuid.UUID
+	CreatedAt   time.Time
+	UpdatedAt   time.Time
+}
+
 // Sponsor is an organisation backing the fair (tiered). Independent of the
 // exhibitor lifecycle — ExhibitorID links to a stand when the sponsor also
 // exhibits.
