@@ -38,15 +38,15 @@
       <section class="mt-6 overflow-hidden rounded-2xl border border-[#efc6ac] bg-[#fff6ef]">
         <div class="flex items-start justify-between gap-4 px-4 py-4 sm:px-5">
           <div>
-            <div class="text-[10px] font-black uppercase tracking-[.14em] text-[#b9541f]">Promotion order</div>
-            <h2 class="mt-0.5 text-lg font-black text-[#2a1a0e]">Your selected boost services</h2>
+            <div class="text-[10px] font-black uppercase tracking-[.14em] text-[#b9541f]">{{ t .Lang "deal.promotion_order" }}</div>
+            <h2 class="mt-0.5 text-lg font-black text-[#2a1a0e]">{{ t .Lang "deal.selected_boosts" }}</h2>
           </div>
           {{ if eq .Page.Order.PaymentStatus "SUCCESS" }}
-          <span class="rounded-full bg-emerald-100 px-2.5 py-1 text-[10px] font-black uppercase text-emerald-800">Paid</span>
+          <span class="rounded-full bg-emerald-100 px-2.5 py-1 text-[10px] font-black uppercase text-emerald-800">{{ t .Lang "deal.paid" }}</span>
           {{ else if eq .Page.Order.PaymentStatus "PENDING" }}
-          <span class="rounded-full bg-amber-100 px-2.5 py-1 text-[10px] font-black uppercase text-amber-800">Processing</span>
+          <span class="rounded-full bg-amber-100 px-2.5 py-1 text-[10px] font-black uppercase text-amber-800">{{ t .Lang "deal.processing" }}</span>
           {{ else }}
-          <span class="rounded-full bg-white px-2.5 py-1 text-[10px] font-black uppercase text-[#9f431f]">Payment required</span>
+          <span class="rounded-full bg-white px-2.5 py-1 text-[10px] font-black uppercase text-[#9f431f]">{{ t .Lang "deal.payment_required" }}</span>
           {{ end }}
         </div>
         <div class="border-t border-[#efc6ac] bg-white px-4 py-4 sm:px-5">
@@ -58,9 +58,9 @@
             {{ end }}
           </div>
           <dl class="mt-4 space-y-1.5 border-t border-[#eadcc7] pt-3 text-sm">
-            <div class="flex justify-between text-[#7b6752]"><dt>Services subtotal</dt><dd class="font-bold">{{ rwf .Page.Order.SubtotalRWF }} RWF</dd></div>
-            {{ if .Page.Order.DiscountRWF }}<div class="flex justify-between text-emerald-700"><dt>Subscriber discount ({{ .Page.Order.DiscountPercent }}%)</dt><dd class="font-bold">−{{ rwf .Page.Order.DiscountRWF }} RWF</dd></div>{{ end }}
-            <div class="flex items-end justify-between pt-1 text-[#2a1a0e]"><dt class="font-black uppercase tracking-wide">Total</dt><dd class="text-xl font-black">{{ rwf .Page.Order.TotalRWF }} RWF</dd></div>
+            <div class="flex justify-between text-[#7b6752]"><dt>{{ t .Lang "deal.services_subtotal" }}</dt><dd class="font-bold">{{ rwf .Page.Order.SubtotalRWF }} RWF</dd></div>
+            {{ if .Page.Order.DiscountRWF }}<div class="flex justify-between text-emerald-700"><dt>{{ t .Lang "deal.member_discount" }}</dt><dd class="font-bold">−{{ rwf .Page.Order.DiscountRWF }} RWF</dd></div>{{ end }}
+            <div class="flex items-end justify-between pt-1 text-[#2a1a0e]"><dt class="font-black uppercase tracking-wide">{{ t .Lang "deal.total_to_pay" }}</dt><dd class="text-xl font-black">{{ rwf .Page.Order.TotalRWF }} RWF</dd></div>
           </dl>
 
           {{ if eq .Page.Order.PaymentStatus "SUCCESS" }}
@@ -68,36 +68,36 @@
             <div class="flex gap-3">
               <svg class="h-6 w-6 shrink-0 text-emerald-700" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><path d="m9 11 3 3L22 4"/></svg>
               <div>
-                <div class="font-black text-emerald-900">Payment confirmed</div>
-                <p class="mt-0.5 text-xs leading-5 text-emerald-800">KT can now see the deal, paid amount and every service selected. Complete the account step below so the offer can be attached to your business.</p>
-                {{ if .Page.LatestPayment }}<div class="mt-2 text-[11px] text-emerald-800">Receipt: <span class="font-mono font-bold">{{ if .Page.LatestPayment.RefID }}{{ .Page.LatestPayment.RefID }}{{ else }}{{ .Page.LatestPayment.CustomerRef }}{{ end }}</span></div>{{ end }}
+                <div class="font-black text-emerald-900">{{ t .Lang "deal.payment_confirmed" }}</div>
+                <p class="mt-0.5 text-xs leading-5 text-emerald-800">{{ t .Lang "deal.payment_confirmed_sub" }}</p>
+                {{ if .Page.LatestPayment }}<div class="mt-2 text-[11px] text-emerald-800">{{ t .Lang "deal.receipt" }}: <span class="font-mono font-bold">{{ if .Page.LatestPayment.RefID }}{{ .Page.LatestPayment.RefID }}{{ else }}{{ .Page.LatestPayment.CustomerRef }}{{ end }}</span></div>{{ end }}
               </div>
             </div>
           </div>
           {{ else if eq .Page.Order.PaymentStatus "PENDING" }}
-            {{ if .Page.LatestPayment }}{{ template "deal_boost_waiting" (dict "Token" .Page.Token "Order" .Page.Order) }}{{ end }}
+            {{ if .Page.LatestPayment }}{{ template "deal_boost_waiting" (dict "Token" .Page.Token "Order" .Page.Order "Lang" .Lang) }}{{ end }}
           {{ else }}
             {{ if not .Page.Enabled }}
-            <div class="mt-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm font-bold text-amber-900">Online payment is temporarily unavailable. Your deal and price are saved—return to this private link to pay later.</div>
+            <div class="mt-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm font-bold text-amber-900">{{ t .Lang "deal.pay_unavailable" }}</div>
             {{ else }}
             <form method="post" action="/deal/saved/{{ .Page.Token }}/pay" class="mt-5 space-y-4" x-data="{ method: 'momo' }">
               <div class="grid gap-3 sm:grid-cols-2">
                 <label class="block">
-                  <span class="text-xs font-black text-[#3b2a1c]">Payer name</span>
+                  <span class="text-xs font-black text-[#3b2a1c]">{{ t .Lang "deal.payer_name" }}</span>
                   <input name="payer_name" required maxlength="120" autocomplete="name" value="{{ if .User }}{{ .User.DisplayName }}{{ else }}{{ .Page.Draft.BusinessName }}{{ end }}" class="mt-1.5 h-11 w-full rounded-xl border-[#decdb0] bg-white px-3 text-base sm:text-sm" />
                 </label>
                 <label class="block">
-                  <span class="text-xs font-black text-[#3b2a1c]">Email <span class="font-normal text-[#9c8767]">(optional)</span></span>
+                  <span class="text-xs font-black text-[#3b2a1c]">{{ t .Lang "deal.email_optional" }}</span>
                   <input name="payer_email" type="email" maxlength="200" autocomplete="email" value="{{ if .User }}{{ .User.Email }}{{ end }}" class="mt-1.5 h-11 w-full rounded-xl border-[#decdb0] bg-white px-3 text-base sm:text-sm" />
                 </label>
               </div>
               <label class="block">
-                <span class="text-xs font-black text-[#3b2a1c]">Mobile number</span>
+                <span class="text-xs font-black text-[#3b2a1c]">{{ t .Lang "deal.mobile_number" }}</span>
                 <input name="phone" type="tel" inputmode="tel" required autocomplete="tel" placeholder="0788 123 456" class="mt-1.5 h-11 w-full rounded-xl border-[#decdb0] bg-white px-3 text-base sm:text-sm" />
-                <span class="mt-1 block text-[10px] text-[#9c8767]">Used for Mobile Money confirmation and the KT payment record.</span>
+                <span class="mt-1 block text-[10px] text-[#9c8767]">{{ t .Lang "deal.mobile_help" }}</span>
               </label>
               <fieldset>
-                <legend class="text-xs font-black text-[#3b2a1c]">Payment method</legend>
+                <legend class="text-xs font-black text-[#3b2a1c]">{{ t .Lang "deal.payment_method" }}</legend>
                 <div class="mt-2 grid grid-cols-2 gap-2">
                   <label class="cursor-pointer rounded-xl border p-3" :class="method === 'momo' ? 'border-[#d96e34] bg-[#fff6ef] ring-1 ring-[#d96e34]' : 'border-[#eadcc7]'">
                     <input type="radio" name="method" value="momo" x-model="method" class="mr-2 text-[#d96e34]" />
@@ -105,12 +105,12 @@
                   </label>
                   <label class="cursor-pointer rounded-xl border p-3" :class="method === 'cc' ? 'border-[#d96e34] bg-[#fff6ef] ring-1 ring-[#d96e34]' : 'border-[#eadcc7]'">
                     <input type="radio" name="method" value="cc" x-model="method" class="mr-2 text-[#d96e34]" />
-                    <span class="text-sm font-black">Card</span>
+                    <span class="text-sm font-black">{{ t .Lang "deal.card" }}</span>
                   </label>
                 </div>
               </fieldset>
-              <button class="flex h-12 w-full items-center justify-center rounded-xl bg-[#d96e34] px-5 font-black text-white shadow-lg transition hover:bg-[#b9541f]">Pay {{ rwf .Page.Order.TotalRWF }} RWF securely</button>
-              <p class="text-center text-[10px] leading-4 text-[#9c8767]">Payment is processed by XentriPay. KT receives the request only after payment is confirmed.</p>
+              <button class="flex h-12 w-full items-center justify-center rounded-xl bg-[#d96e34] px-5 font-black text-white shadow-lg transition hover:bg-[#b9541f]">{{ t .Lang "deal.pay_securely" }} · {{ rwf .Page.Order.TotalRWF }} RWF</button>
+              <p class="text-center text-[10px] leading-4 text-[#9c8767]">{{ t .Lang "deal.payment_processor" }}</p>
             </form>
             {{ end }}
           {{ end }}
@@ -141,7 +141,7 @@
         {{ end }}
       </div>
       {{ else }}
-      <div class="mt-5 rounded-xl border border-[#eadcc7] bg-[#fffaf5] px-4 py-3 text-center text-xs font-bold text-[#7b6752]">Account creation unlocks immediately after payment confirmation.</div>
+      <div class="mt-5 rounded-xl border border-[#eadcc7] bg-[#fffaf5] px-4 py-3 text-center text-xs font-bold text-[#7b6752]">{{ t .Lang "deal.account_after_pay" }}</div>
       {{ end }}
 
       <div class="mt-5 flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs leading-5 text-amber-900">
