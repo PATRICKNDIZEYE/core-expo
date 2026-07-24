@@ -12,12 +12,12 @@ import (
 )
 
 type Config struct {
-	HTTPAddr     string
-	DatabaseURL  string
-	SessionKey   []byte // raw bytes derived from base64/plain env value
-	UploadDir    string
-	UploadMaxMB  int
-	Env          string // "dev" | "prod"
+	HTTPAddr    string
+	DatabaseURL string
+	SessionKey  []byte // raw bytes derived from base64/plain env value
+	UploadDir   string
+	UploadMaxMB int
+	Env         string // "dev" | "prod"
 
 	// OTP delivery. When neither channel is configured the code is written to
 	// the server log so signups still work in dev.
@@ -32,6 +32,14 @@ type Config struct {
 	// XentriPay gateway. Payments stay disabled while the key is empty.
 	XentriPayKey     string
 	XentriPayBaseURL string
+
+	// OpenRouter powers the public Expo Assistant through a server-side proxy.
+	// The key is never sent to the visitor guide. Empty key = deterministic
+	// on-device assistant only.
+	OpenRouterKey     string
+	OpenRouterModel   string
+	OpenRouterBaseURL string
+	OpenRouterSiteURL string
 }
 
 func (c Config) IsDev() bool { return c.Env == "dev" || c.Env == "" }
@@ -57,6 +65,11 @@ func Load() (Config, error) {
 
 		XentriPayKey:     os.Getenv("XENTRIPAY_API_KEY"),
 		XentriPayBaseURL: getenv("XENTRIPAY_BASE_URL", "https://xentripay.com"),
+
+		OpenRouterKey:     os.Getenv("OPENROUTER_API_KEY"),
+		OpenRouterModel:   getenv("OPENROUTER_MODEL", "google/gemini-3.5-flash-lite"),
+		OpenRouterBaseURL: getenv("OPENROUTER_BASE_URL", "https://openrouter.ai/api/v1"),
+		OpenRouterSiteURL: getenv("OPENROUTER_SITE_URL", "https://ritf.yoguide.africa"),
 	}
 
 	if c.DatabaseURL == "" {

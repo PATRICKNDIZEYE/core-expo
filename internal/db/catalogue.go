@@ -16,6 +16,51 @@ type CatalogueExhibitor struct {
 	Published bool
 }
 
+// AssistantCatalogueEntry is a compact, single-query grounding row for the
+// Expo Assistant. Products are flattened into short strings so hundreds of
+// stands can be ranked in memory without an N+1 query.
+type AssistantCatalogueEntry struct {
+	Booth       string
+	Name        string
+	Category    string
+	Subcategory string
+	Tagline     string
+	Description string
+	Products    []string
+}
+
+func (r *ExhibitorRepo) AssistantCatalogue(ctx context.Context, expoID string) ([]AssistantCatalogueEntry, error) {
+	rows, err := r.Pool.Query(ctx, `
+		SELECT b.code, e.name, COALESCE(c.name,''), COALESCE(sc.label,''),
+		       e.tagline, e.description,
+		       COALESCE(array_agg(
+		         p.name || CASE WHEN p.description <> '' THEN ' — ' || p.description ELSE '' END
+		         ORDER BY p.sort_order, p.id
+		       ) FILTER (WHERE p.id IS NOT NULL), '{}'::text[])
+		FROM exhibitors e
+		JOIN exhibitor_booths eb ON eb.exhibitor_id = e.id
+		JOIN booths b ON b.id = eb.booth_id AND b.expo_id = e.expo_id
+		LEFT JOIN subcategories sc ON sc.id = e.subcategory_id
+		LEFT JOIN categories c ON c.id = sc.category_id
+		LEFT JOIN products p ON p.exhibitor_id = e.id
+		WHERE e.expo_id = $1 AND e.approved_at IS NOT NULL
+		GROUP BY b.code, e.name, c.name, sc.label, e.tagline, e.description
+		ORDER BY b.code`, expoID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []AssistantCatalogueEntry
+	for rows.Next() {
+		var e AssistantCatalogueEntry
+		if err := rows.Scan(&e.Booth, &e.Name, &e.Category, &e.Subcategory, &e.Tagline, &e.Description, &e.Products); err != nil {
+			return nil, err
+		}
+		out = append(out, e)
+	}
+	return out, rows.Err()
+}
+
 // ListCatalogue returns every exhibitor of the expo that has a booth assigned —
 // the set the guide app overlays onto its map directory.
 func (r *ExhibitorRepo) ListCatalogue(ctx context.Context, expoID string) ([]CatalogueExhibitor, error) {

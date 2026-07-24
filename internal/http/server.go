@@ -10,6 +10,7 @@ import (
 	"github.com/go-chi/chi/v5"
 
 	"github.com/patrickndizeye/expo-hub/internal/analytics"
+	"github.com/patrickndizeye/expo-hub/internal/assistant"
 	"github.com/patrickndizeye/expo-hub/internal/config"
 	"github.com/patrickndizeye/expo-hub/internal/db"
 	"github.com/patrickndizeye/expo-hub/internal/http/handlers"
@@ -73,6 +74,7 @@ func (s *Server) Handler() http.Handler {
 		Ctx:    handlerCtxAdapter{},
 		Notify: notify.New(s.Cfg, s.Log),
 		Pay:    s.Pay,
+		AI:     assistant.New(s.Cfg.OpenRouterKey, s.Cfg.OpenRouterModel, s.Cfg.OpenRouterBaseURL, s.Cfg.OpenRouterSiteURL),
 	}
 
 	// Expo chooser: the landing page picks a fair; everything public lives
@@ -90,6 +92,8 @@ func (s *Server) Handler() http.Handler {
 	// QR codes, and visitor lead capture.
 	r.Get("/api/exhibitors", h.ApiExhibitors)
 	r.Get("/api/product-of-day", h.ApiProductOfDay)
+	r.Post("/api/assistant", h.ApiAssistant)
+	r.Options("/api/assistant", h.ApiAssistantPreflight)
 	r.Get("/api/qr.svg", h.ApiStandQR)
 	r.Post("/api/leads", h.ApiLeadCreate)
 	r.Options("/api/leads", h.ApiLeadPreflight)

@@ -13,6 +13,7 @@ import (
 	"sync"
 
 	"github.com/patrickndizeye/expo-hub/internal/analytics"
+	"github.com/patrickndizeye/expo-hub/internal/assistant"
 	"github.com/patrickndizeye/expo-hub/internal/auth"
 	"github.com/patrickndizeye/expo-hub/internal/config"
 	"github.com/patrickndizeye/expo-hub/internal/db"
@@ -43,6 +44,7 @@ type Deps struct {
 	Ctx    CtxLookup
 	Notify *notify.Sender
 	Pay    *payments.Client
+	AI     *assistant.Client
 
 	expoOnce sync.Once
 	expoIDs  map[string]bool
