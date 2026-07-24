@@ -566,12 +566,63 @@
     // exhibitor's existing Leads inbox, without needing an account.
     var yours = $("yours"), leadveil = $("leadveil"), leadsheet = $("leadsheet");
     var leadform = $("leadform"), leadclose = $("leadclose"), leaderror = $("leaderror");
+    var visitorProfileKey = "yoguide.visitor-profile.v1";
+    var visitorProfileMaxAge = 365 * 24 * 60 * 60 * 1000;
+    var cleanVisitorValue = function (value) {
+      return typeof value === "string" ? value.trim().slice(0, 200) : "";
+    };
+    var loadVisitorProfile = function () {
+      try {
+        var raw = localStorage.getItem(visitorProfileKey);
+        if (!raw) return null;
+        var profile = JSON.parse(raw);
+        var updatedAt = Number(profile.updatedAt);
+        if (!isFinite(updatedAt) || Date.now() - updatedAt > visitorProfileMaxAge) {
+          localStorage.removeItem(visitorProfileKey);
+          return null;
+        }
+        profile = {
+          name: cleanVisitorValue(profile.name),
+          phone: cleanVisitorValue(profile.phone),
+          email: cleanVisitorValue(profile.email)
+        };
+        if (!profile.name || (!profile.phone && !profile.email)) return null;
+        return profile;
+      } catch (_) {
+        return null;
+      }
+    };
+    var fillVisitorProfile = function () {
+      var profile = loadVisitorProfile();
+      if (!profile) return;
+      leadform.elements.name.value = profile.name;
+      leadform.elements.phone.value = profile.phone;
+      leadform.elements.email.value = profile.email;
+    };
+    var saveVisitorProfile = function (name, phone, email) {
+      var profile = {
+        name: cleanVisitorValue(name),
+        phone: cleanVisitorValue(phone),
+        email: cleanVisitorValue(email),
+        updatedAt: Date.now()
+      };
+      if (!profile.name || (!profile.phone && !profile.email)) return;
+      try {
+        localStorage.setItem(visitorProfileKey, JSON.stringify(profile));
+        if (navigator.storage && navigator.storage.persist) {
+          navigator.storage.persist().catch(function () {});
+        }
+      } catch (_) {
+        // Browser autocomplete remains available when local storage is blocked.
+      }
+    };
     var closeLead = function () {
       leadveil.classList.remove("on");
       leadsheet.classList.remove("on");
       leaderror.textContent = "";
     };
     yours.addEventListener("click", function () {
+      fillVisitorProfile();
       leadveil.classList.add("on");
       leadsheet.classList.add("on");
       setTimeout(function () { leadform.elements.name.focus(); }, 320);
@@ -628,6 +679,11 @@
         })
       }).then(function (response) {
         if (!response.ok) throw new Error("lead submission failed");
+        saveVisitorProfile(
+          String(values.get("name") || ""),
+          phone,
+          email
+        );
         leadform.reset();
         otherfield.hidden = true;
         noteInput.required = false;

@@ -435,13 +435,16 @@ updated.
 3. The visitor enters a name and at least one contact method: phone or email.
 4. The visitor chooses an intent such as call, appointment, quotation,
    catalogue, purchase or partnership. “Other” requires a custom message.
-5. Expo Hub validates and rate-limits the submission, then stores it against the
+5. After a successful share, the visitor's name, phone and email are remembered
+   on that device and prefilled on future lead forms. Request-specific intent
+   and notes are deliberately not reused for another business.
+6. Expo Hub validates and rate-limits the submission, then stores it against the
    correct exhibitor.
-6. The exhibitor sees the new lead under **My Leads** and in the dashboard lead
+7. The exhibitor sees the new lead under **My Leads** and in the dashboard lead
    count.
-7. The exhibitor filters or sorts leads by intent and follows up by phone or
+8. The exhibitor filters or sorts leads by intent and follows up by phone or
    email.
-8. The exhibitor uses the 30-day count to monitor recent demand.
+9. The exhibitor uses the 30-day count to monitor recent demand.
 
 The system records the lead; it does not automatically contact the visitor on
 the exhibitor's behalf. Follow-up remains the exhibitor's responsibility.
