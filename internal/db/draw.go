@@ -362,7 +362,9 @@ func (r *DrawRepo) VerifyEntry(ctx context.Context, entryID uuid.UUID) error {
 }
 
 func (r *DrawRepo) EntryTasks(ctx context.Context, entryID, campaignID uuid.UUID) ([]DrawTask, error) {
-	rows, err := r.Pool.Query(ctx, `SELECT `+drawTaskCols+`,
+	rows, err := r.Pool.Query(ctx, `SELECT t.id, t.campaign_id, t.code, t.channel,
+		t.verification, t.title, t.title_rw, t.instructions, t.instructions_rw,
+		t.tickets_awarded, t.is_active, t.display_order,
 		COALESCE(cl.status,''), COALESCE(cl.evidence_url,'')
 		FROM draw_tasks t LEFT JOIN draw_task_claims cl ON cl.task_id=t.id AND cl.entry_id=$1
 		WHERE t.campaign_id=$2 AND t.is_active ORDER BY t.display_order`, entryID, campaignID)

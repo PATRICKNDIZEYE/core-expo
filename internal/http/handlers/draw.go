@@ -151,10 +151,23 @@ func (d *Deps) renderDraw(w http.ResponseWriter, r *http.Request, p drawPage) {
 	if p.Campaign != nil {
 		var tasks []db.DrawTask
 		if p.Entry != nil {
-			tasks, _ = d.DB.Draw.EntryTasks(r.Context(), p.Entry.ID, p.Campaign.ID)
-			p.Tickets, _ = d.DB.Draw.EntryTickets(r.Context(), p.Entry.ID)
+			var err error
+			tasks, err = d.DB.Draw.EntryTasks(r.Context(), p.Entry.ID, p.Campaign.ID)
+			if err != nil {
+				d.Log.Error("load draw entry tasks", "err", err, "entry", p.Entry.ID)
+				p.Error = "We could not load the participation tasks. Refresh this page to try again."
+			}
+			p.Tickets, err = d.DB.Draw.EntryTickets(r.Context(), p.Entry.ID)
+			if err != nil {
+				d.Log.Error("load draw entry tickets", "err", err, "entry", p.Entry.ID)
+			}
 		} else {
-			tasks, _ = d.DB.Draw.Tasks(r.Context(), p.Campaign.ID, true)
+			var err error
+			tasks, err = d.DB.Draw.Tasks(r.Context(), p.Campaign.ID, true)
+			if err != nil {
+				d.Log.Error("load public draw tasks", "err", err, "campaign", p.Campaign.ID)
+				p.Error = "We could not load the participation tasks. Refresh this page to try again."
+			}
 		}
 		p.Tasks = make([]drawTaskView, 0, len(tasks))
 		for _, task := range tasks {
