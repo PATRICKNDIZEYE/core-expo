@@ -7,6 +7,7 @@
   </td>
   <td class="px-5 py-3">
     <div class="font-medium text-slate-ink">{{ $row.DisplayName }}</div>
+    {{ if $row.ContactRole }}<div class="text-xs font-medium text-slate-muted">{{ $row.ContactRole }}</div>{{ end }}
     <div class="text-xs text-slate-muted">{{ $row.Email }}</div>
   </td>
   <td class="px-5 py-3">

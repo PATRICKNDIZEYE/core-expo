@@ -131,6 +131,7 @@ type Exhibitor struct {
 	ExpoID        string
 	Name          string
 	Slug          string
+	ContactRole   string
 	SubcategoryID *int
 	Tagline       string
 	Description   string

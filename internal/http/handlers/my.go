@@ -92,7 +92,7 @@ func (d *Deps) MyJoinExpo(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	src := profiles[0]
-	if _, err := d.DB.Exhibitors.Create(r.Context(), id, sess.UserID, src.Name, src.Slug); err != nil {
+	if _, err := d.DB.Exhibitors.Create(r.Context(), id, sess.UserID, src.Name, src.Slug, src.ContactRole); err != nil {
 		d.Log.Error("join expo", "err", err)
 		d.RedirectFlash(w, r, "/my", "Could not join the fair. Please try again.")
 		return
@@ -290,6 +290,7 @@ func (d *Deps) MyProfileSubmit(w http.ResponseWriter, r *http.Request) {
 	}
 	upd := db.ProfileUpdate{
 		Name:        name,
+		ContactRole: strings.TrimSpace(r.PostFormValue("contact_role")),
 		Tagline:     strings.TrimSpace(r.PostFormValue("tagline")),
 		Description: strings.TrimSpace(r.PostFormValue("description")),
 		Phone:       strings.TrimSpace(r.PostFormValue("phone")),

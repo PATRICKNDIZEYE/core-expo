@@ -360,7 +360,7 @@ func seedFlagship(ctx context.Context, log *slog.Logger, deps *db.Deps, pool *pg
 			}
 			fmt.Printf("seed: flagship adopted existing edupoto profile (owner %s)\n", user.Email)
 		case errors.Is(slugErr, pgx.ErrNoRows):
-			if ex, err = deps.Exhibitors.Create(ctx, flagExpo, user.ID, "Edupoto", "edupoto"); err != nil {
+			if ex, err = deps.Exhibitors.Create(ctx, flagExpo, user.ID, "Edupoto", "edupoto", ""); err != nil {
 				fatal(log, "flagship create exhibitor", err)
 			}
 		default:

@@ -16,25 +16,25 @@ type ExhibitorRepo struct{ Pool *pgxpool.Pool }
 
 func NewExhibitorRepo(p *pgxpool.Pool) *ExhibitorRepo { return &ExhibitorRepo{Pool: p} }
 
-const exhibitorCols = `e.id, e.user_id, e.expo_id, e.name, e.slug, e.subcategory_id, e.tagline, e.description,
+const exhibitorCols = `e.id, e.user_id, e.expo_id, e.name, e.slug, e.contact_role, e.subcategory_id, e.tagline, e.description,
 	e.logo_url, e.phone, e.hours, e.location, e.website,
 	e.instagram, e.facebook, e.x, e.tiktok, e.whatsapp,
 	e.approved_at, e.submitted_at, e.created_at, e.updated_at`
 
 func scanExhibitor(row pgx.Row, e *domain.Exhibitor) error {
 	return row.Scan(
-		&e.ID, &e.UserID, &e.ExpoID, &e.Name, &e.Slug, &e.SubcategoryID, &e.Tagline, &e.Description,
+		&e.ID, &e.UserID, &e.ExpoID, &e.Name, &e.Slug, &e.ContactRole, &e.SubcategoryID, &e.Tagline, &e.Description,
 		&e.LogoURL, &e.Phone, &e.Hours, &e.Location, &e.Website,
 		&e.Instagram, &e.Facebook, &e.X, &e.TikTok, &e.WhatsApp,
 		&e.ApprovedAt, &e.SubmittedAt, &e.CreatedAt, &e.UpdatedAt,
 	)
 }
 
-func (r *ExhibitorRepo) Create(ctx context.Context, expoID string, userID uuid.UUID, name, slug string) (domain.Exhibitor, error) {
+func (r *ExhibitorRepo) Create(ctx context.Context, expoID string, userID uuid.UUID, name, slug, contactRole string) (domain.Exhibitor, error) {
 	var e domain.Exhibitor
 	err := scanExhibitor(r.Pool.QueryRow(ctx,
-		`INSERT INTO exhibitors AS e (expo_id, user_id, name, slug) VALUES ($1,$2,$3,$4)
-		 RETURNING `+exhibitorCols, expoID, userID, name, slug), &e)
+		`INSERT INTO exhibitors AS e (expo_id, user_id, name, slug, contact_role) VALUES ($1,$2,$3,$4,$5)
+		 RETURNING `+exhibitorCols, expoID, userID, name, slug, contactRole), &e)
 	return e, err
 }
 
@@ -99,7 +99,7 @@ func (r *ExhibitorRepo) PublicByBoothCode(ctx context.Context, expoID, code stri
 		 LEFT JOIN categories c ON c.id = sc.category_id
 		 WHERE b.expo_id = $1 AND b.code = $2 AND e.approved_at IS NOT NULL`, expoID, code,
 	).Scan(
-		&pe.ID, &pe.UserID, &pe.ExpoID, &pe.Name, &pe.Slug, &pe.SubcategoryID, &pe.Tagline, &pe.Description,
+		&pe.ID, &pe.UserID, &pe.ExpoID, &pe.Name, &pe.Slug, &pe.ContactRole, &pe.SubcategoryID, &pe.Tagline, &pe.Description,
 		&pe.LogoURL, &pe.Phone, &pe.Hours, &pe.Location, &pe.Website,
 		&pe.Instagram, &pe.Facebook, &pe.X, &pe.TikTok, &pe.WhatsApp,
 		&pe.ApprovedAt, &pe.SubmittedAt, &pe.CreatedAt, &pe.UpdatedAt,
@@ -129,7 +129,7 @@ func (r *ExhibitorRepo) PublicBySlug(ctx context.Context, expoID, slug string) (
 		 LEFT JOIN categories c ON c.id = sc.category_id
 		 WHERE e.expo_id = $1 AND e.slug = $2 AND e.approved_at IS NOT NULL`, expoID, slug,
 	).Scan(
-		&pe.ID, &pe.UserID, &pe.ExpoID, &pe.Name, &pe.Slug, &pe.SubcategoryID, &pe.Tagline, &pe.Description,
+		&pe.ID, &pe.UserID, &pe.ExpoID, &pe.Name, &pe.Slug, &pe.ContactRole, &pe.SubcategoryID, &pe.Tagline, &pe.Description,
 		&pe.LogoURL, &pe.Phone, &pe.Hours, &pe.Location, &pe.Website,
 		&pe.Instagram, &pe.Facebook, &pe.X, &pe.TikTok, &pe.WhatsApp,
 		&pe.ApprovedAt, &pe.SubmittedAt, &pe.CreatedAt, &pe.UpdatedAt,
@@ -175,7 +175,7 @@ func (r *ExhibitorRepo) CardBySlug(ctx context.Context, slug string) (CardRow, e
 		 ORDER BY e.updated_at DESC
 		 LIMIT 1`, slug,
 	).Scan(
-		&c.ID, &c.UserID, &c.ExpoID, &c.Name, &c.Slug, &c.SubcategoryID, &c.Tagline, &c.Description,
+		&c.ID, &c.UserID, &c.ExpoID, &c.Name, &c.Slug, &c.ContactRole, &c.SubcategoryID, &c.Tagline, &c.Description,
 		&c.LogoURL, &c.Phone, &c.Hours, &c.Location, &c.Website,
 		&c.Instagram, &c.Facebook, &c.X, &c.TikTok, &c.WhatsApp,
 		&c.ApprovedAt, &c.SubmittedAt, &c.CreatedAt, &c.UpdatedAt,
@@ -190,19 +190,19 @@ func (r *ExhibitorRepo) CardBySlug(ctx context.Context, slug string) (CardRow, e
 
 // ProfileUpdate carries every editable field of the business profile.
 type ProfileUpdate struct {
-	Name, Tagline, Description, Phone, Hours, Location, Website, LogoURL string
-	Instagram, Facebook, X, TikTok, WhatsApp                             string
-	SubcategoryID                                                        *int
+	Name, ContactRole, Tagline, Description, Phone, Hours, Location, Website, LogoURL string
+	Instagram, Facebook, X, TikTok, WhatsApp                                          string
+	SubcategoryID                                                                     *int
 }
 
 func (r *ExhibitorRepo) UpdateProfile(ctx context.Context, id uuid.UUID, p ProfileUpdate) error {
 	_, err := r.Pool.Exec(ctx,
-		`UPDATE exhibitors SET name=$2, tagline=$3, description=$4, phone=$5, hours=$6,
-		     location=$7, website=$8, logo_url=$9, subcategory_id=$10,
-		     instagram=$11, facebook=$12, x=$13, tiktok=$14, whatsapp=$15,
+		`UPDATE exhibitors SET name=$2, contact_role=$3, tagline=$4, description=$5, phone=$6, hours=$7,
+		     location=$8, website=$9, logo_url=$10, subcategory_id=$11,
+		     instagram=$12, facebook=$13, x=$14, tiktok=$15, whatsapp=$16,
 		     updated_at = now()
 		 WHERE id = $1`,
-		id, p.Name, p.Tagline, p.Description, p.Phone, p.Hours, p.Location, p.Website, p.LogoURL, p.SubcategoryID,
+		id, p.Name, p.ContactRole, p.Tagline, p.Description, p.Phone, p.Hours, p.Location, p.Website, p.LogoURL, p.SubcategoryID,
 		p.Instagram, p.Facebook, p.X, p.TikTok, p.WhatsApp)
 	return err
 }
@@ -275,7 +275,7 @@ func (r *ExhibitorRepo) ListPublic(ctx context.Context, expoID string, f ListPub
 	for rows.Next() {
 		var pe domain.PublicExhibitor
 		if err := rows.Scan(
-			&pe.ID, &pe.UserID, &pe.ExpoID, &pe.Name, &pe.Slug, &pe.SubcategoryID, &pe.Tagline, &pe.Description,
+			&pe.ID, &pe.UserID, &pe.ExpoID, &pe.Name, &pe.Slug, &pe.ContactRole, &pe.SubcategoryID, &pe.Tagline, &pe.Description,
 			&pe.LogoURL, &pe.Phone, &pe.Hours, &pe.Location, &pe.Website,
 			&pe.Instagram, &pe.Facebook, &pe.X, &pe.TikTok, &pe.WhatsApp,
 			&pe.ApprovedAt, &pe.SubmittedAt, &pe.CreatedAt, &pe.UpdatedAt,
@@ -326,6 +326,7 @@ type AdminListRow struct {
 	SubmittedAt string
 	Email       string
 	DisplayName string
+	ContactRole string
 	BoothCode   *string
 }
 
@@ -337,14 +338,14 @@ func (r *ExhibitorRepo) AdminOne(ctx context.Context, id uuid.UUID) (AdminListRo
 		`SELECT e.id, e.user_id, e.name, e.slug,
 		        e.approved_at IS NOT NULL AS approved,
 		        to_char(e.submitted_at, 'YYYY-MM-DD HH24:MI') AS submitted,
-		        u.email, u.display_name,
+		        u.email, u.display_name, e.contact_role,
 		        b.code
 		 FROM exhibitors e
 		 JOIN users u ON u.id = e.user_id
 		 LEFT JOIN exhibitor_booths eb ON eb.exhibitor_id = e.id
 		 LEFT JOIN booths b ON b.id = eb.booth_id
 		 WHERE e.id = $1`, id,
-	).Scan(&row.ID, &row.UserID, &row.Name, &row.Slug, &row.Approved, &row.SubmittedAt, &row.Email, &row.DisplayName, &row.BoothCode)
+	).Scan(&row.ID, &row.UserID, &row.Name, &row.Slug, &row.Approved, &row.SubmittedAt, &row.Email, &row.DisplayName, &row.ContactRole, &row.BoothCode)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return row, ErrNotFound
 	}
@@ -356,7 +357,7 @@ func (r *ExhibitorRepo) ListAdmin(ctx context.Context, expoID string, limit, off
 		`SELECT e.id, e.user_id, e.name, e.slug,
 		        e.approved_at IS NOT NULL AS approved,
 		        to_char(e.submitted_at, 'YYYY-MM-DD HH24:MI') AS submitted,
-		        u.email, u.display_name,
+		        u.email, u.display_name, e.contact_role,
 		        b.code
 		 FROM exhibitors e
 		 JOIN users u ON u.id = e.user_id
@@ -372,7 +373,7 @@ func (r *ExhibitorRepo) ListAdmin(ctx context.Context, expoID string, limit, off
 	var out []AdminListRow
 	for rows.Next() {
 		var r AdminListRow
-		if err := rows.Scan(&r.ID, &r.UserID, &r.Name, &r.Slug, &r.Approved, &r.SubmittedAt, &r.Email, &r.DisplayName, &r.BoothCode); err != nil {
+		if err := rows.Scan(&r.ID, &r.UserID, &r.Name, &r.Slug, &r.Approved, &r.SubmittedAt, &r.Email, &r.DisplayName, &r.ContactRole, &r.BoothCode); err != nil {
 			return nil, err
 		}
 		out = append(out, r)

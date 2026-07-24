@@ -34,6 +34,7 @@ type loginPage struct {
 type registerPage struct {
 	Email       string
 	DisplayName string
+	ContactRole string
 	Business    string
 	Phone       string
 	Country     string // ISO 3166-1 alpha-2, default RW
@@ -348,6 +349,7 @@ func (d *Deps) RegisterSubmit(w http.ResponseWriter, r *http.Request) {
 	}
 	email := strings.ToLower(strings.TrimSpace(r.PostFormValue("email")))
 	displayName := strings.TrimSpace(r.PostFormValue("display_name"))
+	contactRole := strings.TrimSpace(r.PostFormValue("contact_role"))
 	business := strings.TrimSpace(r.PostFormValue("business"))
 	phoneRaw := strings.TrimSpace(r.PostFormValue("phone"))
 	country := strings.ToUpper(strings.TrimSpace(r.PostFormValue("country")))
@@ -375,7 +377,7 @@ func (d *Deps) RegisterSubmit(w http.ResponseWriter, r *http.Request) {
 	fail := func(msg string) {
 		expos, _ := d.DB.Expos.List(r.Context())
 		d.RenderWith(w, r, "register", "Register", registerPage{
-			Email: email, DisplayName: displayName, Business: business,
+			Email: email, DisplayName: displayName, ContactRole: contactRole, Business: business,
 			Phone: phoneRaw, Country: country, Channel: channel, Error: msg,
 			Expo: expoID, Expos: expos, Locked: locked, Booth: booth,
 			Countries: domain.Countries,
@@ -391,8 +393,8 @@ func (d *Deps) RegisterSubmit(w http.ResponseWriter, r *http.Request) {
 		fail("Please enter a valid email.")
 		return
 	}
-	if displayName == "" || business == "" {
-		fail("Contact name and business name are required.")
+	if displayName == "" || contactRole == "" || business == "" {
+		fail("Contact person name, role and business name are required.")
 		return
 	}
 	phone := normalizePhone(phoneRaw)
@@ -445,7 +447,7 @@ func (d *Deps) RegisterSubmit(w http.ResponseWriter, r *http.Request) {
 	if slug == "" {
 		slug = slugify(u.ID.String()[:8])
 	}
-	ex, err := d.DB.Exhibitors.Create(r.Context(), expoID, u.ID, business, slug)
+	ex, err := d.DB.Exhibitors.Create(r.Context(), expoID, u.ID, business, slug, contactRole)
 	if err != nil {
 		d.Log.Error("create exhibitor", "err", err)
 		// Best-effort: user account exists but exhibitor row failed. /my will
