@@ -107,6 +107,10 @@ func (d *Deps) MyJoinExpo(w http.ResponseWriter, r *http.Request) {
 }
 
 func (d *Deps) MyDashboard(w http.ResponseWriter, r *http.Request) {
+	if d.exhibitorNeedsOnboarding(r.Context(), d.Session(r).UserID) {
+		http.Redirect(w, r, "/my/onboarding", http.StatusSeeOther)
+		return
+	}
 	e, err := d.currentExhibitor(r)
 	if err != nil {
 		http.Redirect(w, r, "/my/profile?flash=Please+complete+your+profile", http.StatusSeeOther)

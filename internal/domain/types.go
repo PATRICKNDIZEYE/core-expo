@@ -152,6 +152,17 @@ type Exhibitor struct {
 	UpdatedAt     time.Time
 }
 
+// OnboardingState persists the exhibitor's guided first-login progress.
+type OnboardingState struct {
+	ExhibitorID    uuid.UUID
+	CurrentStep    int
+	LogoSkipped    bool
+	ProductSkipped bool
+	CompletedAt    *time.Time
+	CreatedAt      time.Time
+	UpdatedAt      time.Time
+}
+
 // PublicExhibitor is the joined shape returned to visitors.
 type PublicExhibitor struct {
 	Exhibitor

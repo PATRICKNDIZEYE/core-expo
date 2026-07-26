@@ -61,20 +61,26 @@ func (r *PaymentRepo) ExpireSilentPending(ctx context.Context, age time.Duration
 
 // MarkSuccess settles a payment and, in the same statement, publishes the
 // exhibitor it belongs to: payment is the activation gate for the digital
-// catalogue listing, so a successful payment auto-approves the profile
-// (approved_at drives public visibility). COALESCE preserves an earlier
-// approval; a NULL exhibitor_id just settles the payment.
+// catalogue listing, so a successful payment auto-approves the profile and
+// closes its onboarding journey. COALESCE preserves an earlier approval; a
+// NULL exhibitor_id just settles the payment.
 func (r *PaymentRepo) MarkSuccess(ctx context.Context, id uuid.UUID) error {
 	_, err := r.Pool.Exec(ctx,
 		`WITH pay AS (
 		     UPDATE payments SET status = 'SUCCESS', updated_at = now()
 		     WHERE id = $1
 		     RETURNING exhibitor_id
-		 )
+		 ), published AS (
 		 UPDATE exhibitors e
 		    SET approved_at = COALESCE(e.approved_at, now()), updated_at = now()
 		   FROM pay
-		  WHERE pay.exhibitor_id IS NOT NULL AND e.id = pay.exhibitor_id`, id)
+		  WHERE pay.exhibitor_id IS NOT NULL AND e.id = pay.exhibitor_id
+		  RETURNING e.id
+		 )
+		 UPDATE exhibitor_onboarding o
+		    SET current_step = 5, completed_at = COALESCE(o.completed_at, now()), updated_at = now()
+		   FROM published
+		  WHERE o.exhibitor_id = published.id`, id)
 	return err
 }
 

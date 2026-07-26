@@ -37,6 +37,10 @@ func (d *Deps) MyPay(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, "/my/profile?flash=Please+complete+your+profile", http.StatusSeeOther)
 		return
 	}
+	if !d.onboardingPaymentReady(r.Context(), e) {
+		d.RedirectFlash(w, r, "/my/onboarding", "ob.payment_last")
+		return
+	}
 	sess := d.Session(r)
 	expo := d.Expo(r)
 	data := myPayData{E: e, FeeFmt: fmtThousands(expo.FeeRWF), Enabled: d.Pay.Enabled(), Phone: e.Phone, IsRITF: expo.ID == "ritf"}
@@ -59,6 +63,10 @@ func (d *Deps) MyPaySubmit(w http.ResponseWriter, r *http.Request) {
 	e, err := d.currentExhibitor(r)
 	if err != nil {
 		http.Redirect(w, r, "/my/profile?flash=Please+complete+your+profile", http.StatusSeeOther)
+		return
+	}
+	if !d.onboardingPaymentReady(r.Context(), e) {
+		d.RedirectFlash(w, r, "/my/onboarding", "ob.payment_last")
 		return
 	}
 	sess := d.Session(r)

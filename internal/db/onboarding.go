@@ -1,0 +1,77 @@
+package db
+
+import (
+	"context"
+	"errors"
+
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/patrickndizeye/expo-hub/internal/domain"
+)
+
+type OnboardingRepo struct{ Pool *pgxpool.Pool }
+
+func NewOnboardingRepo(pool *pgxpool.Pool) *OnboardingRepo {
+	return &OnboardingRepo{Pool: pool}
+}
+
+// State creates a durable progress row on first use, then returns it.
+func (r *OnboardingRepo) State(ctx context.Context, exhibitorID uuid.UUID) (domain.OnboardingState, error) {
+	var state domain.OnboardingState
+	_, err := r.Pool.Exec(ctx, `
+		INSERT INTO exhibitor_onboarding (exhibitor_id)
+		VALUES ($1)
+		ON CONFLICT (exhibitor_id) DO NOTHING`, exhibitorID)
+	if err != nil {
+		return state, err
+	}
+	err = r.Pool.QueryRow(ctx, `
+		SELECT exhibitor_id, current_step, logo_skipped, product_skipped,
+		       completed_at, created_at, updated_at
+		FROM exhibitor_onboarding
+		WHERE exhibitor_id = $1`, exhibitorID,
+	).Scan(
+		&state.ExhibitorID, &state.CurrentStep, &state.LogoSkipped,
+		&state.ProductSkipped, &state.CompletedAt, &state.CreatedAt, &state.UpdatedAt,
+	)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return state, ErrNotFound
+	}
+	return state, err
+}
+
+// Advance only moves forwards, so duplicate submissions and back-button posts
+// can never erase progress.
+func (r *OnboardingRepo) Advance(ctx context.Context, exhibitorID uuid.UUID, step int) error {
+	_, err := r.Pool.Exec(ctx, `
+		UPDATE exhibitor_onboarding
+		SET current_step = GREATEST(current_step, $2), updated_at = now()
+		WHERE exhibitor_id = $1`, exhibitorID, step)
+	return err
+}
+
+func (r *OnboardingRepo) SkipLogo(ctx context.Context, exhibitorID uuid.UUID) error {
+	_, err := r.Pool.Exec(ctx, `
+		UPDATE exhibitor_onboarding
+		SET logo_skipped = true, current_step = GREATEST(current_step, 4), updated_at = now()
+		WHERE exhibitor_id = $1`, exhibitorID)
+	return err
+}
+
+func (r *OnboardingRepo) SkipProduct(ctx context.Context, exhibitorID uuid.UUID) error {
+	_, err := r.Pool.Exec(ctx, `
+		UPDATE exhibitor_onboarding
+		SET product_skipped = true, current_step = 5, updated_at = now()
+		WHERE exhibitor_id = $1`, exhibitorID)
+	return err
+}
+
+func (r *OnboardingRepo) Complete(ctx context.Context, exhibitorID uuid.UUID) error {
+	_, err := r.Pool.Exec(ctx, `
+		UPDATE exhibitor_onboarding
+		SET current_step = 5, completed_at = COALESCE(completed_at, now()), updated_at = now()
+		WHERE exhibitor_id = $1`, exhibitorID)
+	return err
+}

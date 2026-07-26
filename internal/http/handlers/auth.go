@@ -279,6 +279,10 @@ func (d *Deps) LoginSubmit(w http.ResponseWriter, r *http.Request) {
 		fail("Something went wrong. Please try again.")
 		return
 	}
+	if u.Role == domain.RoleExhibitor && d.exhibitorNeedsOnboarding(r.Context(), u.ID) {
+		http.Redirect(w, r, "/my/onboarding", http.StatusSeeOther)
+		return
+	}
 	if next != "" && strings.HasPrefix(next, "/") {
 		http.Redirect(w, r, next, http.StatusSeeOther)
 		return
@@ -472,9 +476,9 @@ func (d *Deps) RegisterSubmit(w http.ResponseWriter, r *http.Request) {
 			http.Redirect(w, r, "/login?flash=Account+created.+Please+log+in.", http.StatusSeeOther)
 			return
 		}
-		flash := "/my?flash=Welcome!+Complete+your+profile+to+get+listed."
+		flash := "/my/onboarding?welcome=1"
 		if deal != nil {
-			flash = "/my/offers?flash=Your+deal+was+added.+Complete+your+profile+and+wait+for+approval+to+publish+it."
+			flash = "/my/onboarding?welcome=1&flash=" + url.QueryEscape("Your deal was saved. Finish these steps to publish it.")
 		}
 		http.Redirect(w, r, flash, http.StatusSeeOther)
 		return
@@ -566,7 +570,7 @@ func (d *Deps) VerifySubmit(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, "/login?flash=Verified!+Please+log+in.", http.StatusSeeOther)
 		return
 	}
-	http.Redirect(w, r, "/my?flash=Welcome!+Complete+your+profile+to+get+listed.", http.StatusSeeOther)
+	http.Redirect(w, r, "/my/onboarding?welcome=1", http.StatusSeeOther)
 }
 
 func (d *Deps) VerifyResend(w http.ResponseWriter, r *http.Request) {

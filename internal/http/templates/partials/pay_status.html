@@ -22,7 +22,7 @@
       <div class="font-bold text-slate-ink">{{ t .Lang "pay.success_h" }}</div>
       <p class="text-sm text-slate-muted mt-0.5">{{ t .Lang "pay.success_sub" }}</p>
       <div class="text-xs text-slate-muted mt-2">{{ t .Lang "pay.ref" }}: <span class="font-mono font-semibold text-slate-ink">{{ .P.RefID }}</span></div>
-      <a href="/my/pay" class="inline-block mt-3 rounded-md bg-brand-600 hover:bg-brand-700 text-white text-sm font-bold px-4 py-2 transition">{{ t .Lang "pay.view_receipt" }}</a>
+      <a href="/my/onboarding?paid=1" class="inline-block mt-3 rounded-md bg-brand-600 hover:bg-brand-700 text-white text-sm font-bold px-4 py-2 transition">{{ t .Lang "ob.finish" }}</a>
     </div>
   </div>
 </div>
