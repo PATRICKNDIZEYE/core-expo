@@ -27,12 +27,27 @@ type onboardingData struct {
 	ContactName  string
 	State        domain.OnboardingState
 	Step         int
+	FurthestStep int
 	Progress     int
 	Steps        []onboardingStepItem
 	SubcatOpts   []view.Option
 	SubcatSel    string
 	ProductCount int
 	Paid         bool
+}
+
+func onboardingDisplayStep(raw string, furthest int) int {
+	if furthest < 1 {
+		furthest = 1
+	}
+	if furthest > onboardingFinalStep {
+		furthest = onboardingFinalStep
+	}
+	requested, err := strconv.Atoi(strings.TrimSpace(raw))
+	if err != nil || requested < 1 || requested > furthest {
+		return furthest
+	}
+	return requested
 }
 
 func onboardingSteps() []onboardingStepItem {
@@ -150,6 +165,7 @@ func (d *Deps) MyOnboarding(w http.ResponseWriter, r *http.Request) {
 	_, payErr := d.DB.Payments.SuccessByUser(r.Context(), e.UserID, e.ExpoID)
 	paid := payErr == nil
 	state = d.reconcileOnboarding(r.Context(), e, u, products, paid, state)
+	displayStep := onboardingDisplayStep(r.URL.Query().Get("step"), state.CurrentStep)
 
 	subs, _ := d.DB.Venue.ListSubcategories(r.Context(), e.ExpoID)
 	opts := make([]view.Option, 0, len(subs))
@@ -169,7 +185,7 @@ func (d *Deps) MyOnboarding(w http.ResponseWriter, r *http.Request) {
 	}
 	d.RenderWith(w, r, "my_onboarding", "ob.title", onboardingData{
 		E: e, ContactName: u.DisplayName, State: state,
-		Step: state.CurrentStep, Progress: progress, Steps: onboardingSteps(),
+		Step: displayStep, FurthestStep: state.CurrentStep, Progress: progress, Steps: onboardingSteps(),
 		SubcatOpts: opts, SubcatSel: sel, ProductCount: len(products), Paid: paid,
 	}, "onboarding", nil)
 }
@@ -189,7 +205,7 @@ func (d *Deps) MyOnboardingContact(w http.ResponseWriter, r *http.Request) {
 	phoneRaw := strings.TrimSpace(r.PostFormValue("phone"))
 	phone := normalizePhone(phoneRaw)
 	if contactName == "" || contactRole == "" || phone == "" {
-		d.RedirectFlash(w, r, "/my/onboarding", "ob.err_contact")
+		d.RedirectFlash(w, r, "/my/onboarding?step=1", "ob.err_contact")
 		return
 	}
 	upd := profileUpdateFromExhibitor(e)
@@ -209,7 +225,7 @@ func (d *Deps) MyOnboardingContact(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	_ = d.DB.Onboarding.Advance(r.Context(), e.ID, 2)
-	d.RedirectFlash(w, r, "/my/onboarding", "ob.saved")
+	d.RedirectFlash(w, r, "/my/onboarding?step=2", "ob.saved")
 }
 
 func (d *Deps) MyOnboardingBusiness(w http.ResponseWriter, r *http.Request) {
@@ -236,7 +252,7 @@ func (d *Deps) MyOnboardingBusiness(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	if name == "" || description == "" || location == "" || !validSubcategory {
-		d.RedirectFlash(w, r, "/my/onboarding", "ob.err_business")
+		d.RedirectFlash(w, r, "/my/onboarding?step=2", "ob.err_business")
 		return
 	}
 	upd := profileUpdateFromExhibitor(e)
@@ -251,7 +267,7 @@ func (d *Deps) MyOnboardingBusiness(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	_ = d.DB.Onboarding.Advance(r.Context(), e.ID, 3)
-	d.RedirectFlash(w, r, "/my/onboarding", "ob.saved")
+	d.RedirectFlash(w, r, "/my/onboarding?step=3", "ob.saved")
 }
 
 func (d *Deps) MyOnboardingLogo(w http.ResponseWriter, r *http.Request) {
@@ -261,7 +277,7 @@ func (d *Deps) MyOnboardingLogo(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err := r.ParseMultipartForm(int64(d.Cfg.UploadMaxMB) << 20); err != nil {
-		d.RedirectFlash(w, r, "/my/onboarding", "ob.err_image")
+		d.RedirectFlash(w, r, "/my/onboarding?step=3", "ob.err_image")
 		return
 	}
 	logoURL, err := d.saveUpload(r, e.ID.String(), "logo")
@@ -269,7 +285,7 @@ func (d *Deps) MyOnboardingLogo(w http.ResponseWriter, r *http.Request) {
 		if err != nil && !errors.Is(err, errBadImageType) {
 			d.Log.Error("onboarding logo", "err", err)
 		}
-		d.RedirectFlash(w, r, "/my/onboarding", "ob.err_image")
+		d.RedirectFlash(w, r, "/my/onboarding?step=3", "ob.err_image")
 		return
 	}
 	upd := profileUpdateFromExhibitor(e)
@@ -280,7 +296,7 @@ func (d *Deps) MyOnboardingLogo(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	_ = d.DB.Onboarding.Advance(r.Context(), e.ID, 4)
-	d.RedirectFlash(w, r, "/my/onboarding", "ob.saved")
+	d.RedirectFlash(w, r, "/my/onboarding?step=4", "ob.saved")
 }
 
 func (d *Deps) MyOnboardingLogoSkip(w http.ResponseWriter, r *http.Request) {
@@ -288,7 +304,7 @@ func (d *Deps) MyOnboardingLogoSkip(w http.ResponseWriter, r *http.Request) {
 	if err == nil {
 		_ = d.DB.Onboarding.SkipLogo(r.Context(), e.ID)
 	}
-	d.RedirectFlash(w, r, "/my/onboarding", "ob.skipped")
+	d.RedirectFlash(w, r, "/my/onboarding?step=4", "ob.skipped")
 }
 
 func (d *Deps) MyOnboardingProduct(w http.ResponseWriter, r *http.Request) {
@@ -298,12 +314,12 @@ func (d *Deps) MyOnboardingProduct(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err := r.ParseMultipartForm(int64(d.Cfg.UploadMaxMB) << 20); err != nil {
-		d.RedirectFlash(w, r, "/my/onboarding", "ob.err_product")
+		d.RedirectFlash(w, r, "/my/onboarding?step=4", "ob.err_product")
 		return
 	}
 	name := strings.TrimSpace(r.PostFormValue("name"))
 	if name == "" {
-		d.RedirectFlash(w, r, "/my/onboarding", "ob.err_product")
+		d.RedirectFlash(w, r, "/my/onboarding?step=4", "ob.err_product")
 		return
 	}
 	var priceCents *int64
@@ -315,7 +331,7 @@ func (d *Deps) MyOnboardingProduct(w http.ResponseWriter, r *http.Request) {
 	}
 	urls, err := d.saveUploads(r, e.ID.String(), "images")
 	if err != nil {
-		d.RedirectFlash(w, r, "/my/onboarding", "ob.err_image")
+		d.RedirectFlash(w, r, "/my/onboarding?step=4", "ob.err_image")
 		return
 	}
 	product, err := d.DB.Exhibitors.CreateProduct(r.Context(), domain.Product{
@@ -334,7 +350,7 @@ func (d *Deps) MyOnboardingProduct(w http.ResponseWriter, r *http.Request) {
 		d.Log.Error("onboarding product images", "err", err)
 	}
 	_ = d.DB.Onboarding.Advance(r.Context(), e.ID, 5)
-	d.RedirectFlash(w, r, "/my/onboarding", "ob.saved")
+	d.RedirectFlash(w, r, "/my/onboarding?step=5", "ob.saved")
 }
 
 func (d *Deps) MyOnboardingProductSkip(w http.ResponseWriter, r *http.Request) {
@@ -342,5 +358,5 @@ func (d *Deps) MyOnboardingProductSkip(w http.ResponseWriter, r *http.Request) {
 	if err == nil {
 		_ = d.DB.Onboarding.SkipProduct(r.Context(), e.ID)
 	}
-	d.RedirectFlash(w, r, "/my/onboarding", "ob.skipped")
+	d.RedirectFlash(w, r, "/my/onboarding?step=5", "ob.skipped")
 }

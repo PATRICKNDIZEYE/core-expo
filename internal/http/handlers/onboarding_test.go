@@ -41,3 +41,26 @@ func TestNextOnboardingStep(t *testing.T) {
 		})
 	}
 }
+
+func TestOnboardingDisplayStep(t *testing.T) {
+	tests := []struct {
+		name     string
+		raw      string
+		furthest int
+		want     int
+	}{
+		{name: "defaults to furthest", raw: "", furthest: 4, want: 4},
+		{name: "opens previous step", raw: "2", furthest: 4, want: 2},
+		{name: "cannot skip ahead", raw: "5", furthest: 4, want: 4},
+		{name: "rejects zero", raw: "0", furthest: 4, want: 4},
+		{name: "rejects invalid", raw: "nope", furthest: 3, want: 3},
+		{name: "clamps corrupt high state", raw: "", furthest: 8, want: 5},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := onboardingDisplayStep(tt.raw, tt.furthest); got != tt.want {
+				t.Fatalf("onboardingDisplayStep(%q, %d) = %d, want %d", tt.raw, tt.furthest, got, tt.want)
+			}
+		})
+	}
+}

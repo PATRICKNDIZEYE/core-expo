@@ -744,6 +744,8 @@ var messages = map[string]map[string]string{
 	"ob.pay_cta":              {"en": "Continue to secure payment", "rw": "Komeza ku kwishyura kwizewe", "fr": "Continuer vers le paiement sécurisé"},
 	"ob.payment_note":         {"en": "You will see the exact package and amount before confirming payment.", "rw": "Urabona paketi n'amafaranga nyayo mbere yo kwemeza ubwishyu.", "fr": "Vous verrez la formule et le montant exacts avant de confirmer le paiement."},
 	"ob.continue":             {"en": "Save and continue", "rw": "Bika ukomeze", "fr": "Enregistrer et continuer"},
+	"ob.back":                 {"en": "Back", "rw": "Subira inyuma", "fr": "Retour"},
+	"ob.flow_navigation":      {"en": "Registration navigation", "rw": "Kuyobora mu kwiyandikisha", "fr": "Navigation d'inscription"},
 	"ob.skip":                 {"en": "I will add this later", "rw": "Nzabishyiraho nyuma", "fr": "Je l'ajouterai plus tard"},
 	"ob.optional":             {"en": "optional", "rw": "si itegeko", "fr": "facultatif"},
 	"ob.added":                {"en": "Added", "rw": "Byashyizweho", "fr": "Ajouté"},
@@ -760,6 +762,7 @@ var messages = map[string]map[string]string{
 	"ob.done_h":               {"en": "Your YoExpoGuide visibility account is ready", "rw": "Konti yawe yo kugaragara kuri YoExpoGuide iriteguye", "fr": "Votre compte de visibilité YoExpoGuide est prêt"},
 	"ob.done_sub":             {"en": "Payment is confirmed and your listing is active. You can now manage products, offers and visitor contacts from your dashboard.", "rw": "Ubwishyu bwemejwe kandi urutonde rwawe rurakora. Ubu ushobora gucunga ibicuruzwa, oferi n'aderesi z'abashyitsi kuri dashboard yawe.", "fr": "Le paiement est confirmé et votre fiche est active. Vous pouvez maintenant gérer les produits, les offres et les contacts visiteurs depuis votre tableau de bord."},
 	"ob.dashboard":            {"en": "Open my dashboard", "rw": "Fungura dashboard yanjye", "fr": "Ouvrir mon tableau de bord"},
+	"nav.home":                {"en": "Home", "rw": "Ahabanza", "fr": "Accueil"},
 
 	// ---- console: payments ----
 	"pay.eyebrow":          {"en": "Digital catalogue", "rw": "Katalogi ya digitale", "fr": "Catalogue numérique"},

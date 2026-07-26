@@ -19,11 +19,9 @@
 </head>
 <body class="min-h-screen bg-slate-bg antialiased">
   <header class="border-b border-slate-soft bg-white">
-    <div class="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-4 sm:px-6">
-      <a href="/my/onboarding" class="inline-flex min-h-10 items-center gap-2 text-sm font-bold text-slate-muted hover:text-slate-ink">
-        <span aria-hidden="true">←</span><span>{{ t .Lang "pay.back" }}</span>
-      </a>
-      <div class="text-center"><div class="text-sm font-black text-slate-ink">{{ t .Lang "pay.secure_checkout" }}</div><div class="text-[10px] font-bold uppercase tracking-[.18em] text-slate-muted">RITF 2026</div></div>
+    <div class="mx-auto grid max-w-6xl grid-cols-[1fr_auto] items-center gap-3 px-4 py-3 sm:grid-cols-[1fr_auto_1fr] sm:px-6">
+      <div class="flex items-center gap-2"><a href="/my/onboarding?step=5" class="inline-flex min-h-10 items-center gap-1.5 rounded-lg px-1 text-xs font-bold text-slate-muted hover:text-slate-ink sm:text-sm"><span aria-hidden="true">←</span><span>{{ t .Lang "ob.back" }}</span></a><a href="/ritf" class="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-slate-soft px-2.5 text-xs font-bold text-slate-ink hover:border-brand-500 sm:text-sm"><svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 11 9-8 9 8"/><path d="M5 10v10h14V10M9 20v-6h6v6"/></svg>{{ t .Lang "nav.home" }}</a></div>
+      <div class="hidden text-center sm:block"><div class="text-sm font-black text-slate-ink">{{ t .Lang "pay.secure_checkout" }}</div><div class="text-[10px] font-bold uppercase tracking-[.18em] text-slate-muted">RITF 2026</div></div>
       <nav class="flex rounded-full bg-slate-bg p-1 text-[11px] font-extrabold" aria-label="Language">
         <a href="{{ index .LangURL "rw" }}" class="rounded-full px-2 py-1.5 {{ if eq .Lang "rw" }}bg-slate-deep text-white{{ else }}text-slate-muted{{ end }}">RW</a>
         <a href="{{ index .LangURL "en" }}" class="rounded-full px-2 py-1.5 {{ if eq .Lang "en" }}bg-slate-deep text-white{{ else }}text-slate-muted{{ end }}">EN</a>

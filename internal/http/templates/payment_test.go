@@ -62,4 +62,10 @@ func TestPaymentRendersStarterBeforeClosedOptionalMediaPackages(t *testing.T) {
 	if strings.Contains(html, "legal.visibility") || strings.Contains(html, "Visibility service only") {
 		t.Fatal("checkout still renders a visibility disclaimer")
 	}
+	if !strings.Contains(html, `href="/my/onboarding?step=5"`) {
+		t.Fatal("checkout is missing the Back link to registration review")
+	}
+	if !strings.Contains(html, `href="/ritf"`) {
+		t.Fatal("checkout is missing a Home link")
+	}
 }

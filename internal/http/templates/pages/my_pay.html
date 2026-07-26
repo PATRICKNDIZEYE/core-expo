@@ -10,7 +10,7 @@
       <div class="rounded-xl bg-slate-bg p-4"><dt class="text-xs font-bold text-slate-muted">{{ t .Lang "pay.fee_label" }}</dt><dd class="mt-1 font-black">RWF {{ .Page.PaidFmt }}</dd></div>
       <div class="rounded-xl bg-slate-bg p-4"><dt class="text-xs font-bold text-slate-muted">{{ t .Lang "pay.ref" }}</dt><dd class="mt-1 truncate font-mono text-xs font-bold">{{ if .Page.Paid.RefID }}{{ .Page.Paid.RefID }}{{ else }}{{ .Page.Paid.CustomerRef }}{{ end }}</dd></div>
     </dl>
-    <a href="/my/onboarding?paid=1" class="mt-7 inline-flex min-h-12 w-full items-center justify-center rounded-xl bg-slate-deep px-6 py-3 text-sm font-black text-white sm:w-auto">{{ t .Lang "ob.finish" }}</a>
+    <div class="mt-7 flex flex-col justify-center gap-3 sm:flex-row"><a href="/my/onboarding?paid=1" class="inline-flex min-h-12 w-full items-center justify-center rounded-xl bg-slate-deep px-6 py-3 text-sm font-black text-white sm:w-auto">{{ t .Lang "ob.finish" }}</a><a href="/ritf" class="inline-flex min-h-12 w-full items-center justify-center rounded-xl border border-slate-soft bg-white px-6 py-3 text-sm font-black text-slate-ink sm:w-auto">{{ t .Lang "nav.home" }}</a></div>
   </div>
   {{ else }}
 
