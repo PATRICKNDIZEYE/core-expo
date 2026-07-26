@@ -25,3 +25,17 @@ func TestVisibilityAndKTStarterPrices(t *testing.T) {
 		t.Fatalf("Kigali Today Starter amount = %d, want 1000000", kt.AmountRWF)
 	}
 }
+
+func TestRITFStarterIsDefaultAndMediaTiersStartAtOneMillion(t *testing.T) {
+	if len(RITFPackages) == 0 || RITFPackages[0].Code != "starter" {
+		t.Fatal("RWF 50,000 visibility Starter must remain the first/default RITF package")
+	}
+	if RITFPackages[0].AmountRWF != 50000 {
+		t.Fatalf("default Starter amount = %d, want 50000", RITFPackages[0].AmountRWF)
+	}
+	for _, pkg := range RITFPackages[1:] {
+		if pkg.AmountRWF < 1000000 {
+			t.Errorf("optional media package %q amount = %d; want at least 1000000", pkg.Code, pkg.AmountRWF)
+		}
+	}
+}

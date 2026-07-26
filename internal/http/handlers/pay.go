@@ -92,9 +92,13 @@ func (d *Deps) MyPaySubmit(w http.ResponseWriter, r *http.Request) {
 	amount := expo.FeeRWF
 	packageCode := "standard"
 	if expo.ID == "ritf" {
-		pkg, ok := payments.RITFPackage(r.PostFormValue("package"))
+		selectedPackage := strings.TrimSpace(r.PostFormValue("package"))
+		if selectedPackage == "" {
+			selectedPackage = "starter"
+		}
+		pkg, ok := payments.RITFPackage(selectedPackage)
 		if !ok {
-			d.RedirectFlash(w, r, "/my/pay?retry=1", "Choose a valid exhibitor package.")
+			d.RedirectFlash(w, r, "/my/pay?retry=1", i18n.T(lang, "pay.err_package"))
 			return
 		}
 		amount = pkg.AmountRWF

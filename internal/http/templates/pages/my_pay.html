@@ -36,18 +36,43 @@
     {{ if not .Page.Enabled }}
       <div class="max-w-2xl rounded-2xl border border-amber-200 bg-amber-50 p-5 text-sm font-semibold text-amber-900">{{ t .Lang "pay.not_configured" }}</div>
     {{ else }}
-    <form method="post" action="/my/pay" x-data="{method:'momo',packageCode:'starter',packageName:'YoExpoGuide Visibility Starter',amount:'50,000',busy:false}" @submit="busy=true" class="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
+    <form method="post" action="/my/pay" x-data="{method:'momo',packageCode:'starter',packageName:'YoExpoGuide Visibility Starter',amount:'50,000',ktOpen:false,busy:false}" @submit="busy=true" class="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
       <input type="hidden" name="csrf" value="{{ .CSRF }}" />
       <div class="space-y-5">
         <section class="rounded-2xl border border-slate-soft bg-white p-5 shadow-card sm:p-6">
           <div class="flex items-start gap-3"><span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-slate-deep text-sm font-black text-white">1</span><div><h2 class="font-black">{{ t .Lang "pay.choose_package" }}</h2><p class="mt-1 text-xs leading-5 text-slate-muted">{{ t .Lang "pay.server_price" }}</p></div></div>
           {{ if .Page.IsRITF }}
-          <div class="mt-5 grid gap-3">
+          <div class="mt-5">
             {{ range .Page.Packages }}
+            {{ if eq .Code "starter" }}
             <label class="cursor-pointer rounded-xl border p-4 transition" :class="packageCode==='{{ .Code }}'?'border-brand-600 bg-brand-50 ring-1 ring-brand-600':'border-slate-soft hover:border-slate-ring'">
-              <span class="flex items-start gap-3"><input type="radio" name="package" value="{{ .Code }}" x-model="packageCode" @change="amount='{{ .AmountFmt }}';packageName='{{ .Name }}'" {{ if eq .Code "starter" }}checked{{ end }} class="mt-1 text-brand-600 focus:ring-brand-500" /><span class="min-w-0 flex-1"><span class="flex flex-wrap justify-between gap-2 text-sm"><strong>{{ .Name }}</strong><strong>RWF {{ .AmountFmt }}</strong></span><span class="mt-1 block text-xs leading-5 text-slate-muted">{{ .Summary }}</span></span></span>
+              <span class="flex items-start gap-3"><input type="radio" name="package" value="{{ .Code }}" x-model="packageCode" @change="amount='{{ .AmountFmt }}';packageName='{{ .Name }}';ktOpen=false;$refs.ktPackages.open=false" checked class="mt-1 text-brand-600 focus:ring-brand-500" /><span class="min-w-0 flex-1"><span class="flex flex-wrap items-center justify-between gap-2 text-sm"><span><strong>{{ .Name }}</strong><span class="ml-2 inline-flex rounded-full bg-brand-100 px-2 py-0.5 text-[9px] font-black uppercase tracking-wider text-brand-800">{{ t $.Lang "pay.starter_default" }}</span></span><strong>RWF {{ .AmountFmt }}</strong></span><span class="mt-1 block text-xs leading-5 text-slate-muted">{{ .Summary }}</span></span></span>
             </label>
+            <p class="mt-2 px-1 text-xs font-semibold leading-5 text-slate-muted">{{ t $.Lang "pay.starter_help" }}</p>
             {{ end }}
+            {{ end }}
+            <details x-ref="ktPackages" @toggle="ktOpen=$el.open" class="mt-4 overflow-hidden rounded-xl border border-slate-soft bg-slate-bg/40">
+              <summary class="flex cursor-pointer list-none items-center justify-between gap-3 p-4 marker:hidden">
+                <span class="min-w-0">
+                  <strong class="block text-sm text-slate-ink">{{ t .Lang "pay.kt_optional" }}</strong>
+                  <span class="mt-1 block text-xs leading-5 text-slate-muted" x-show="packageCode==='starter'">{{ t .Lang "pay.kt_optional_help" }}</span>
+                  <span class="mt-1 block text-xs font-bold text-brand-700" x-show="packageCode!=='starter'" x-cloak>{{ t .Lang "pay.kt_selected" }}: <span x-text="packageName"></span> · RWF <span x-text="amount"></span></span>
+                </span>
+                <span class="flex shrink-0 items-center gap-2 text-xs font-black text-brand-700">
+                  <span class="hidden sm:inline">{{ t .Lang "pay.kt_view" }}</span>
+                  <svg class="h-4 w-4 transition-transform" :class="ktOpen && 'rotate-180'" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+                </span>
+              </summary>
+              <div class="grid gap-3 border-t border-slate-soft bg-white p-3 sm:p-4">
+                {{ range .Page.Packages }}
+                {{ if ne .Code "starter" }}
+                <label class="cursor-pointer rounded-xl border p-4 transition" :class="packageCode==='{{ .Code }}'?'border-brand-600 bg-brand-50 ring-1 ring-brand-600':'border-slate-soft hover:border-slate-ring'">
+                  <span class="flex items-start gap-3"><input type="radio" name="package" value="{{ .Code }}" x-model="packageCode" @change="amount='{{ .AmountFmt }}';packageName='{{ .Name }}'" class="mt-1 text-brand-600 focus:ring-brand-500" /><span class="min-w-0 flex-1"><span class="flex flex-wrap justify-between gap-2 text-sm"><strong>{{ .Name }}</strong><strong>RWF {{ .AmountFmt }}</strong></span><span class="mt-1 block text-xs leading-5 text-slate-muted">{{ .Summary }}</span></span></span>
+                </label>
+                {{ end }}
+                {{ end }}
+              </div>
+            </details>
           </div>
           {{ else }}<input type="hidden" name="package" value="standard" />{{ end }}
         </section>

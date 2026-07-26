@@ -70,3 +70,17 @@ func TestImageCropControlsAreTranslated(t *testing.T) {
 		}
 	}
 }
+
+func TestOptionalMediaPackageCopyIsTranslated(t *testing.T) {
+	keys := []string{
+		"pay.starter_default", "pay.starter_help", "pay.kt_optional",
+		"pay.kt_optional_help", "pay.kt_view", "pay.kt_selected", "pay.err_package",
+	}
+	for _, lang := range []string{"en", "rw", "fr"} {
+		for _, key := range keys {
+			if got := strings.TrimSpace(T(lang, key)); got == "" || got == key {
+				t.Errorf("T(%q, %q) = %q; want translated payment-package copy", lang, key, got)
+			}
+		}
+	}
+}

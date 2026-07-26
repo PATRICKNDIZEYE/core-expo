@@ -1,0 +1,56 @@
+package templates
+
+import (
+	"bytes"
+	"strings"
+	"testing"
+
+	"github.com/patrickndizeye/expo-hub/internal/http/view"
+	"github.com/patrickndizeye/expo-hub/internal/payments"
+)
+
+func TestPaymentRendersStarterBeforeClosedOptionalMediaPackages(t *testing.T) {
+	registry, err := Load()
+	if err != nil {
+		t.Fatalf("Load: %v", err)
+	}
+	data := view.New("Payment", map[string]any{
+		"Paid":     nil,
+		"Latest":   nil,
+		"ShowForm": true,
+		"Enabled":  true,
+		"IsRITF":   true,
+		"Packages": payments.RITFPackages,
+		"Phone":    "0788000000",
+		"Email":    "",
+	})
+	data.Layout = "checkout"
+	data.Lang = "en"
+	data.CSRF = "test-csrf"
+	data.LangURL = map[string]string{"rw": "?lang=rw", "en": "?lang=en", "fr": "?lang=fr"}
+
+	var rendered bytes.Buffer
+	if err := registry.Render(&rendered, "my_pay", data); err != nil {
+		t.Fatalf("Render: %v", err)
+	}
+	html := rendered.String()
+	starterAt := strings.Index(html, "value=\"starter\"")
+	optionalAt := strings.Index(html, "<details x-ref=\"ktPackages\"")
+	ktAt := strings.Index(html, "value=\"kt_starter\"")
+	if starterAt < 0 || optionalAt < 0 || ktAt < 0 {
+		t.Fatalf("rendered payment form is missing Starter or optional KT package controls")
+	}
+	if !(starterAt < optionalAt && optionalAt < ktAt) {
+		t.Fatalf("package order = starter:%d optional:%d kt:%d; want Starter before closed optional section", starterAt, optionalAt, ktAt)
+	}
+	if !strings.Contains(html[starterAt:optionalAt], "checked") {
+		t.Fatal("RWF 50,000 Starter radio is not selected by default")
+	}
+	openingTagEnd := strings.Index(html[optionalAt:], ">")
+	if openingTagEnd < 0 {
+		t.Fatal("optional KT details element has no closing bracket")
+	}
+	if strings.Contains(html[optionalAt:optionalAt+openingTagEnd], " open") {
+		t.Fatal("optional KT package section must be collapsed initially")
+	}
+}
