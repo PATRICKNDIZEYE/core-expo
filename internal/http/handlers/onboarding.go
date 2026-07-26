@@ -187,14 +187,14 @@ func (d *Deps) MyOnboardingContact(w http.ResponseWriter, r *http.Request) {
 	contactName := strings.TrimSpace(r.PostFormValue("contact_name"))
 	contactRole := strings.TrimSpace(r.PostFormValue("contact_role"))
 	phoneRaw := strings.TrimSpace(r.PostFormValue("phone"))
-	_, msisdn, validPhone := normalizeRWPhone(phoneRaw)
-	if contactName == "" || contactRole == "" || !validPhone {
+	phone := normalizePhone(phoneRaw)
+	if contactName == "" || contactRole == "" || phone == "" {
 		d.RedirectFlash(w, r, "/my/onboarding", "ob.err_contact")
 		return
 	}
 	upd := profileUpdateFromExhibitor(e)
 	upd.ContactRole = contactRole
-	upd.Phone = "+" + msisdn
+	upd.Phone = "+" + phone
 	if upd.WhatsApp == "" {
 		upd.WhatsApp = upd.Phone
 	}

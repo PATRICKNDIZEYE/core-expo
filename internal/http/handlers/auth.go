@@ -451,6 +451,20 @@ func (d *Deps) RegisterSubmit(w http.ResponseWriter, r *http.Request) {
 		fail("Could not complete registration. No account was created. Please try again.")
 		return
 	}
+	// Registration already collected this contact number. Carry it into the
+	// stand profile so phone registrants are not asked for the same detail on
+	// their first onboarding screen.
+	if phone != "" {
+		upd := profileUpdateFromExhibitor(ex)
+		upd.Phone = "+" + phone
+		upd.WhatsApp = upd.Phone
+		if err := d.DB.Exhibitors.UpdateProfile(r.Context(), ex.ID, upd); err != nil {
+			d.Log.Error("copy registration phone to exhibitor", "exhibitor", ex.ID, "err", err)
+		} else {
+			ex.Phone = upd.Phone
+			ex.WhatsApp = upd.WhatsApp
+		}
+	}
 	if deal != nil {
 		if derr := d.DB.DealDrafts.Claim(r.Context(), deal.Token, ex.ID); derr != nil {
 			d.Log.Error("claim registration deal draft", "draft", deal.Token, "exhibitor", ex.ID, "err", derr)
