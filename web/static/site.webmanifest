@@ -2,8 +2,8 @@
   "name": "yoexpo Guide — RITF 2026",
   "short_name": "yoexpo",
   "icons": [
-    { "src": "/static/img/favicon/android-chrome-192x192.png", "sizes": "192x192", "type": "image/png" },
-    { "src": "/static/img/favicon/android-chrome-512x512.png", "sizes": "512x512", "type": "image/png" }
+    { "src": "/static/img/favicon/android-chrome-192x192.png?v=ritf-2026", "sizes": "192x192", "type": "image/png" },
+    { "src": "/static/img/favicon/android-chrome-512x512.png?v=ritf-2026", "sizes": "512x512", "type": "image/png" }
   ],
   "theme_color": "#d96e34",
   "background_color": "#fdf8ee",
