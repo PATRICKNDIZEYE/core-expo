@@ -31,13 +31,16 @@ func StartPoller(ctx context.Context, c *Client, repo *db.PaymentRepo, boosts *d
 					continue
 				}
 				for _, p := range pend {
-					st, err := c.CollectionStatus(ctx, p.RefID)
+					st, err := c.PaymentStatus(ctx, p.RefID, p.TID)
 					if err != nil {
 						log.Warn("payments poll status", slog.String("refid", p.RefID), slog.Any("err", err))
 						continue
 					}
 					if st.Status != StatusSuccess && st.Status != StatusFailed {
 						continue
+					}
+					if st.RID != "" && st.RID != p.RefID {
+						_ = repo.SetGatewayRefs(ctx, p.ID, st.RID, p.TID)
 					}
 					var uerr error
 					if st.Status == StatusSuccess {
@@ -59,13 +62,16 @@ func StartPoller(ctx context.Context, c *Client, repo *db.PaymentRepo, boosts *d
 					continue
 				}
 				for _, p := range boostPend {
-					st, err := c.CollectionStatus(ctx, p.RefID)
+					st, err := c.PaymentStatus(ctx, p.RefID, p.TID)
 					if err != nil {
 						log.Warn("boost payments poll status", slog.String("refid", p.RefID), slog.Any("err", err))
 						continue
 					}
 					if st.Status != StatusSuccess && st.Status != StatusFailed {
 						continue
+					}
+					if st.RID != "" && st.RID != p.RefID {
+						_ = boosts.SetPaymentRefs(ctx, p.ID, st.RID, p.TID)
 					}
 					if err := boosts.SetPaymentStatus(ctx, p.ID, st.Status); err != nil {
 						log.Warn("boost payments poll update", slog.Any("err", err))

@@ -8,9 +8,14 @@
       <span class="relative inline-flex rounded-full h-3 w-3 bg-state-warning"></span>
     </span>
     <div>
+      {{ if eq .P.Method "cc" }}
+      <div class="font-bold text-slate-ink">{{ t .Lang "pay.card_pending_h" }}</div>
+      <p class="text-sm text-slate-muted mt-0.5">{{ t .Lang "pay.card_pending_sub" }}</p>
+      {{ else }}
       <div class="font-bold text-slate-ink">{{ t .Lang "pay.waiting_h" }}</div>
       <p class="text-sm text-slate-muted mt-0.5">{{ t .Lang "pay.waiting_sub" }}</p>
       <div class="mt-2 inline-flex items-center gap-2 rounded-md bg-white border border-slate-soft px-2.5 py-1 text-sm font-black tracking-wider text-slate-ink">*182*7*1#</div>
+      {{ end }}
     </div>
   </div>
 </div>

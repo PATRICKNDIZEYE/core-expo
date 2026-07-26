@@ -158,7 +158,7 @@ func (r *DealBoostRepo) ExpireSilentPending(ctx context.Context, age time.Durati
 
 func (r *DealBoostRepo) ListPending(ctx context.Context, limit int) ([]domain.DealBoostPayment, error) {
 	rows, err := r.Pool.Query(ctx, `SELECT `+boostPaymentCols+` FROM deal_boost_payments
-		WHERE status='PENDING' AND refid <> '' AND created_at > now() - interval '48 hours'
+		WHERE status='PENDING' AND (refid <> '' OR tid LIKE 'cs_%') AND created_at > now() - interval '48 hours'
 		ORDER BY created_at LIMIT $1`, limit)
 	if err != nil {
 		return nil, err

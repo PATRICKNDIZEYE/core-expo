@@ -87,8 +87,9 @@
                   <input name="payer_name" required maxlength="120" autocomplete="name" value="{{ if .User }}{{ .User.DisplayName }}{{ else }}{{ .Page.Draft.BusinessName }}{{ end }}" class="mt-1.5 h-11 w-full rounded-xl border-[#decdb0] bg-white px-3 text-base sm:text-sm" />
                 </label>
                 <label class="block">
-                  <span class="text-xs font-black text-[#3b2a1c]">{{ t .Lang "deal.email_optional" }}</span>
-                  <input name="payer_email" type="email" maxlength="200" autocomplete="email" value="{{ if .User }}{{ .User.Email }}{{ end }}" class="mt-1.5 h-11 w-full rounded-xl border-[#decdb0] bg-white px-3 text-base sm:text-sm" />
+                  <span class="text-xs font-black text-[#3b2a1c]" x-show="method === 'momo'">{{ t .Lang "deal.email_optional" }}</span>
+                  <span class="text-xs font-black text-[#3b2a1c]" x-show="method === 'cc'" x-cloak>{{ t .Lang "deal.email_card" }}</span>
+                  <input name="payer_email" type="email" maxlength="200" autocomplete="email" :required="method === 'cc'" value="{{ if .User }}{{ .User.Email }}{{ end }}" class="mt-1.5 h-11 w-full rounded-xl border-[#decdb0] bg-white px-3 text-base sm:text-sm" />
                 </label>
               </div>
               <label class="block">

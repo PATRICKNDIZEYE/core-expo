@@ -116,7 +116,7 @@ func (r *PaymentRepo) SuccessByUser(ctx context.Context, userID uuid.UUID, expoI
 func (r *PaymentRepo) ListPending(ctx context.Context, limit int) ([]domain.Payment, error) {
 	rows, err := r.Pool.Query(ctx,
 		`SELECT `+paymentCols+` FROM payments
-		 WHERE status = 'PENDING' AND refid <> ''
+		 WHERE status = 'PENDING' AND (refid <> '' OR tid LIKE 'cs_%')
 		   AND created_at > now() - interval '48 hours'
 		 ORDER BY created_at
 		 LIMIT $1`, limit)

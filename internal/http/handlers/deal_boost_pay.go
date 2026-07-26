@@ -101,6 +101,10 @@ func (d *Deps) DealBoostPay(w http.ResponseWriter, r *http.Request) {
 	if method != "cc" {
 		method = "momo"
 	}
+	if method == "cc" && payerEmail == "" {
+		d.RedirectFlash(w, r, back, "Enter a valid email address for card payment.")
+		return
+	}
 	gatewayEmail := payerEmail
 	if gatewayEmail == "" {
 		gatewayEmail = msisdn + "@yoexpoguide.rw"
@@ -119,13 +123,13 @@ func (d *Deps) DealBoostPay(w http.ResponseWriter, r *http.Request) {
 	req := payments.InitiateReq{
 		Email: gatewayEmail, CName: payerName, Amount: order.TotalRWF,
 		CNumber: local, MSISDN: msisdn, Currency: "RWF", PMethod: method,
-		CustomerRef: attempt.CustomerRef, ChargesIncluded: true,
+		CustomerRef: attempt.CustomerRef, Details: "RITF offer promotion", ChargesIncluded: true,
 	}
 	if method == "cc" {
 		ret := absURL(r, back+"/return")
 		req.RedirectURL, req.RetURL = ret, ret
 	}
-	res, err := d.Pay.Initiate(r.Context(), req)
+	res, err := d.Pay.Start(r.Context(), req)
 	if err != nil {
 		_ = d.DB.DealBoosts.SetPaymentStatus(r.Context(), attempt.ID, payments.StatusFailed)
 		d.Log.Error("boost xentripay initiate", "order", order.ID, "err", err)
@@ -146,8 +150,13 @@ func (d *Deps) refreshDealBoostPayment(r *http.Request, p *domain.DealBoostPayme
 	if p.Status != payments.StatusPending {
 		return
 	}
-	if p.RefID != "" {
-		if st, err := d.Pay.CollectionStatus(r.Context(), p.RefID); err == nil {
+	if p.RefID != "" || strings.HasPrefix(p.TID, "cs_") {
+		if st, err := d.Pay.PaymentStatus(r.Context(), p.RefID, p.TID); err == nil {
+			if st.RID != "" && st.RID != p.RefID {
+				if d.DB.DealBoosts.SetPaymentRefs(r.Context(), p.ID, st.RID, p.TID) == nil {
+					p.RefID = st.RID
+				}
+			}
 			if st.Status == payments.StatusSuccess || st.Status == payments.StatusFailed {
 				if d.DB.DealBoosts.SetPaymentStatus(r.Context(), p.ID, st.Status) == nil {
 					p.Status = st.Status

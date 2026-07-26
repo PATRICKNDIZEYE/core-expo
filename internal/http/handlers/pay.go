@@ -28,6 +28,7 @@ type myPayData struct {
 	Latest      *domain.Payment // most recent attempt (any status)
 	ShowForm    bool
 	Phone       string
+	Email       string
 	IsRITF      bool
 }
 
@@ -43,7 +44,7 @@ func (d *Deps) MyPay(w http.ResponseWriter, r *http.Request) {
 	}
 	sess := d.Session(r)
 	expo := d.Expo(r)
-	data := myPayData{E: e, FeeFmt: fmtThousands(expo.FeeRWF), Enabled: d.Pay.Enabled(), Phone: e.Phone, IsRITF: expo.ID == "ritf"}
+	data := myPayData{E: e, FeeFmt: fmtThousands(expo.FeeRWF), Enabled: d.Pay.Enabled(), Phone: e.Phone, Email: sess.Email, IsRITF: expo.ID == "ritf"}
 	if data.IsRITF {
 		data.Packages = payments.RITFPackages
 	}
@@ -56,7 +57,7 @@ func (d *Deps) MyPay(w http.ResponseWriter, r *http.Request) {
 	}
 	pendingShown := data.Latest != nil && data.Latest.Status == payments.StatusPending
 	data.ShowForm = data.Paid == nil && (!pendingShown || r.URL.Query().Get("retry") == "1")
-	d.RenderApp(w, r, "my_pay", "Payment", data)
+	d.RenderWith(w, r, "my_pay", "Payment", data, "checkout", nil)
 }
 
 func (d *Deps) MyPaySubmit(w http.ResponseWriter, r *http.Request) {
@@ -99,6 +100,14 @@ func (d *Deps) MyPaySubmit(w http.ResponseWriter, r *http.Request) {
 		amount = pkg.AmountRWF
 		packageCode = pkg.Code
 	}
+	payerEmail := sess.Email
+	if method == "cc" {
+		payerEmail = strings.ToLower(strings.TrimSpace(r.PostFormValue("payer_email")))
+		if payerEmail == "" || !emailRe.MatchString(payerEmail) || len(payerEmail) > 200 {
+			d.RedirectFlash(w, r, "/my/pay?retry=1", i18n.T(lang, "pay.err_email"))
+			return
+		}
+	}
 	local, msisdn, ok := normalizeRWPhone(r.PostFormValue("phone"))
 	if !ok {
 		d.RedirectFlash(w, r, "/my/pay?retry=1", i18n.T(lang, "pay.err_phone"))
@@ -118,7 +127,6 @@ func (d *Deps) MyPaySubmit(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// Phone-only accounts have no email; the gateway still requires one.
-	payerEmail := sess.Email
 	if payerEmail == "" {
 		payerEmail = msisdn + "@yoexpoguide.rw"
 	}
@@ -126,13 +134,13 @@ func (d *Deps) MyPaySubmit(w http.ResponseWriter, r *http.Request) {
 		Email: payerEmail, CName: e.Name,
 		Amount: amount, CNumber: local, MSISDN: msisdn,
 		Currency: "RWF", PMethod: method,
-		CustomerRef: pmt.CustomerRef, ChargesIncluded: true,
+		CustomerRef: pmt.CustomerRef, Details: payments.PackageName(packageCode), ChargesIncluded: true,
 	}
 	if method == "cc" {
 		ret := absURL(r, "/my/pay/return")
 		req.RedirectURL, req.RetURL = ret, ret
 	}
-	res, err := d.Pay.Initiate(r.Context(), req)
+	res, err := d.Pay.Start(r.Context(), req)
 	if err != nil {
 		_ = d.DB.Payments.SetStatus(r.Context(), pmt.ID, payments.StatusFailed)
 		d.Log.Error("xentripay initiate", "err", err)
@@ -174,12 +182,17 @@ func (d *Deps) MyPayReturn(w http.ResponseWriter, r *http.Request) {
 // refreshPayment pulls the live gateway status for a PENDING payment and
 // persists a final SUCCESS/FAILED transition.
 func (d *Deps) refreshPayment(r *http.Request, p *domain.Payment) {
-	if p.Status != payments.StatusPending || p.RefID == "" {
+	if p.Status != payments.StatusPending || (p.RefID == "" && !strings.HasPrefix(p.TID, "cs_")) {
 		return
 	}
-	st, err := d.Pay.CollectionStatus(r.Context(), p.RefID)
+	st, err := d.Pay.PaymentStatus(r.Context(), p.RefID, p.TID)
 	if err != nil {
 		return
+	}
+	if st.RID != "" && st.RID != p.RefID {
+		if err := d.DB.Payments.SetGatewayRefs(r.Context(), p.ID, st.RID, p.TID); err == nil {
+			p.RefID = st.RID
+		}
 	}
 	switch st.Status {
 	case payments.StatusSuccess:
