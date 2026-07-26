@@ -27,3 +27,31 @@ func TestProductPriceCopyStillUsesIgiciro(t *testing.T) {
 		t.Fatalf("product price label = %q", got)
 	}
 }
+
+func TestVisibilitySalesCopyDoesNotOfferRITFStandRegistration(t *testing.T) {
+	visibilityKeys := []string{
+		"nav.book", "cta.register", "login.reg", "map.claim", "plan.exhibit_v", "ob.registration_starter",
+	}
+	for _, key := range visibilityKeys {
+		got := strings.ToLower(T("en", key))
+		if !strings.Contains(got, "yoexpoguide") && key != "login.reg" {
+			t.Errorf("T(en, %q) = %q; want explicit YoExpoGuide scope", key, got)
+		}
+		for _, forbidden := range []string{"register your stand", "book your stand", "claim this plot", "ritf registration starter"} {
+			if strings.Contains(got, forbidden) {
+				t.Errorf("T(en, %q) = %q; contains forbidden stand-registration promise %q", key, got, forbidden)
+			}
+		}
+	}
+
+	for _, lang := range []string{"en", "rw", "fr"} {
+		body := strings.ToLower(T(lang, "legal.visibility_body"))
+		if !strings.Contains(body, "yoexpoguide") {
+			t.Errorf("visibility disclaimer %s does not identify YoExpoGuide: %q", lang, body)
+		}
+		standWord := map[string]string{"en": "stand", "rw": "sitandi", "fr": "stand"}[lang]
+		if !strings.Contains(body, standWord) {
+			t.Errorf("visibility disclaimer %s does not address stand allocation: %q", lang, body)
+		}
+	}
+}

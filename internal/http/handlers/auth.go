@@ -43,7 +43,6 @@ type registerPage struct {
 	Expo        string        // selected expo id
 	Expos       []domain.Expo // active fairs for the picker
 	Locked      bool          // fair was pre-selected — hide the other options
-	Booth       string        // plot code being claimed via a map deep-link ("" = none)
 	Countries   []domain.Country
 	DealToken   string
 	Deal        *domain.DealDraft
@@ -306,8 +305,7 @@ func (d *Deps) RegisterForm(w http.ResponseWriter, r *http.Request) {
 	}
 	d.RenderWith(w, r, "register", "Register", registerPage{
 		Expo: sel, Expos: expos, Locked: true, Country: "RW", Countries: domain.Countries, Business: business,
-		Booth: d.availableBoothCode(r.Context(), sel, r.URL.Query().Get("booth")),
-		Deal:  deal, DealToken: dealToken,
+		Deal: deal, DealToken: dealToken,
 	}, "auth", nil)
 }
 
@@ -321,21 +319,6 @@ func (d *Deps) dealDraftForRegistration(ctx context.Context, raw string) (*domai
 		return nil, ""
 	}
 	return &draft, token.String()
-}
-
-// availableBoothCode normalises a deep-linked plot code and returns it only
-// when it names a still-available booth in the given expo — so a stale or
-// bogus ?booth=… never surfaces a misleading claim banner. "" means no claim.
-func (d *Deps) availableBoothCode(ctx context.Context, expoID, raw string) string {
-	code := strings.ToUpper(strings.TrimSpace(raw))
-	if code == "" {
-		return ""
-	}
-	b, err := d.DB.Venue.BoothByCode(ctx, expoID, code)
-	if err != nil || b.Status != "available" {
-		return ""
-	}
-	return code
 }
 
 func (d *Deps) RegisterSubmit(w http.ResponseWriter, r *http.Request) {
@@ -357,10 +340,6 @@ func (d *Deps) RegisterSubmit(w http.ResponseWriter, r *http.Request) {
 	if !domain.ValidCountry(country) {
 		country = "RW"
 	}
-	// Plot the visitor deep-linked from the map (re-validated: it may have been
-	// taken between loading the form and submitting it).
-	booth := d.availableBoothCode(r.Context(), expoID, r.PostFormValue("booth"))
-
 	// WhatsApp delivery is disabled for now — codes always go by email.
 	channel := notify.ChannelEmail
 
@@ -369,7 +348,7 @@ func (d *Deps) RegisterSubmit(w http.ResponseWriter, r *http.Request) {
 		d.RenderWith(w, r, "register", "Register", registerPage{
 			Email: email, DisplayName: displayName, ContactRole: contactRole, Business: business,
 			Phone: phoneRaw, Country: country, Channel: channel, Error: msg,
-			Expo: expoID, Expos: expos, Locked: locked, Booth: booth,
+			Expo: expoID, Expos: expos, Locked: locked,
 			Countries: domain.Countries,
 			Deal:      deal, DealToken: dealToken,
 		}, "auth", nil)
@@ -470,15 +449,6 @@ func (d *Deps) RegisterSubmit(w http.ResponseWriter, r *http.Request) {
 			d.Log.Error("claim registration deal draft", "draft", deal.Token, "exhibitor", ex.ID, "err", derr)
 		}
 	}
-	if booth != "" {
-		// Hold the deep-linked plot for this new profile (status → reserved,
-		// pending an organiser's approval). Best-effort: a lost race just means
-		// no reservation — the plot stays available and an admin can assign it.
-		if _, cerr := d.DB.Venue.ClaimBooth(r.Context(), expoID, booth, ex.ID); cerr != nil {
-			d.Log.Info("register claim booth", "expo", expoID, "booth", booth, "err", cerr)
-		}
-	}
-
 	// Phone-only accounts can't receive an email code — they're verified on
 	// the spot and go straight to their dashboard.
 	if email == "" {

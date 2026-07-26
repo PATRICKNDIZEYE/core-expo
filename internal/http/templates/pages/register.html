@@ -23,7 +23,7 @@
           {{ end }}
         </ul>
         <div class="mt-4 pt-4 border-t border-white/10">
-          <div class="text-xl font-black tracking-tight">Registration from RWF 50,000</div>
+          <div class="text-xl font-black tracking-tight">{{ t .Lang "reg.visibility_from" }}</div>
           <div class="text-[11px] text-slate-400 font-semibold">{{ t .Lang "price.per" }}</div>
         </div>
       </div>
@@ -52,16 +52,6 @@
         </span>
       </div>
 
-      {{ if .Page.Booth }}
-        <div class="mt-5 flex items-start gap-3 rounded-md border border-brand-200 bg-brand-50 px-4 py-3" role="status">
-          <svg class="h-5 w-5 shrink-0 text-brand-600 mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
-          <div class="text-sm text-slate-ink">
-            <span class="font-bold">{{ t .Lang "reg.claiming" }} {{ .Page.Booth }}.</span>
-            <span class="block text-slate-muted mt-0.5">{{ t .Lang "reg.claim_note" }}</span>
-          </div>
-        </div>
-      {{ end }}
-
       {{ if .Page.Deal }}
         <div class="mt-5 rounded-xl border border-[#efc6ac] bg-[#fff6ef] px-4 py-4" role="status">
           <div class="flex items-start gap-3">
@@ -82,13 +72,17 @@
       {{ end }}
 
       <form method="post" action="/register" class="mt-6 space-y-5">
-        <input type="hidden" name="booth" value="{{ .Page.Booth }}" />
         <input type="hidden" name="deal" value="{{ .Page.DealToken }}" />
         <input type="hidden" name="expo" value="ritf" />
         <input type="hidden" name="locked" value="1" />
         <div class="rounded-md border border-brand-200 bg-brand-50 px-4 py-3">
           <span class="block font-extrabold text-slate-ink">RITF 2026</span>
-          <span class="mt-0.5 block text-xs font-semibold text-brand-700">28 July–17 August 2026 · Registration from RWF 50,000</span>
+          <span class="mt-0.5 block text-xs font-semibold text-brand-700">28 July–17 August 2026 · {{ t .Lang "reg.visibility_from" }}</span>
+        </div>
+
+        <div class="rounded-xl border-2 border-amber-300 bg-amber-50 px-4 py-4 text-amber-950" role="note">
+          <div class="text-sm font-black">{{ t .Lang "legal.visibility_title" }}</div>
+          <p class="mt-1 text-xs font-semibold leading-5">{{ t .Lang "legal.visibility_body" }}</p>
         </div>
 
         <!-- 1 · Business -->

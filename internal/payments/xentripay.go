@@ -1,5 +1,5 @@
 // Package payments integrates the XentriPay gateway: MoMo and card
-// collections for the exhibitor registration fee. The client is disabled
+// collections for YoExpoGuide visibility packages. The client is disabled
 // (Enabled() == false) when no API key is configured, so the rest of the app
 // can keep working in dev without credentials.
 package payments

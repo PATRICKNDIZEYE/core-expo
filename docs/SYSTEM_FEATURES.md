@@ -181,7 +181,7 @@ the data and is rate-limited to reduce automated abuse.
 
 ### Dashboard
 
-- Shows approval status and assigned/reserved stand.
+- Shows listing approval and separately confirmed map-location status.
 - Shows payment status without blocking an administrator-approved profile.
 - Displays leads, views, sessions, direction requests and tracked events.
 - Includes a guided completion checklist for description, contact, location,
@@ -299,16 +299,19 @@ approved.
 
 The normal operating flow is:
 
-1. The organiser prepares the RITF settings, venue plan, stands, sponsors and
-   programme.
-2. A business registers directly or follows a stand-specific registration link.
-3. The business verifies its account and enters the exhibitor panel.
+1. Platform administrators prepare the RITF visitor-guide settings, venue plan,
+   stands, sponsors and programme.
+2. A business creates a YoExpoGuide visibility account. This does not register
+   the business with RITF or reserve a stand.
+3. The business verifies its account and enters the business panel.
 4. The exhibitor completes its required profile, location, gallery, products
    and offers.
-5. An administrator reviews the business, confirms or assigns its stand and
-   approves the profile.
-6. Approval publishes the full business catalogue to Expo Hub and the RITF
-   visitor guide. Payment remains a separate status.
+5. An administrator reviews the business and records stand information only
+   after that information has been confirmed through the separate official
+   RITF process.
+6. Approval publishes the business listing. The RITF visitor map shows it only
+   when separately confirmed stand data exists. Payment remains separate from
+   official RITF participation and stand fees.
 7. The exhibitor downloads or prints its QR code and shares its short digital
    business-card link.
 8. Visitors find the stand, browse products, get directions, save the contact
@@ -335,15 +338,15 @@ payment. They are related, but they are not the same status.
 
 | Status | Meaning | Required action |
 | --- | --- | --- |
-| Available | Free to select or assign. | No action unless a business wants it. |
-| Reserved | A business claimed the stand and awaits organiser confirmation. | Administrator reviews the claim and either assigns or releases it. |
-| Assigned | Confirmed for an exhibitor. | The stand can display the approved exhibitor in the public guide. |
+| Available | No YoExpoGuide business listing is attached. This does not represent official RITF availability. | Wait for separately confirmed stand information. |
+| Reserved | Legacy or pending map-placement data requiring verification. It is not an official reservation. | Verify against separately confirmed stand information, then assign or clear it. |
+| Assigned | Separately confirmed stand information has been recorded in YoExpoGuide. | The stand can display the approved business in the public guide. |
 | Blocked | Deliberately unavailable for allocation. | Administrator must change the status before it can be assigned. |
 
 Two important rules:
 
-- Approving a business does not by itself confirm a reserved stand. The
-  administrator must also assign or confirm the stand.
+- Approving a business does not assign or reserve a stand. The administrator
+  records a map location only after separate official stand confirmation.
 - Assigning a stand does not by itself publish a pending business. The business
   must also be approved.
 
@@ -360,9 +363,9 @@ enough to publish the full catalogue.
 
 ## 11. Exhibitor onboarding workflow
 
-### A. Registration without a selected stand
+### A. Creating a YoExpoGuide visibility account
 
-1. The business opens the RITF registration page.
+1. The business opens the YoExpoGuide visibility-account page.
 2. It enters the contact person's name, business name, country, phone or email,
    and a password.
 3. If an email is supplied, the user completes email verification with a
@@ -370,18 +373,14 @@ enough to publish the full catalogue.
    flow.
 4. The system creates the exhibitor account and a short profile slug.
 5. The exhibitor signs in and completes the profile checklist.
-6. The organiser assigns a stand and approves the business when ready.
+6. An administrator may add separately confirmed official stand information when available.
 
-### B. Registration from a stand link
+### B. Stand allocation boundary
 
-1. The visitor or business opens a link containing a RITF stand code.
-2. Expo Hub checks that the code exists and is still available.
-3. The registration form shows the selected stand.
-4. On successful registration, the stand changes from **available** to
-   **reserved** and is linked to that exhibitor.
-5. The administrator reviews the claim.
-6. If accepted, the administrator assigns the stand. If rejected or cleared,
-   the stand returns to the available inventory.
+Public signup never reserves or assigns an RITF stand. The map may link to the
+generic YoExpoGuide visibility form, but ignores any booth parameter. Stand
+allocation is handled separately by the RITF organisers; an Expo Hub
+administrator records only stand information that has already been confirmed.
 
 ### C. Administrator review checklist
 
@@ -581,7 +580,7 @@ organiser decision.
 ### Before opening each day
 
 - Check Expo Hub and the RITF guide health.
-- Review new exhibitor registrations and reserved stands.
+- Review new YoExpoGuide visibility accounts and separately confirmed stand data.
 - Confirm that approved exhibitors appear on the correct map stands.
 - Review new or edited offers before peak visitor traffic.
 - Check programme times and live sessions.

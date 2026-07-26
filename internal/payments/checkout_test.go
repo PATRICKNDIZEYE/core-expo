@@ -48,7 +48,7 @@ func TestStartCardCreatesAndPaysServerPricedSession(t *testing.T) {
 	out, err := client.Start(context.Background(), InitiateReq{
 		Email: "payer@example.com", CName: "Test Exhibitor", Amount: 50000,
 		CNumber: "0788123456", MSISDN: "250788123456", Currency: "RWF",
-		PMethod: "cc", CustomerRef: "RITF-TEST-1", Details: "Registration Starter",
+		PMethod: "cc", CustomerRef: "RITF-TEST-1", Details: "YoExpoGuide Visibility Starter",
 		RetURL: "https://expo.example/my/pay/return",
 	})
 	if err != nil {
@@ -78,7 +78,7 @@ func TestStartMobileMoneyUsesDirectCollection(t *testing.T) {
 	out, err := client.Start(context.Background(), InitiateReq{
 		Email: "payer@example.com", CName: "Test Exhibitor", Amount: 50000,
 		CNumber: "0788123456", MSISDN: "250788123456", Currency: "RWF",
-		PMethod: "momo", CustomerRef: "RITF-MOMO-1", Details: "Registration Starter",
+		PMethod: "momo", CustomerRef: "RITF-MOMO-1", Details: "YoExpoGuide Visibility Starter",
 	})
 	if err != nil {
 		t.Fatal(err)

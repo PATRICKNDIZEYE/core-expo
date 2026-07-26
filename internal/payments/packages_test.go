@@ -1,14 +1,20 @@
 package payments
 
-import "testing"
+import (
+	"strings"
+	"testing"
+)
 
-func TestRITFRegistrationAndKTStarterPrices(t *testing.T) {
-	registration, ok := RITFPackage("starter")
+func TestVisibilityAndKTStarterPrices(t *testing.T) {
+	visibility, ok := RITFPackage("starter")
 	if !ok {
-		t.Fatal("registration Starter package is missing")
+		t.Fatal("visibility Starter package is missing")
 	}
-	if registration.AmountRWF != 50000 {
-		t.Fatalf("registration Starter amount = %d, want 50000", registration.AmountRWF)
+	if visibility.AmountRWF != 50000 {
+		t.Fatalf("visibility Starter amount = %d, want 50000", visibility.AmountRWF)
+	}
+	if strings.Contains(strings.ToLower(visibility.Name), "ritf") || strings.Contains(strings.ToLower(visibility.Name), "registration") {
+		t.Fatalf("visibility Starter name implies official registration: %q", visibility.Name)
 	}
 
 	kt, ok := RITFPackage("kt_starter")

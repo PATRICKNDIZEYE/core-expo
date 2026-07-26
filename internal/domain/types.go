@@ -68,7 +68,7 @@ type Session struct {
 	DisplayName string
 }
 
-// Payment is one XentriPay collection attempt for the registration fee.
+// Payment is one collection attempt for a YoExpoGuide visibility package.
 // Status follows the gateway lifecycle: PENDING -> SUCCESS | FAILED.
 type Payment struct {
 	ID          uuid.UUID
@@ -216,8 +216,8 @@ type Offer struct {
 	CreatedAt   time.Time
 }
 
-// DealDraft is a short-lived offer composed before exhibitor registration.
-// It is never part of the public feed; registration claims it into offers.
+// DealDraft is a short-lived offer composed before a YoExpoGuide visibility
+// account exists. It is never public; account creation attaches it to offers.
 type DealDraft struct {
 	Token              uuid.UUID
 	ExpoID             string

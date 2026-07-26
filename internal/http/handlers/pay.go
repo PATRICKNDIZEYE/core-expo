@@ -13,7 +13,7 @@ import (
 	"github.com/patrickndizeye/expo-hub/internal/payments"
 )
 
-// ---------- Exhibitor: pay the registration fee ----------
+// ---------- Business: pay for a YoExpoGuide visibility package ----------
 // The fee and reference prefix are per-expo settings (expos.fee_rwf,
 // expos.ref_prefix), editable in /admin/settings.
 

@@ -20,6 +20,11 @@
     <p class="mt-2 text-sm leading-6 text-slate-muted sm:text-base">{{ t .Lang "pay.sub" }}</p>
   </div>
 
+  <div class="mb-6 max-w-3xl rounded-2xl border-2 border-amber-300 bg-amber-50 px-5 py-4 text-amber-950" role="note">
+    <div class="text-sm font-black">{{ t .Lang "legal.visibility_title" }}</div>
+    <p class="mt-1 text-xs font-semibold leading-5">{{ t .Lang "legal.visibility_body" }}</p>
+  </div>
+
   {{ if and .Page.Latest (eq .Page.Latest.Status "PENDING") }}
     <div class="mb-6 max-w-3xl">{{ template "pay_status" (dict "P" .Page.Latest "Lang" .Lang) }}</div>
     {{ if not .Page.ShowForm }}<a href="/my/pay?retry=1" class="mb-6 inline-flex text-sm font-bold text-brand-700 underline">{{ t .Lang "pay.try_again" }}</a>{{ end }}
@@ -31,7 +36,7 @@
     {{ if not .Page.Enabled }}
       <div class="max-w-2xl rounded-2xl border border-amber-200 bg-amber-50 p-5 text-sm font-semibold text-amber-900">{{ t .Lang "pay.not_configured" }}</div>
     {{ else }}
-    <form method="post" action="/my/pay" x-data="{method:'momo',packageCode:'starter',packageName:'RITF Registration Starter',amount:'50,000',busy:false}" @submit="busy=true" class="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
+    <form method="post" action="/my/pay" x-data="{method:'momo',packageCode:'starter',packageName:'YoExpoGuide Visibility Starter',amount:'50,000',busy:false}" @submit="busy=true" class="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
       <input type="hidden" name="csrf" value="{{ .CSRF }}" />
       <div class="space-y-5">
         <section class="rounded-2xl border border-slate-soft bg-white p-5 shadow-card sm:p-6">
