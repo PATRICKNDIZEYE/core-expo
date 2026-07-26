@@ -124,6 +124,12 @@ func (d *Deps) YoInfoPosts(w http.ResponseWriter, r *http.Request) {
 		posts = append(posts, p)
 	}
 	for _, n := range news {
+		if expoID == "ritf" {
+			editorial := strings.ToLower(n.Tag + " " + n.Title + " " + n.Summary)
+			if strings.Contains(editorial, "agritech") || strings.Contains(editorial, "agri-tech") || strings.Contains(editorial, "agriculture") {
+				continue
+			}
+		}
 		title := n.Title
 		ctaType := "read"
 		if n.SourceURL != "" {

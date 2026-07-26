@@ -1,0 +1,31 @@
+{{ define "partial" }}<!doctype html>
+<html lang="{{ .Lang }}">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Expo 2026 OFFERS</title>
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Expo Rwanda 2026" />
+  <meta property="og:title" content="Expo 2026 OFFERS" />
+  <meta property="og:description" content="Daily Expo discounts, exclusive exhibitor offers, Product of the Day, news and visitor updates." />
+  <meta property="og:url" content="{{ .Page.ReferralURL }}" />
+  <meta property="og:image" content="https://expo.yoguide.africa/static/img/ritf-2026-share-v1.png?v=2" />
+  <meta property="og:image:secure_url" content="https://expo.yoguide.africa/static/img/ritf-2026-share-v1.png?v=2" />
+  <meta property="og:image:type" content="image/png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="Rwanda International Trade Fair basket logo" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Expo 2026 OFFERS" />
+  <meta name="twitter:description" content="Daily Expo discounts, exclusive exhibitor offers, Product of the Day, news and visitor updates." />
+  <meta name="twitter:image" content="https://expo.yoguide.africa/static/img/ritf-2026-share-v1.png?v=2" />
+  <meta name="twitter:image:alt" content="Rwanda International Trade Fair basket logo" />
+  <style>
+    body{margin:0;min-height:100vh;display:grid;place-items:center;background:#160d08;color:#fff;font-family:Montserrat,system-ui,sans-serif}
+    a{color:#fff;font-weight:800}
+  </style>
+</head>
+<body>
+  <p><a href="{{ .Page.Destination }}">Open Expo 2026 offers →</a></p>
+</body>
+</html>{{ end }}

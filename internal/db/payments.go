@@ -18,11 +18,11 @@ type PaymentRepo struct {
 
 func NewPaymentRepo(pool *pgxpool.Pool) *PaymentRepo { return &PaymentRepo{Pool: pool} }
 
-const paymentCols = `id, user_id, expo_id, exhibitor_id, amount, currency, method, msisdn,
+const paymentCols = `id, user_id, expo_id, exhibitor_id, amount, package_code, currency, method, msisdn,
 	refid, tid, customer_ref, status, created_at, updated_at`
 
 func scanPayment(row pgx.Row, p *domain.Payment) error {
-	return row.Scan(&p.ID, &p.UserID, &p.ExpoID, &p.ExhibitorID, &p.Amount, &p.Currency, &p.Method,
+	return row.Scan(&p.ID, &p.UserID, &p.ExpoID, &p.ExhibitorID, &p.Amount, &p.PackageCode, &p.Currency, &p.Method,
 		&p.MSISDN, &p.RefID, &p.TID, &p.CustomerRef, &p.Status, &p.CreatedAt, &p.UpdatedAt)
 }
 
@@ -30,10 +30,10 @@ func scanPayment(row pgx.Row, p *domain.Payment) error {
 func (r *PaymentRepo) Create(ctx context.Context, p domain.Payment) (domain.Payment, error) {
 	var out domain.Payment
 	err := scanPayment(r.Pool.QueryRow(ctx,
-		`INSERT INTO payments (user_id, expo_id, exhibitor_id, amount, currency, method, msisdn, customer_ref)
-		 VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+		`INSERT INTO payments (user_id, expo_id, exhibitor_id, amount, package_code, currency, method, msisdn, customer_ref)
+		 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
 		 RETURNING `+paymentCols,
-		p.UserID, p.ExpoID, p.ExhibitorID, p.Amount, p.Currency, p.Method, p.MSISDN, p.CustomerRef), &out)
+		p.UserID, p.ExpoID, p.ExhibitorID, p.Amount, p.PackageCode, p.Currency, p.Method, p.MSISDN, p.CustomerRef), &out)
 	return out, err
 }
 
@@ -139,6 +139,7 @@ type AdminPaymentRow struct {
 	Email       string
 	MSISDN      string
 	AmountFmt   string // "147,000"
+	PackageCode string
 	Currency    string
 	Method      string
 	RefID       string
@@ -182,7 +183,7 @@ func (r *PaymentRepo) ListAdmin(ctx context.Context, expoID, status string, limi
 		        u.display_name, u.email,
 		        p.msisdn,
 		        to_char(p.amount, 'FM999,999,999'),
-		        p.currency, p.method, p.refid, p.status,
+		        p.package_code, p.currency, p.method, p.refid, p.status,
 		        to_char(p.created_at, 'YYYY-MM-DD HH24:MI')
 		 FROM payments p
 		 JOIN users u ON u.id = p.user_id
@@ -198,7 +199,7 @@ func (r *PaymentRepo) ListAdmin(ctx context.Context, expoID, status string, limi
 	for rows.Next() {
 		var r AdminPaymentRow
 		if err := rows.Scan(&r.ID, &r.Business, &r.DisplayName, &r.Email, &r.MSISDN,
-			&r.AmountFmt, &r.Currency, &r.Method, &r.RefID, &r.Status, &r.CreatedAt); err != nil {
+			&r.AmountFmt, &r.PackageCode, &r.Currency, &r.Method, &r.RefID, &r.Status, &r.CreatedAt); err != nil {
 			return nil, err
 		}
 		out = append(out, r)

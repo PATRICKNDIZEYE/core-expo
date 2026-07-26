@@ -414,7 +414,7 @@ var messages = map[string]map[string]string{
 	// ---- login ----
 	"login.h1":        {"en": "Rwanda's major fairs, online.", "rw": "Imurikagurisha akomeye yo mu Rwanda, kuri interineti.", "fr": "Les grandes foires du Rwanda, en ligne."},
 	"login.brand_sub": {"en": "Manage your stand, publish your products, and reach the thousands of visitors walking the grounds every day.", "rw": "Genzura sitandi yawe, utangaze ibicuruzwa byawe, ugere ku bashyitsi ibihumbi basura ikibuga buri munsi.", "fr": "Gérez votre stand, publiez vos produits et touchez les milliers de visiteurs qui parcourent le site chaque jour."},
-	"login.orgline":   {"en": "Home of the Rwanda International Trade Fair and the Rwanda AgriShow.", "rw": "Aho usanga Imurikagurisha Mpuzamahanga ry'u Rwanda na Rwanda AgriShow.", "fr": "La plateforme de la Foire Commerciale Internationale du Rwanda et du Rwanda AgriShow."},
+	"login.orgline":   {"en": "Home of the Rwanda International Trade Fair 2026.", "rw": "Aho usanga Imurikagurisha Mpuzamahanga ry'u Rwanda 2026.", "fr": "La plateforme de la Foire Commerciale Internationale du Rwanda 2026."},
 	"login.kicker":    {"en": "Sign in", "rw": "Kwinjira", "fr": "Connexion"},
 	"login.h":         {"en": "Welcome back", "rw": "Murakaza neza", "fr": "Bon retour"},
 	"login.sub":       {"en": "Exhibitors and organisers use the same login.", "rw": "Abamurikabikorwa n'abateguye bakoresha uburyo bumwe bwo kwinjira.", "fr": "Exposants et organisateurs utilisent la même connexion."},

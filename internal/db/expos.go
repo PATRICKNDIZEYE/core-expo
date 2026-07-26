@@ -23,9 +23,10 @@ func scanExpo(row pgx.Row) (domain.Expo, error) {
 	return e, err
 }
 
-// List returns active expos in display order (earliest fair first).
+// List returns the single public fair. Historical expo rows stay in the
+// database, but only RITF is available to visitors and account workflows.
 func (r *ExpoRepo) List(ctx context.Context) ([]domain.Expo, error) {
-	rows, err := r.pool.Query(ctx, `SELECT `+expoCols+` FROM expos WHERE active ORDER BY display_order, id`)
+	rows, err := r.pool.Query(ctx, `SELECT `+expoCols+` FROM expos WHERE active AND id = 'ritf' ORDER BY display_order, id`)
 	if err != nil {
 		return nil, err
 	}

@@ -294,22 +294,14 @@ func (d *Deps) RegisterForm(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	expos, _ := d.DB.Expos.List(r.Context())
-	sel := r.URL.Query().Get("expo")
-	// A valid ?expo= deep-link means the visitor already chose their fair —
-	// show only that one instead of the full picker.
-	locked := d.knownExpo(r.Context(), sel)
-	if !locked {
-		sel = "ritf"
-	}
+	sel := consoleExpoID
 	deal, dealToken := d.dealDraftForRegistration(r.Context(), r.URL.Query().Get("deal"))
 	business := ""
 	if deal != nil {
-		// Anonymous deal creation is a RITF-only acquisition funnel. Locking the
-		// registration to its expo prevents the offer crossing workspaces.
-		sel, locked, business = deal.ExpoID, true, deal.BusinessName
+		business = deal.BusinessName
 	}
 	d.RenderWith(w, r, "register", "Register", registerPage{
-		Expo: sel, Expos: expos, Locked: locked, Country: "RW", Countries: domain.Countries, Business: business,
+		Expo: sel, Expos: expos, Locked: true, Country: "RW", Countries: domain.Countries, Business: business,
 		Booth: d.availableBoothCode(r.Context(), sel, r.URL.Query().Get("booth")),
 		Deal:  deal, DealToken: dealToken,
 	}, "auth", nil)
@@ -354,16 +346,10 @@ func (d *Deps) RegisterSubmit(w http.ResponseWriter, r *http.Request) {
 	phoneRaw := strings.TrimSpace(r.PostFormValue("phone"))
 	country := strings.ToUpper(strings.TrimSpace(r.PostFormValue("country")))
 	pw := r.PostFormValue("password")
-	expoID := r.PostFormValue("expo")
-	locked := r.PostFormValue("locked") == "1"
+	expoID := consoleExpoID
+	locked := true
 	rawDealToken := strings.TrimSpace(r.PostFormValue("deal"))
 	deal, dealToken := d.dealDraftForRegistration(r.Context(), rawDealToken)
-	if deal != nil {
-		expoID, locked = deal.ExpoID, true
-	}
-	if !d.knownExpo(r.Context(), expoID) {
-		expoID = "ritf"
-	}
 	if !domain.ValidCountry(country) {
 		country = "RW"
 	}
@@ -449,22 +435,29 @@ func (d *Deps) RegisterSubmit(w http.ResponseWriter, r *http.Request) {
 	}
 	ex, err := d.DB.Exhibitors.Create(r.Context(), expoID, u.ID, business, slug, contactRole)
 	if err != nil {
+		retrySlug := slug + "-" + u.ID.String()[:8]
+		d.Log.Info("retry exhibitor slug", "slug", retrySlug, "err", err)
+		ex, err = d.DB.Exhibitors.Create(r.Context(), expoID, u.ID, business, retrySlug, contactRole)
+	}
+	if err != nil {
 		d.Log.Error("create exhibitor", "err", err)
-		// Best-effort: user account exists but exhibitor row failed. /my will
-		// prompt to complete setup once they verify and log in.
-	} else {
-		if deal != nil {
-			if derr := d.DB.DealDrafts.Claim(r.Context(), deal.Token, ex.ID); derr != nil {
-				d.Log.Error("claim registration deal draft", "draft", deal.Token, "exhibitor", ex.ID, "err", derr)
-			}
+		if cleanupErr := d.DB.Users.Delete(r.Context(), u.ID); cleanupErr != nil {
+			d.Log.Error("rollback incomplete registration", "user", u.ID, "err", cleanupErr)
 		}
-		if booth != "" {
-			// Hold the deep-linked plot for this new profile (status → reserved,
-			// pending an organiser's approval). Best-effort: a lost race just means
-			// no reservation — the plot stays available and an admin can assign it.
-			if _, cerr := d.DB.Venue.ClaimBooth(r.Context(), expoID, booth, ex.ID); cerr != nil {
-				d.Log.Info("register claim booth", "expo", expoID, "booth", booth, "err", cerr)
-			}
+		fail("Could not complete registration. No account was created. Please try again.")
+		return
+	}
+	if deal != nil {
+		if derr := d.DB.DealDrafts.Claim(r.Context(), deal.Token, ex.ID); derr != nil {
+			d.Log.Error("claim registration deal draft", "draft", deal.Token, "exhibitor", ex.ID, "err", derr)
+		}
+	}
+	if booth != "" {
+		// Hold the deep-linked plot for this new profile (status → reserved,
+		// pending an organiser's approval). Best-effort: a lost race just means
+		// no reservation — the plot stays available and an admin can assign it.
+		if _, cerr := d.DB.Venue.ClaimBooth(r.Context(), expoID, booth, ex.ID); cerr != nil {
+			d.Log.Info("register claim booth", "expo", expoID, "booth", booth, "err", cerr)
 		}
 	}
 

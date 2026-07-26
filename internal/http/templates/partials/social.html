@@ -1,0 +1,19 @@
+{{/* Shared RITF social preview. Public app, draw/referral and stand links all
+     use the official basket artwork instead of a yoExpoGuide product logo. */}}
+{{ define "ritf_social_meta" }}
+<meta property="og:type" content="website" />
+<meta property="og:site_name" content="RITF 2026" />
+<meta property="og:title" content="{{ if .Title }}{{ .Title }}{{ else }}RITF 2026{{ end }}" />
+<meta property="og:description" content="Expo special discounts, offers and updates. Find exhibitors, products and visitor information for Expo Rwanda 2026." />
+<meta property="og:image" content="https://expo.yoguide.africa/static/img/ritf-2026-share-v1.png" />
+<meta property="og:image:secure_url" content="https://expo.yoguide.africa/static/img/ritf-2026-share-v1.png" />
+<meta property="og:image:type" content="image/png" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta property="og:image:alt" content="Rwanda International Trade Fair basket logo" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content="{{ if .Title }}{{ .Title }}{{ else }}RITF 2026{{ end }}" />
+<meta name="twitter:description" content="Expo special discounts, offers and updates. Find exhibitors, products and visitor information for Expo Rwanda 2026." />
+<meta name="twitter:image" content="https://expo.yoguide.africa/static/img/ritf-2026-share-v1.png" />
+<meta name="twitter:image:alt" content="Rwanda International Trade Fair basket logo" />
+{{ end }}

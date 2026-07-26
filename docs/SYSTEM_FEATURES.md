@@ -75,7 +75,8 @@ visitors using the RITF guide.
 - Shows current exhibitor offers and promotions.
 - Lets visitors call, open WhatsApp, visit a website, save the exhibitor contact
   and share the stand.
-- Generates a stand QR/share view with copy-link and native phone sharing.
+- Visitor sharing sends a direct storefront URL through copy-link or the native
+  share sheet; printed booth QR signage remains a separate exhibitor tool.
 
 ### Wishlist
 
@@ -237,11 +238,12 @@ Exhibitors can edit:
 
 ### Payments
 
-- Shows the listing fee, payment status and receipt/reference details.
+- Shows the selected package, payment status and receipt/reference details.
 - Supports Mobile Money and card payment initiation through the configured
-  payment provider.
-- Supports RITF full-season and weekly access plans in the current interface.
-- Successful payment automatically approves a profile that was still pending.
+  XentriPay merchant account.
+- Supports the six RITF 2026 exhibitor packages as one-time, server-priced
+  purchases.
+- Only a final XentriPay SUCCESS response approves a profile that was pending.
 
 ### Publication rule
 

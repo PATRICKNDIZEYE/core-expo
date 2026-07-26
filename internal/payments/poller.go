@@ -25,11 +25,6 @@ func StartPoller(ctx context.Context, c *Client, repo *db.PaymentRepo, boosts *d
 			case <-ctx.Done():
 				return
 			case <-t.C:
-				if n, err := repo.ExpireSilentPending(ctx, 3*time.Minute); err != nil {
-					log.Warn("payments expire silent", slog.Any("err", err))
-				} else if n > 0 {
-					log.Info("silent payment attempts expired", slog.Int64("count", n))
-				}
 				pend, err := repo.ListPending(ctx, 100)
 				if err != nil {
 					log.Warn("payments poll list", slog.Any("err", err))
@@ -57,11 +52,6 @@ func StartPoller(ctx context.Context, c *Client, repo *db.PaymentRepo, boosts *d
 						log.Info("payment reconciled",
 							slog.String("refid", p.RefID), slog.String("status", st.Status))
 					}
-				}
-				if n, err := boosts.ExpireSilentPending(ctx, 3*time.Minute); err != nil {
-					log.Warn("boost payments expire silent", slog.Any("err", err))
-				} else if n > 0 {
-					log.Info("silent boost payment attempts expired", slog.Int64("count", n))
 				}
 				boostPend, err := boosts.ListPending(ctx, 100)
 				if err != nil {

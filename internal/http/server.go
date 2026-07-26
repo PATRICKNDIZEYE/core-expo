@@ -118,8 +118,9 @@ func (s *Server) Handler() http.Handler {
 	r.Group(func(r chi.Router) {
 		r.Use(noStoreMW)
 		r.Get("/draw", h.DrawPage)
+		r.Get("/draw/status", h.DrawStatus)
+		r.Post("/draw/name", h.DrawNameLookup)
 		r.Post("/draw/start", h.DrawStart)
-		r.Post("/draw/verify", h.DrawVerify)
 		r.Post("/draw/evidence", h.DrawEvidence)
 		r.Get("/draw/r/{code}", h.DrawReferral)
 	})

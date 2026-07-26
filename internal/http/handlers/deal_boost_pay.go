@@ -156,11 +156,6 @@ func (d *Deps) refreshDealBoostPayment(r *http.Request, p *domain.DealBoostPayme
 			}
 		}
 	}
-	if time.Since(p.CreatedAt) >= 3*time.Minute {
-		if d.DB.DealBoosts.SetPaymentStatus(r.Context(), p.ID, payments.StatusFailed) == nil {
-			p.Status = payments.StatusFailed
-		}
-	}
 }
 
 type dealBoostStatusPage struct {

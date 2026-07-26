@@ -47,6 +47,7 @@
             <th class="text-left px-5 py-3 font-bold">Contact</th>
             <th class="text-left px-5 py-3 font-bold">Phone</th>
             <th class="text-right px-5 py-3 font-bold">Amount</th>
+            <th class="text-left px-5 py-3 font-bold">Package</th>
             <th class="text-left px-5 py-3 font-bold">Method</th>
             <th class="text-left px-5 py-3 font-bold">Reference</th>
             <th class="text-left px-5 py-3 font-bold">When</th>
@@ -63,6 +64,7 @@
             </td>
             <td class="px-5 py-3 text-slate-muted">{{ .MSISDN }}</td>
             <td class="px-5 py-3 text-right font-black text-slate-ink whitespace-nowrap">{{ .AmountFmt }} <span class="text-xs font-semibold text-slate-muted">{{ .Currency }}</span></td>
+            <td class="px-5 py-3"><span class="rounded-full bg-brand-50 px-2.5 py-1 text-[10px] font-black uppercase text-brand-700">{{ upper .PackageCode }}</span></td>
             <td class="px-5 py-3">
               {{ if eq .Method "momo" }}<span class="text-slate-ink font-semibold">MoMo</span>{{ else }}<span class="text-slate-ink font-semibold">Card</span>{{ end }}
             </td>

@@ -76,6 +76,7 @@ type Payment struct {
 	ExpoID      string
 	ExhibitorID *uuid.UUID
 	Amount      int64 // whole RWF
+	PackageCode string
 	Currency    string
 	Method      string // "momo" | "cc"
 	MSISDN      string

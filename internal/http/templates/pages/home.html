@@ -51,6 +51,15 @@
             <div class="text-sm font-extrabold">{{ t .Lang "org.minicom" }}</div>
           </div>
         </div>
+        <div class="flex items-center gap-3">
+          <span class="inline-flex items-center justify-center rounded-md bg-white px-2 py-1.5">
+            <img src="/static/img/kigali-today.webp" alt="Kigali Today" class="h-8 w-auto object-contain" />
+          </span>
+          <div class="leading-tight">
+            <div class="text-[10px] uppercase tracking-widest text-slate-400 font-bold">Powered by</div>
+            <div class="text-sm font-extrabold">Kigali Today</div>
+          </div>
+        </div>
         {{ end }}
         <a href="{{ .Base }}/sponsors" class="sm:ml-auto text-sm font-bold text-brand-200 hover:text-white transition">{{ t .Lang "home.sponsors_link" }}</a>
       </div>
@@ -119,6 +128,9 @@
     </div>
   </section>
 
+  {{ if eq .Expo.ID "ritf" }}
+  {{ template "ritf_packages" . }}
+  {{ else }}
   <!-- Pricing -->
   <section id="pricing" class="scroll-mt-24">
     <div class="text-center max-w-2xl mx-auto">
@@ -226,6 +238,7 @@
       </div>
     </div>
   </section>
+  {{ end }}
 
   <!-- Register CTA band -->
   <section class="rounded-lg bg-slate-deep text-white overflow-hidden">
@@ -350,6 +363,12 @@
             <img src="/static/img/minicom-logo.svg" alt="Republic of Rwanda — Ministry of Trade and Industry" class="h-7 w-auto object-contain" />
           </span>
           <span class="text-xs text-slate-400 font-semibold">{{ t .Lang "org.with" }} <span class="text-white">MINICOM</span></span>
+        </div>
+        <div class="flex items-center gap-2.5">
+          <span class="inline-flex items-center justify-center rounded-md bg-white px-2 py-1">
+            <img src="/static/img/kigali-today.webp" alt="Kigali Today" class="h-7 w-auto object-contain" />
+          </span>
+          <span class="text-xs text-slate-400 font-semibold">Powered by <span class="text-white">Kigali Today</span></span>
         </div>
       </div>
       {{ end }}

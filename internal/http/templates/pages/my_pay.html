@@ -16,7 +16,11 @@
           <span class="rounded-full bg-state-success/10 text-state-success text-[11px] font-bold uppercase tracking-wider px-2 py-0.5">{{ t .Lang "pay.paid_badge" }}</span>
         </div>
         <p class="text-sm text-slate-muted mt-0.5">{{ t .Lang "pay.success_sub" }}</p>
-        <dl class="mt-4 grid grid-cols-1 sm:grid-cols-3 gap-3 text-sm">
+        <dl class="mt-4 grid grid-cols-1 sm:grid-cols-4 gap-3 text-sm">
+          <div class="rounded-md bg-white border border-slate-soft p-3">
+            <dt class="text-xs text-slate-muted">Package</dt>
+            <dd class="font-black text-slate-ink mt-0.5">{{ .Page.PaidPackage }}</dd>
+          </div>
           <div class="rounded-md bg-white border border-slate-soft p-3">
             <dt class="text-xs text-slate-muted">{{ t .Lang "pay.fee_label" }}</dt>
             <dd class="font-black text-slate-ink mt-0.5">RWF {{ .Page.PaidFmt }}</dd>
@@ -37,18 +41,16 @@
 
   <div class="rounded-lg bg-white border border-slate-soft shadow-card p-5 flex items-center justify-between gap-4">
     <div>
+      {{ if .Page.IsRITF }}
+      <div class="text-xs text-slate-muted">Exclusive exhibitor packages</div>
+      <div class="text-2xl font-black tracking-tight text-slate-ink mt-0.5">From RWF 1,000,000</div>
+      {{ else }}
       <div class="text-xs text-slate-muted">{{ t .Lang "pay.fee_label" }}</div>
       <div class="text-2xl font-black tracking-tight text-slate-ink mt-0.5">RWF {{ .Page.FeeFmt }}</div>
+      {{ end }}
     </div>
     <div class="text-xs text-slate-muted text-right max-w-[12rem]">{{ t .Lang "pay.fee_hint" }}</div>
   </div>
-
-  {{ if .Page.IsRITF }}
-  <div class="grid sm:grid-cols-2 gap-3">
-    <div class="rounded-lg border-2 border-brand-600 bg-brand-50 p-4"><div class="text-xs font-black uppercase tracking-wider text-brand-700">Best value · Pay once</div><div class="text-2xl font-black mt-1">RWF 50,000</div><p class="text-sm text-slate-muted mt-1">Your digital stand stays active for the full RITF exhibition season.</p></div>
-    <div class="rounded-lg border border-slate-soft bg-white p-4"><div class="text-xs font-black uppercase tracking-wider text-slate-muted">Flexible weekly access</div><div class="text-2xl font-black mt-1">RWF 20,000</div><p class="text-sm text-slate-muted mt-1">One week of catalogue visibility. Renew weekly to remain active.</p></div>
-  </div>
-  {{ end }}
 
   {{ if and .Page.Latest (eq .Page.Latest.Status "PENDING") }}
     {{ template "pay_status" (dict "P" .Page.Latest "Lang" .Lang) }}
@@ -68,15 +70,23 @@
     </div>
     {{ else }}
     <form method="post" action="/my/pay" class="rounded-lg bg-white border border-slate-soft shadow-card p-5 space-y-5"
-          x-data="{ method: 'momo', plan: 'once' }">
+          x-data="{ method: 'momo', packageCode: 'starter', amount: '{{ .Page.FeeFmt }}' }">
       <input type="hidden" name="csrf" value="{{ .CSRF }}" />
 
       {{ if .Page.IsRITF }}
-      <div><div class="text-sm font-bold text-slate-ink mb-2">Choose your access plan</div><div class="grid sm:grid-cols-2 gap-3">
-        <label class="rounded-lg border p-4 cursor-pointer" :class="plan === 'once' ? 'border-brand-600 bg-brand-600/5 ring-1 ring-brand-600' : 'border-slate-soft'"><input type="radio" name="plan" value="once" x-model="plan" checked class="accent-brand-600" /> <b class="ml-2">RWF 50,000 once</b><span class="block text-xs text-slate-muted ml-6 mt-1">Full exhibition season</span></label>
-        <label class="rounded-lg border p-4 cursor-pointer" :class="plan === 'weekly' ? 'border-brand-600 bg-brand-600/5 ring-1 ring-brand-600' : 'border-slate-soft'"><input type="radio" name="plan" value="weekly" x-model="plan" class="accent-brand-600" /> <b class="ml-2">RWF 20,000 / week</b><span class="block text-xs text-slate-muted ml-6 mt-1">Renew every seven days</span></label>
-      </div></div>
-      {{ else }}<input type="hidden" name="plan" value="once" />{{ end }}
+      <div>
+        <div class="text-sm font-bold text-slate-ink mb-2">Choose your RITF 2026 package</div>
+        <div class="grid gap-3">
+          {{ range .Page.Packages }}
+          <label class="rounded-lg border p-4 cursor-pointer transition" :class="packageCode === '{{ .Code }}' ? 'border-brand-600 bg-brand-600/5 ring-1 ring-brand-600' : 'border-slate-soft hover:border-slate-ring'">
+            <span class="flex items-start gap-3"><input type="radio" name="package" value="{{ .Code }}" x-model="packageCode" @change="amount='{{ .AmountFmt }}'" {{ if eq .Code "starter" }}checked{{ end }} class="mt-1 accent-brand-600" />
+              <span class="min-w-0 flex-1"><span class="flex flex-wrap items-center justify-between gap-2"><b>{{ .Name }}</b><b class="text-brand-700">RWF {{ .AmountFmt }}</b></span><span class="mt-1 block text-xs leading-5 text-slate-muted">{{ .Summary }}</span></span>
+            </span>
+          </label>
+          {{ end }}
+        </div>
+      </div>
+      {{ else }}<input type="hidden" name="package" value="standard" />{{ end }}
 
       <div>
         <div class="text-sm font-bold text-slate-ink mb-2">{{ t .Lang "pay.method" }}</div>
@@ -109,7 +119,7 @@
 
       <button type="submit"
               class="w-full sm:w-auto rounded-md bg-brand-600 hover:bg-brand-700 text-white text-sm font-bold px-6 py-2.5 transition">
-        {{ t .Lang "pay.submit" }} <span x-text="plan === 'weekly' ? '20,000' : '{{ .Page.FeeFmt }}'"></span>
+        {{ t .Lang "pay.submit" }} <span x-text="amount"></span>
       </button>
     </form>
     {{ end }}

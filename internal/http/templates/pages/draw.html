@@ -27,7 +27,14 @@
   .lead { margin:9px 0 18px; color:var(--muted); font-size:13px; line-height:1.55; }
   .fields { display:grid; gap:11px; }
   label span { display:block; margin-bottom:5px; font-size:11px; font-weight:800; }
-  input[type=text],input[type=tel],input[type=email],input[type=url] { width:100%; border:1px solid var(--line); border-radius:13px; background:white; color:var(--ink); padding:13px 14px; outline:none; font-size:14px; }
+  input[type=text],input[type=tel],input[type=url] { width:100%; border:1px solid var(--line); border-radius:13px; background:white; color:var(--ink); padding:13px 14px; outline:none; font-size:14px; }
+  .phone-field { display:grid; grid-template-columns:auto 1fr; gap:7px; margin:0; }
+  .phone-field select { border:1px solid var(--line); border-radius:13px; background:white; color:var(--ink); padding:0 10px; font-size:13px; font-weight:800; }
+  .phone-field input { min-width:0; }
+  input[readonly] { background:#f7f2e9; color:var(--green); font-weight:800; }
+  label em { color:var(--muted); font-size:10px; font-style:normal; font-weight:600; }
+  .lookup-status { min-height:16px; margin-top:-5px; color:var(--green); font-size:10px; font-weight:800; }
+  .lookup-status.error { color:#9c3517; }
   input:focus { border-color:var(--orange); box-shadow:0 0 0 3px rgba(239,107,46,.12); }
   .trap { position:absolute!important; left:-10000px!important; width:1px!important; height:1px!important; overflow:hidden!important; }
   .primary { width:100%; border:0; border-radius:14px; padding:14px 16px; background:var(--orange); color:white; font-size:14px; font-weight:900; cursor:pointer; box-shadow:0 8px 22px rgba(239,107,46,.22); }
@@ -38,10 +45,22 @@
   .phone-line i { display:grid; place-items:center; width:38px; height:38px; border-radius:50%; background:#e7f6ee; color:var(--green); font-style:normal; font-weight:900; }
   .phone-line strong,.phone-line small { display:block; }
   .phone-line small { margin-top:2px; color:var(--muted); font-size:10px; }
-  .otp { text-align:center; letter-spacing:.3em; font-size:20px!important; font-weight:900; font-variant-numeric:tabular-nums; }
   .progress { display:flex; gap:5px; margin:0 0 18px; }
   .progress span { height:4px; flex:1; border-radius:9px; background:var(--line); }
   .progress span.on { background:var(--orange); }
+  .draw-progress-card { margin:0 0 18px; padding:16px; border:1px solid #e5d6c3; border-radius:18px; background:linear-gradient(145deg,#fff 0%,#fff8ec 100%); box-shadow:0 10px 26px rgba(62,39,21,.07); }
+  .progress-head { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+  .progress-head h3 { margin:0; font-size:15px; letter-spacing:-.02em; }
+  .progress-live { display:flex; align-items:center; gap:5px; color:var(--green); font-size:8px; font-weight:900; text-transform:uppercase; letter-spacing:.09em; }
+  .live-dot { width:7px; height:7px; border-radius:50%; background:#2ca66f; box-shadow:0 0 0 4px rgba(44,166,111,.12); }
+  .progress-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:7px; margin:13px 0; }
+  .progress-item { min-width:0; padding:10px 9px; border:1px solid #eee2d2; border-radius:12px; background:rgba(255,255,255,.8); }
+  .progress-value { display:block; color:var(--ink); font-size:15px; font-weight:900; line-height:1; }
+  .progress-item small { display:block; margin-top:6px; color:var(--muted); font-size:8px; font-weight:800; line-height:1.25; }
+  .progress-copy { margin:0; color:var(--muted); font-size:10.5px; font-weight:650; line-height:1.5; }
+  .progress-saved { margin:7px 0 0; color:var(--green); font-size:9px; font-weight:750; line-height:1.4; }
+  .progress-check { width:100%; margin-top:11px; border:1px solid #d9c8b3; border-radius:11px; padding:10px 12px; background:white; color:var(--ink); font-size:10px; font-weight:900; cursor:pointer; }
+  .progress-check:disabled { opacity:.62; cursor:wait; }
   .task-list { display:grid; gap:11px; }
   .task { border:1px solid var(--line); border-radius:17px; background:white; padding:15px; }
   .task-top { display:flex; align-items:flex-start; gap:12px; }
@@ -65,9 +84,9 @@
 
 {{ define "content" }}
 <main class="draw-shell"
-  data-share-prefix="{{ if eq .Lang "rw" }}Injira muri tombola ya Expo 2026 ukoresheje iyi link:{{ else if eq .Lang "fr" }}Participez à la tombola Expo 2026 avec ce lien :{{ else }}Join the Expo 2026 draw with this link:{{ end }}"
   data-instagram-copied="{{ if eq .Lang "rw" }}Link yakoporowe — Instagram irafunguka{{ else if eq .Lang "fr" }}Lien copié — ouverture d’Instagram{{ else }}Link copied — opening Instagram{{ end }}"
   data-copy-prompt="{{ if eq .Lang "rw" }}Koporora link yawe ya tombola{{ else if eq .Lang "fr" }}Copiez votre lien personnel de tombola{{ else }}Copy your personal draw link{{ end }}">
+  <div id="draw-share-message" hidden>{{ if .Page.Campaign }}{{ if eq .Lang "rw" }}{{ .Page.Campaign.ShareMessageRW }}{{ else if eq .Lang "fr" }}{{ .Page.Campaign.ShareMessageFR }}{{ else }}{{ .Page.Campaign.ShareMessage }}{{ end }}{{ end }}</div>
   <section class="draw-visual" aria-hidden="true">
     <img src="/static/img/hero/ritf-experience-v1.jpg" alt="" />
     <div class="visual-copy">
@@ -101,26 +120,44 @@
       <p class="section-label">{{ if eq .Lang "rw" }}Iyandikishe muri tombola{{ else if eq .Lang "fr" }}Participation officielle{{ else }}Official entry{{ end }}</p>
       <h2>{{ if eq .Lang "rw" }}Fata itike ya tombola{{ else if eq .Lang "fr" }}Obtenez votre billet de tombola{{ else }}Get your draw ticket{{ end }}</h2>
       <p class="lead">{{ if and (eq .Lang "rw") .Page.Campaign.DescriptionRW }}{{ .Page.Campaign.DescriptionRW }}{{ else if eq .Lang "fr" }}Vérifiez vos coordonnées, effectuez une action de partage vérifiable et recevez votre billet officiel pour la tombola Expo 2026.{{ else }}{{ .Page.Campaign.Description }}{{ end }}</p>
-      <form method="post" action="/draw/start" class="fields">
+      <form id="draw-entry-form" method="post" action="/draw/start" class="fields">
         <input type="hidden" name="draw_csrf" value="{{ .Page.CSRF }}" />
-        <label><span>{{ if eq .Lang "rw" }}Amazina yawe yose{{ else if eq .Lang "fr" }}Nom complet{{ else }}Full name{{ end }}</span><input type="text" name="name" autocomplete="name" required maxlength="100" value="{{ .Page.Name }}" /></label>
-        <label><span>{{ if eq .Lang "rw" }}Nimero ya WhatsApp{{ else if eq .Lang "fr" }}Numéro WhatsApp{{ else }}WhatsApp number{{ end }}</span><input type="tel" name="phone" autocomplete="tel" inputmode="tel" required placeholder="078… or +250…" value="{{ .Page.Phone }}" /></label>
-        <label><span>{{ if eq .Lang "rw" }}Email yo kwemeza{{ else if eq .Lang "fr" }}E-mail de vérification{{ else }}Email for verification{{ end }}</span><input type="email" name="email" autocomplete="email" maxlength="160" required value="{{ .Page.Email }}" /></label>
+        <label><span>{{ if eq .Lang "rw" }}Nimero ya Mobile Money{{ else if eq .Lang "fr" }}Numéro Mobile Money{{ else }}Mobile Money number{{ end }}</span>
+          <span class="phone-field"><select name="country_code" aria-label="Country code"><option value="+250">🇷🇼 +250</option></select><input id="draw-phone" type="tel" name="phone" autocomplete="tel-national" inputmode="tel" required placeholder="78… or 79…" value="{{ .Page.Phone }}" /></span>
+        </label>
+        <label><span>{{ if eq .Lang "rw" }}Amazina yemejwe{{ else if eq .Lang "fr" }}Nom vérifié{{ else }}Verified name{{ end }}</span><input id="draw-name" type="text" name="name" autocomplete="name" readonly placeholder="{{ if eq .Lang "rw" }}Azuzuzwa nimero imaze kwemezwa{{ else if eq .Lang "fr" }}Renseigné après vérification du numéro{{ else }}Filled automatically after phone verification{{ end }}" value="{{ .Page.Name }}" /></label>
+        <div id="draw-lookup-status" class="lookup-status" aria-live="polite"></div>
         <label class="trap" aria-hidden="true">Website<input type="text" name="website" tabindex="-1" autocomplete="off" /></label>
-        <button class="primary" type="submit">{{ if eq .Lang "rw" }}Ohereza kode yo kwemeza{{ else if eq .Lang "fr" }}Envoyer mon code{{ else }}Send my verification code{{ end }}</button>
+        <button class="primary" type="submit">{{ if eq .Lang "rw" }}Emeza nimero maze winjire{{ else if eq .Lang "fr" }}Vérifier le numéro et participer{{ else }}Verify number &amp; join{{ end }}</button>
       </form>
-      <p class="fine">{{ if eq .Lang "rw" }}Buri muntu yiyandikisha rimwe kuri nimero ya telefoni na email byemejwe. Amakuru yawe akoreshwa gusa muri tombola ya Expo 2026 no kuvugana n’abatsinze.{{ else if eq .Lang "fr" }}Une seule participation par e-mail et numéro vérifiés. Vos données servent uniquement à gérer la tombola Expo 2026 et à contacter les gagnants.{{ else }}One entry per verified email and phone. We use your details only to administer the Expo 2026 draw and contact winners.{{ end }}</p>
-    {{ else if not .Page.Entry.VerifiedAt }}
-      <div class="progress"><span class="on"></span><span></span><span></span></div>
-      <p class="section-label">{{ if eq .Lang "rw" }}Intambwe ya 1 muri 3{{ else if eq .Lang "fr" }}Étape 1 sur 3{{ else }}Step 1 of 3{{ end }}</p><h2>{{ if eq .Lang "rw" }}Emeza email yawe{{ else if eq .Lang "fr" }}Vérifiez votre e-mail{{ else }}Verify your email{{ end }}</h2><p class="lead">{{ if eq .Lang "rw" }}Andika kode y’imibare itandatu twohereje kuri {{ .Page.Entry.Email }}. Iyo kode imara iminota 10 gusa.{{ else if eq .Lang "fr" }}Saisissez le code à six chiffres envoyé à {{ .Page.Entry.Email }}. Il expire après 10 minutes.{{ else }}Enter the six-digit code sent to {{ .Page.Entry.Email }}. Codes expire after 10 minutes.{{ end }}</p>
-      <form method="post" action="/draw/verify" class="phone-card fields">
-        <input type="hidden" name="draw_csrf" value="{{ .Page.CSRF }}" />
-        <div class="phone-line"><i>✓</i><div><strong>{{ .Page.Entry.Name }}</strong><small>+{{ .Page.Entry.Phone }} · {{ if eq .Lang "rw" }}amakuru yawe abitswe neza kuri iki gikoresho{{ else if eq .Lang "fr" }}participation enregistrée sur cet appareil{{ else }}entry safely stored on this device{{ end }}</small></div></div>
-        <label><span>{{ if eq .Lang "rw" }}Kode yo kwemeza{{ else if eq .Lang "fr" }}Code de vérification{{ else }}Verification code{{ end }}</span><input class="otp" type="text" name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required /></label>
-        <button class="primary" type="submit">{{ if eq .Lang "rw" }}Emeza email{{ else if eq .Lang "fr" }}Vérifier l’e-mail{{ else }}Verify email{{ end }}</button>
-      </form>
-      <p class="fine">{{ if eq .Lang "rw" }}Kode itari yo ishobora kugeragezwa inshuro eshanu gusa. Niba ushaka indi kode, subira inyuma wongere wohereze amakuru yawe nyuma y’umunota umwe.{{ else if eq .Lang "fr" }}Vous disposez de cinq essais. Pour recevoir un nouveau code, revenez en arrière et renvoyez vos informations après une minute.{{ else }}Wrong codes are limited to five attempts. To request a new code, return and submit your details again after one minute.{{ end }}</p>
+      <p class="fine">{{ if eq .Lang "rw" }}Tombola yakira gusa nimero za Mobile Money zo mu Rwanda zemejwe, umuntu umwe kuri nimero imwe. Nta email dusaba. Amakuru yawe akoreshwa gusa muri tombola no kuvugana n’abatsinze.{{ else if eq .Lang "fr" }}La tombola accepte uniquement les numéros Mobile Money rwandais vérifiés, à raison d’une participation par numéro. Aucun e-mail n’est demandé. Vos données servent uniquement au tirage et à contacter les gagnants.{{ else }}Only verified Rwandan Mobile Money numbers can enter, with one entry per number. We do not request email. Your details are used only to administer the draw and contact winners.{{ end }}</p>
     {{ else }}
+      <section id="draw-progress-card" class="draw-progress-card" aria-live="polite"
+        data-status-url="/draw/status"
+        data-qualified="{{ if or (eq .Page.Entry.Status "qualified") (eq .Page.Entry.Status "winner") }}true{{ else }}false{{ end }}"
+        data-verified="{{ .Page.Progress.VerifiedTasks }}"
+        data-check="{{ if eq .Lang "rw" }}Reba aho bigeze{{ else if eq .Lang "fr" }}Vérifier la progression{{ else }}Check progress{{ end }}"
+        data-checking="{{ if eq .Lang "rw" }}Biragenzurwa…{{ else if eq .Lang "fr" }}Vérification…{{ else }}Checking…{{ end }}"
+        data-no-open="{{ if eq .Lang "rw" }}Sangiza umuntu link yawe. Uyu mubare uhinduka iyo ayifunguye.{{ else if eq .Lang "fr" }}Partagez votre lien personnel. Ce compteur change lorsqu’une personne l’ouvre.{{ else }}Share one personal link. This counter updates when someone opens it.{{ end }}"
+        data-open-one="{{ if eq .Lang "rw" }}Hari uwafunguye link yawe. Aracyagomba kwiyandikisha no kwemeza nimero ye ya Mobile Money.{{ else if eq .Lang "fr" }}Une personne a ouvert votre lien. Elle doit encore s’inscrire et vérifier son numéro Mobile Money.{{ else }}Someone opened your link. They still need to register and verify their Mobile Money number.{{ end }}"
+        data-open-many="{{ if eq .Lang "rw" }}Abantu {n} bafunguye link yawe. Itike iboneka iyo nibura umwe yiyandikishije akemeza nimero ye.{{ else if eq .Lang "fr" }}{n} personnes ont ouvert votre lien. Le billet est débloqué lorsqu’au moins une personne s’inscrit et vérifie son numéro.{{ else }}{n} people opened your link. Your ticket unlocks when at least one registers and verifies their number.{{ end }}"
+        data-pending="{{ if eq .Lang "rw" }}Icyemezo cyawe cyakiriwe kandi kiragenzurwa n’abategura.{{ else if eq .Lang "fr" }}Votre preuve a été reçue et attend la validation des organisateurs.{{ else }}Your evidence was received and is waiting for organiser review.{{ end }}"
+        data-qualified-copy="{{ if eq .Lang "rw" }}Wujuje ibisabwa — itike yawe iri muri tombola ya Expo 2026.{{ else if eq .Lang "fr" }}Participation validée — votre billet est inscrit au tirage Expo 2026.{{ else }}Qualified — your ticket is entered in the Expo 2026 draw.{{ end }}"
+        data-share-return="{{ if eq .Lang "rw" }}Link yawe yafunguwe ngo isangizwe. Dutegereje ko uwayihawe ayifungura, akiyandikisha kandi akemeza nimero ye.{{ else if eq .Lang "fr" }}Votre lien a été ouvert pour être partagé. Nous attendons qu’un destinataire l’ouvre, s’inscrive et vérifie son numéro.{{ else }}Your link was opened for sharing. Waiting for a recipient to open it, register and verify their number.{{ end }}">
+        <div class="progress-head">
+          <h3>{{ if eq .Lang "rw" }}Aho ugeze muri tombola{{ else if eq .Lang "fr" }}Votre progression{{ else }}Your draw progress{{ end }}</h3>
+          <span class="progress-live"><i class="live-dot"></i>{{ if eq .Lang "rw" }}Birakurikiranwa{{ else if eq .Lang "fr" }}En direct{{ else }}Live{{ end }}</span>
+        </div>
+        <div class="progress-grid">
+          <div class="progress-item"><strong class="progress-value">✓</strong><small>{{ if eq .Lang "rw" }}Nimero yemejwe{{ else if eq .Lang "fr" }}Numéro vérifié{{ else }}Phone verified{{ end }}</small></div>
+          <div class="progress-item"><strong id="draw-link-opens" class="progress-value">{{ .Page.Progress.LinkOpens }}</strong><small>{{ if eq .Lang "rw" }}Abafunguye link{{ else if eq .Lang "fr" }}Liens ouverts{{ else }}Link opens{{ end }}</small></div>
+          <div class="progress-item"><strong id="draw-verified-tasks" class="progress-value">{{ .Page.Progress.VerifiedTasks }} / {{ .Page.Progress.RequiredTasks }}</strong><small>{{ if eq .Lang "rw" }}Ibyemejwe{{ else if eq .Lang "fr" }}Actions validées{{ else }}Verified tasks{{ end }}</small></div>
+        </div>
+        <p id="draw-progress-copy" class="progress-copy">{{ if or (eq .Page.Entry.Status "qualified") (eq .Page.Entry.Status "winner") }}{{ if eq .Lang "rw" }}Wujuje ibisabwa — itike yawe iri muri tombola ya Expo 2026.{{ else if eq .Lang "fr" }}Participation validée — votre billet est inscrit au tirage Expo 2026.{{ else }}Qualified — your ticket is entered in the Expo 2026 draw.{{ end }}{{ else if gt .Page.Progress.PendingReviews 0 }}{{ if eq .Lang "rw" }}Icyemezo cyawe cyakiriwe kandi kiragenzurwa n’abategura.{{ else if eq .Lang "fr" }}Votre preuve a été reçue et attend la validation des organisateurs.{{ else }}Your evidence was received and is waiting for organiser review.{{ end }}{{ else if gt .Page.Progress.LinkOpens 0 }}{{ if eq .Lang "rw" }}Hari uwafunguye link yawe. Aracyagomba kwiyandikisha no kwemeza nimero ye ya Mobile Money.{{ else if eq .Lang "fr" }}Une personne a ouvert votre lien. Elle doit encore s’inscrire et vérifier son numéro Mobile Money.{{ else }}Someone opened your link. They still need to register and verify their Mobile Money number.{{ end }}{{ else }}{{ if eq .Lang "rw" }}Sangiza umuntu link yawe. Uyu mubare uhinduka iyo ayifunguye.{{ else if eq .Lang "fr" }}Partagez votre lien personnel. Ce compteur change lorsqu’une personne l’ouvre.{{ else }}Share one personal link. This counter updates when someone opens it.{{ end }}{{ end }}</p>
+        <p class="progress-saved">✓ {{ if eq .Lang "rw" }}Aho ugeze habitswe kuri iyi telefoni. Ushobora kugenda ukagaruka.{{ else if eq .Lang "fr" }}Votre progression est enregistrée sur ce téléphone. Vous pouvez quitter et revenir.{{ else }}Progress is saved on this phone. You can leave and come back.{{ end }}</p>
+        <button id="draw-progress-check" class="progress-check" type="button">{{ if eq .Lang "rw" }}Reba aho bigeze{{ else if eq .Lang "fr" }}Vérifier la progression{{ else }}Check progress{{ end }}</button>
+      </section>
+
       {{ if or (eq .Page.Entry.Status "qualified") (eq .Page.Entry.Status "winner") }}
         <div class="progress"><span class="on"></span><span class="on"></span><span class="on"></span></div>
         <div class="ticket-box">
@@ -129,10 +166,10 @@
         </div>
         <p class="lead">{{ if eq .Lang "rw" }}Itike yawe yashyizwe mu rutonde rwa tombola. Ushobora gukora ibindi bisabwa biri hasi niba ushaka andi matike y’inyongera.{{ else if eq .Lang "fr" }}Votre participation est enregistrée dans le tirage. Vous pouvez accomplir d’autres tâches ci-dessous pour obtenir les billets bonus disponibles.{{ else }}Your entry is in the server draw pool. Complete more approved tasks below only if you want the available bonus tickets.{{ end }}</p>
       {{ else if eq .Page.Entry.RiskStatus "review" }}
-        <div class="notice">{{ if eq .Lang "rw" }}Email yawe yemejwe. Abategura bagomba kubanza kugenzura kwiyandikisha kwawe kuko wakoresheje internet imwe n’uwaguhaye link. Ibi birinda umuntu kwiyohereza link cyangwa gukoresha porogaramu ziyandikisha.{{ else if eq .Lang "fr" }}Votre e-mail est vérifié. Les organisateurs doivent examiner votre participation car elle utilise la même connexion que la personne qui vous a invité. Cette mesure limite les auto-parrainages et les inscriptions automatisées.{{ else }}Your email is verified. This entry needs an organiser review because it used the same connection as its referrer. This protects the draw from self-referrals and automated entries.{{ end }}</div>
+        <div class="notice">{{ if eq .Lang "rw" }}Nimero yawe ya Mobile Money yemejwe. Abategura bagomba kubanza kugenzura kwiyandikisha kwawe kuko wakoresheje internet imwe n’uwaguhaye link. Ibi birinda umuntu kwiyohereza link cyangwa gukoresha porogaramu ziyandikisha.{{ else if eq .Lang "fr" }}Votre numéro Mobile Money est vérifié. Les organisateurs doivent examiner votre participation car elle utilise la même connexion que la personne qui vous a invité. Cette mesure limite les auto-parrainages et les inscriptions automatisées.{{ else }}Your Mobile Money number is verified. This entry needs an organiser review because it used the same connection as its referrer. This protects the draw from self-referrals and automated entries.{{ end }}</div>
       {{ else }}
         <div class="progress"><span class="on"></span><span class="on"></span><span></span></div>
-        <p class="section-label">{{ if eq .Lang "rw" }}Intambwe ya 2 muri 3{{ else if eq .Lang "fr" }}Étape 2 sur 3{{ else }}Step 2 of 3{{ end }}</p><h2>{{ if eq .Lang "rw" }}Kora kimwe muri ibi kandi kigenzurwe{{ else if eq .Lang "fr" }}Effectuez une action vérifiable{{ else }}Complete one verified task{{ end }}</h2><p class="lead">{{ if eq .Lang "rw" }}Gufungura WhatsApp, Instagram cyangwa SMS gusa ntibihagije. Ubona itike ari uko undi muntu akoresheje link yawe, akiyandikisha kandi akemeza email ye.{{ else if eq .Lang "fr" }}Ouvrir une application ne suffit pas. Une invitation est validée uniquement lorsqu’une autre personne utilise votre lien, s’inscrit et vérifie son adresse e-mail.{{ else }}Opening an app does not count. Referral tasks complete only when a different person follows your link and verifies a unique email entry.{{ end }}</p>
+        <p class="section-label">{{ if eq .Lang "rw" }}Intambwe ya 2 muri 3{{ else if eq .Lang "fr" }}Étape 2 sur 3{{ else }}Step 2 of 3{{ end }}</p><h2>{{ if eq .Lang "rw" }}Kora kimwe muri ibi kandi kigenzurwe{{ else if eq .Lang "fr" }}Effectuez une action vérifiable{{ else }}Complete one verified task{{ end }}</h2><p class="lead">{{ if eq .Lang "rw" }}Gufungura WhatsApp, Instagram cyangwa SMS gusa ntibihagije. Ubona itike ari uko undi muntu akoresheje link yawe, akiyandikisha kandi akemeza nimero ye ya Mobile Money.{{ else if eq .Lang "fr" }}Ouvrir une application ne suffit pas. Une invitation est validée uniquement lorsqu’une autre personne utilise votre lien, s’inscrit et vérifie son numéro Mobile Money.{{ else }}Opening an app does not count. Referral tasks complete only when a different person follows your link and verifies a unique Mobile Money number.{{ end }}</p>
       {{ end }}
 
       <div class="task-list">
@@ -146,13 +183,13 @@
             {{ else }}
               <svg viewBox="0 0 24 24"><path d="M5 4h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H9l-5 4v-4H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
             {{ end }}</div>
-            <div><h3>{{ if eq $.Lang "fr" }}{{ if eq .Channel "whatsapp" }}Invitez une personne sur WhatsApp{{ else if eq .Channel "instagram" }}Publiez sur Instagram{{ else }}Invitez une personne par SMS{{ end }}{{ else if and (eq $.Lang "rw") .TitleRW }}{{ .TitleRW }}{{ else }}{{ .Title }}{{ end }} · +{{ .TicketsAwarded }}</h3><p>{{ if eq $.Lang "fr" }}{{ if eq .Channel "whatsapp" }}Partagez votre lien personnel. L’action est validée lorsqu’une autre personne s’inscrit avec votre lien et vérifie son e-mail.{{ else if eq .Channel "instagram" }}Publiez votre lien ou code dans une publication ou un reel public, puis envoyez son URL aux organisateurs pour vérification.{{ else }}Envoyez votre lien personnel par SMS. Le billet est accordé lorsqu’une autre personne s’inscrit avec ce lien et vérifie son e-mail.{{ end }}{{ else if and (eq $.Lang "rw") .InstructionsRW }}{{ .InstructionsRW }}{{ else }}{{ .Instructions }}{{ end }}</p></div>
+            <div><h3>{{ if eq $.Lang "fr" }}{{ if eq .Channel "whatsapp" }}Invitez une personne sur WhatsApp{{ else if eq .Channel "instagram" }}Publiez sur Instagram{{ else }}Invitez une personne par SMS{{ end }}{{ else if and (eq $.Lang "rw") .TitleRW }}{{ .TitleRW }}{{ else }}{{ .Title }}{{ end }} · +{{ .TicketsAwarded }}</h3><p>{{ if eq $.Lang "fr" }}{{ if eq .Channel "whatsapp" }}Partagez votre lien personnel. L’action est validée lorsqu’une autre personne s’inscrit avec votre lien et vérifie son numéro Mobile Money.{{ else if eq .Channel "instagram" }}Publiez votre lien ou code dans une publication ou un reel public, puis envoyez son URL aux organisateurs pour vérification.{{ else }}Envoyez votre lien personnel par SMS. Le billet est accordé lorsqu’une autre personne s’inscrit avec ce lien et vérifie son numéro Mobile Money.{{ end }}{{ else if and (eq $.Lang "rw") .InstructionsRW }}{{ .InstructionsRW }}{{ else }}{{ .Instructions }}{{ end }}</p></div>
             {{ if .ClaimStatus }}<span class="task-status {{ .ClaimStatus }}">{{ if eq .ClaimStatus "verified" }}{{ if eq $.Lang "rw" }}Byemejwe{{ else if eq $.Lang "fr" }}Validé{{ else }}Verified{{ end }}{{ else if eq .ClaimStatus "pending" }}{{ if eq $.Lang "rw" }}Biragenzurwa{{ else if eq $.Lang "fr" }}En attente{{ else }}Pending{{ end }}{{ else }}{{ if eq $.Lang "rw" }}Byanzwe{{ else if eq $.Lang "fr" }}Refusé{{ else }}Rejected{{ end }}{{ end }}</span>{{ else }}<span class="task-status">{{ if eq $.Lang "rw" }}Nturatangira{{ else if eq $.Lang "fr" }}Non commencé{{ else }}Not started{{ end }}</span>{{ end }}
           </div>
           {{ if eq .Verification "qualified_referral" }}
-            <div class="task-actions"><button type="button" class="share-btn" data-channel="{{ .Channel }}" data-url="{{ .ShareURL }}" data-message="{{ if eq $.Lang "rw" }}Duhurire muri Expo 2026. Fungura link yanjye wiyandikishe muri tombola:{{ else if eq $.Lang "fr" }}Rejoignez-moi à Expo 2026. Ouvrez mon lien personnel et inscrivez-vous à la tombola :{{ else }}{{ $.Page.Campaign.ShareMessage }}{{ end }}">{{ if eq $.Lang "rw" }}Sangiza link yawe{{ else if eq $.Lang "fr" }}Partager mon lien{{ else }}Share my link{{ end }}</button></div>
+            <div class="task-actions"><button type="button" class="share-btn" data-channel="{{ .Channel }}" data-url="{{ .ShareURL }}">{{ if eq $.Lang "rw" }}Sangiza link yawe{{ else if eq $.Lang "fr" }}Partager mon lien{{ else }}Share my link{{ end }}</button></div>
           {{ else }}
-            <div class="task-actions"><button type="button" class="share-btn" data-channel="instagram" data-url="{{ .ShareURL }}" data-message="{{ if eq $.Lang "rw" }}Duhurire muri Expo 2026. Fungura link yanjye wiyandikishe muri tombola:{{ else if eq $.Lang "fr" }}Rejoignez-moi à Expo 2026. Ouvrez mon lien personnel et inscrivez-vous à la tombola :{{ else }}{{ $.Page.Campaign.ShareMessage }}{{ end }}">{{ if eq $.Lang "rw" }}Koporora link maze ufungure Instagram{{ else if eq $.Lang "fr" }}Copier le lien et ouvrir Instagram{{ else }}Copy link &amp; open Instagram{{ end }}</button></div>
+            <div class="task-actions"><button type="button" class="share-btn" data-channel="instagram" data-url="{{ .ShareURL }}">{{ if eq $.Lang "rw" }}Koporora link maze ufungure Instagram{{ else if eq $.Lang "fr" }}Copier le lien et ouvrir Instagram{{ else }}Copy link &amp; open Instagram{{ end }}</button></div>
             <form class="evidence" method="post" action="/draw/evidence">
               <input type="hidden" name="draw_csrf" value="{{ $.Page.CSRF }}" /><input type="hidden" name="task_id" value="{{ .ID }}" />
               <input type="url" name="evidence_url" required placeholder="https://www.instagram.com/p/…" value="{{ .EvidenceURL }}" />
@@ -168,12 +205,127 @@
   </section>
 </main>
 <script>
+(function () {
+  var form = document.getElementById('draw-entry-form');
+  if (!form) return;
+  var phone = document.getElementById('draw-phone');
+  var name = document.getElementById('draw-name');
+  var status = document.getElementById('draw-lookup-status');
+  var lastChecked = '';
+
+  async function lookupName() {
+    var digits = (phone.value || '').replace(/\D/g, '');
+    if (digits.length < 9) return;
+    var marker = digits.slice(-9);
+    if (marker === lastChecked && name.value) return;
+    status.className = 'lookup-status';
+    status.textContent = 'Verifying Mobile Money account…';
+    var fields = new URLSearchParams();
+    fields.set('draw_csrf', form.elements.draw_csrf.value);
+    fields.set('country_code', form.elements.country_code.value);
+    fields.set('phone', phone.value);
+    try {
+      var response = await fetch('/draw/name', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8'},
+        body: fields.toString()
+      });
+      var data = await response.json();
+      if (!response.ok || !data.name) throw new Error(data.error || 'Number could not be verified.');
+      name.value = data.name;
+      lastChecked = marker;
+      status.textContent = '✓ ' + data.name;
+    } catch (error) {
+      name.value = '';
+      lastChecked = '';
+      status.className = 'lookup-status error';
+      status.textContent = error.message || 'Number could not be verified.';
+    }
+  }
+
+  phone.addEventListener('blur', lookupName);
+  phone.addEventListener('input', function () {
+    if ((phone.value || '').replace(/\D/g, '').slice(-9) !== lastChecked) {
+      name.value = '';
+      status.textContent = '';
+    }
+  });
+})();
+(function () {
+  var card = document.getElementById('draw-progress-card');
+  if (!card) return;
+  var button = document.getElementById('draw-progress-check');
+  var opens = document.getElementById('draw-link-opens');
+  var tasks = document.getElementById('draw-verified-tasks');
+  var copy = document.getElementById('draw-progress-copy');
+  var initialVerified = Number(card.dataset.verified || 0);
+  var checking = false;
+  var lastCheck = 0;
+
+  function messageFor(data) {
+    if (data.qualified) return card.dataset.qualifiedCopy;
+    if (data.pendingReviews > 0) return card.dataset.pending;
+    if (data.linkOpens === 1) return card.dataset.openOne;
+    if (data.linkOpens > 1) return card.dataset.openMany.replace('{n}', data.linkOpens);
+    return card.dataset.noOpen;
+  }
+
+  function renderProgress(data) {
+    opens.textContent = data.linkOpens;
+    tasks.textContent = data.verifiedTasks + ' / ' + data.requiredTasks;
+    copy.textContent = messageFor(data);
+    if ((data.qualified && card.dataset.qualified !== 'true') || data.verifiedTasks !== initialVerified) {
+      try { sessionStorage.removeItem('draw-share-started'); } catch (_) {}
+      location.reload();
+    }
+  }
+
+  async function checkProgress(force) {
+    var now = Date.now();
+    if (checking || (!force && now - lastCheck < 2500)) return;
+    checking = true;
+    lastCheck = now;
+    button.disabled = true;
+    button.textContent = card.dataset.checking;
+    try {
+      var response = await fetch(card.dataset.statusUrl, {
+        cache: 'no-store', credentials: 'same-origin', headers: {'Accept': 'application/json'}
+      });
+      if (!response.ok) throw new Error('status unavailable');
+      renderProgress(await response.json());
+    } catch (_) {
+      // Keep the last known server state visible; the next focus or tap retries.
+    } finally {
+      checking = false;
+      button.disabled = false;
+      button.textContent = card.dataset.check;
+    }
+  }
+
+  button.addEventListener('click', function () { checkProgress(true); });
+  window.addEventListener('focus', function () { checkProgress(false); });
+  window.addEventListener('pageshow', function () { checkProgress(false); });
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden) checkProgress(false);
+  });
+  setInterval(function () { if (!document.hidden) checkProgress(false); }, 15000);
+  try {
+    if (sessionStorage.getItem('draw-share-started') === '1' && card.dataset.qualified !== 'true') {
+      copy.textContent = card.dataset.shareReturn;
+    }
+  } catch (_) {}
+})();
 document.addEventListener('click', async function (event) {
   var button = event.target.closest('[data-channel][data-url]');
   if (!button) return;
   var channel = button.dataset.channel, link = button.dataset.url;
   var shell = document.querySelector('.draw-shell');
-  var text = (button.dataset.message || shell.dataset.sharePrefix) + ' ' + link;
+  var message = document.getElementById('draw-share-message').textContent.trim();
+  var text = message + '\n\n' + link;
+  try { sessionStorage.setItem('draw-share-started', '1'); } catch (_) {}
+  var progressCopy = document.getElementById('draw-progress-copy');
+  var progressCard = document.getElementById('draw-progress-card');
+  if (progressCopy && progressCard) progressCopy.textContent = progressCard.dataset.shareReturn;
   if (channel === 'whatsapp') {
     location.href = 'https://wa.me/?text=' + encodeURIComponent(text);
   } else if (channel === 'sms') {

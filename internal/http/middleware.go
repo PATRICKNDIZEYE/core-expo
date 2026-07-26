@@ -254,6 +254,10 @@ func expoCtxMW(expos *db.ExpoRepo, notFound http.HandlerFunc) func(http.Handler)
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			id := chi.URLParam(r, "expo")
+			if id != panelExpoID {
+				notFound(w, r)
+				return
+			}
 			e, err := expos.ByID(r.Context(), id)
 			if err != nil || !e.Active {
 				notFound(w, r)
@@ -270,9 +274,7 @@ func expoCtxMW(expos *db.ExpoRepo, notFound http.HandlerFunc) func(http.Handler)
 	}
 }
 
-// The authenticated console is intentionally RITF-only for now. Public
-// AgriShow pages and data remain intact, but a stale switcher cookie must never
-// move an organiser or exhibitor into the dormant fair by surprise.
+// The authenticated console and public site are RITF-only.
 const panelExpoID = "ritf"
 
 // adminExpoMW pins every admin page to RITF.

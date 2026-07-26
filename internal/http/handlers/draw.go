@@ -2,10 +2,10 @@ package handlers
 
 import (
 	"crypto/subtle"
+	"encoding/json"
 	"errors"
 	"net/http"
 	"net/url"
-	"regexp"
 	"strconv"
 	"strings"
 	"sync"
@@ -17,7 +17,6 @@ import (
 	"github.com/patrickndizeye/expo-hub/internal/auth"
 	"github.com/patrickndizeye/expo-hub/internal/db"
 	"github.com/patrickndizeye/expo-hub/internal/i18n"
-	"github.com/patrickndizeye/expo-hub/internal/notify"
 )
 
 const (
@@ -37,12 +36,12 @@ type drawPage struct {
 	Entry    *db.DrawEntry
 	Tasks    []drawTaskView
 	Tickets  []string
+	Progress db.DrawEntryProgress
 	CSRF     string
 	Error    string
 	Info     string
 	Name     string
 	Phone    string
-	Email    string
 	Winners  []db.DrawWinner
 }
 
@@ -55,20 +54,15 @@ func localizeDrawMessage(lang, message string) string {
 	translations := map[string][2]string{
 		"We could not load the participation tasks. Refresh this page to try again.":              {"Ntitwashoboye kuzana ibyo usabwa gukora. Ongera ufungure uru rupapuro.", "Impossible de charger les actions. Actualisez la page pour réessayer."},
 		"Too many attempts from this connection. Please wait a few minutes and try again.":        {"Wagerageje inshuro nyinshi kuri iyi internet. Tegereza iminota mike wongere ugerageze.", "Trop de tentatives depuis cette connexion. Patientez quelques minutes puis réessayez."},
+		"Enter a valid Rwandan mobile number.":                                                    {"Andika nimero ya telefone yo mu Rwanda ikora.", "Saisissez un numéro mobile rwandais valide."},
+		"Phone verification is temporarily unavailable. Please try again later.":                  {"Kwemeza nimero ya telefone ntibiri gukora ubu. Ongera ugerageze nyuma.", "La vérification du numéro est temporairement indisponible. Réessayez plus tard."},
+		"We could not verify that Mobile Money number. Check it and try again.":                   {"Ntitwashoboye kwemeza iyo nimero ya Mobile Money. Yisuzume wongere ugerageze.", "Impossible de vérifier ce numéro Mobile Money. Vérifiez-le et réessayez."},
+		"Phone verified. Complete one verified task to unlock your official ticket.":              {"Nimero yawe yemejwe. Kora kimwe mu bisabwa kugira ngo ubone itike yawe.", "Numéro vérifié. Effectuez une action vérifiable pour obtenir votre billet officiel."},
+		"Verify your phone before submitting evidence.":                                           {"Banza wemeze nimero yawe mbere yo kohereza icyemezo.", "Vérifiez votre numéro avant d’envoyer une preuve."},
 		"Enter your full name and a valid WhatsApp number.":                                       {"Andika amazina yawe yose na nimero ya WhatsApp ikora.", "Saisissez votre nom complet et un numéro WhatsApp valide."},
-		"Enter a valid email address for the verification code.":                                  {"Andika email ikora kugira ngo woherezwe kode yo kwemeza.", "Saisissez une adresse e-mail valide pour recevoir le code."},
-		"Email verification is temporarily unavailable. Please try again later.":                  {"Kwemeza email ntibiri gukora ubu. Ongera ugerageze nyuma.", "La vérification par e-mail est temporairement indisponible. Réessayez plus tard."},
 		"This draw is not accepting entries right now.":                                           {"Tombola ntiyakira abiyandikisha muri aka kanya.", "La tombola n’accepte pas d’inscriptions pour le moment."},
 		"We could not start your entry. Please try again.":                                        {"Ntitwashoboye gutangira kukwandikisha. Ongera ugerageze.", "Impossible de démarrer votre inscription. Réessayez."},
-		"A verification code was sent recently. Wait one minute before requesting another.":       {"Kode iherutse koherezwa. Tegereza umunota umwe mbere yo gusaba indi.", "Un code vient d’être envoyé. Attendez une minute avant d’en demander un autre."},
 		"We could not save your entry. Please try again.":                                         {"Ntitwashoboye kubika amakuru yawe. Ongera ugerageze.", "Impossible d’enregistrer votre participation. Réessayez."},
-		"We sent a 6-digit verification code to your email.":                                      {"Twohereje kode y’imibare itandatu kuri email yawe.", "Nous avons envoyé un code à six chiffres à votre adresse e-mail."},
-		"Start your entry again so we can verify your email.":                                     {"Ongera utangire kwiyandikisha kugira ngo twemeze email yawe.", "Recommencez votre inscription afin de vérifier votre e-mail."},
-		"That code is invalid or has expired. Request a new code.":                                {"Iyo kode ntiyemewe cyangwa igihe cyayo cyarangiye. Saba indi kode.", "Ce code est invalide ou expiré. Demandez-en un nouveau."},
-		"That code does not match. Check your email and try again.":                               {"Iyo kode si yo. Reba muri email yawe wongere ugerageze.", "Ce code ne correspond pas. Consultez votre e-mail et réessayez."},
-		"We could not verify this entry. Please try again.":                                       {"Ntitwashoboye kwemeza kwiyandikisha kwawe. Ongera ugerageze.", "Impossible de vérifier votre participation. Réessayez."},
-		"Email verified. Complete one verified task to unlock your official ticket.":              {"Email yawe yemejwe. Kora kimwe mu bisabwa kandi kigenzurwe kugira ngo ubone itike yawe.", "E-mail vérifié. Effectuez une action vérifiable pour obtenir votre billet officiel."},
-		"Verify your email before submitting evidence.":                                           {"Banza wemeze email yawe mbere yo kohereza icyemezo.", "Vérifiez votre e-mail avant d’envoyer une preuve."},
 		"Paste the full public Instagram post or reel URL.":                                       {"Shyiramo URL yuzuye ya post cyangwa reel ya Instagram ibonwa na bose.", "Collez l’URL complète de la publication ou du reel Instagram public."},
 		"We could not submit that evidence. Please try again.":                                    {"Ntitwashoboye kwakira icyo cyemezo. Ongera ugerageze.", "Impossible d’envoyer cette preuve. Réessayez."},
 		"Evidence received. An organiser will review the public post before awarding the ticket.": {"Icyemezo cyawe cyakiriwe. Abategura bazagenzura iyo post mbere yo gutanga itike.", "Preuve reçue. Les organisateurs vérifieront la publication avant d’accorder le billet."},
@@ -183,7 +177,7 @@ func (d *Deps) renderDraw(w http.ResponseWriter, r *http.Request, p drawPage) {
 		}
 	}
 	if p.Campaign != nil && p.Entry == nil {
-		if entry, err := d.drawEntryFromCookie(r); err == nil && entry.CampaignID == p.Campaign.ID {
+		if entry, err := d.drawEntryFromCookie(r); err == nil && entry.CampaignID == p.Campaign.ID && entry.VerifiedAt != nil {
 			p.Entry = entry
 		}
 	}
@@ -200,6 +194,10 @@ func (d *Deps) renderDraw(w http.ResponseWriter, r *http.Request, p drawPage) {
 			if err != nil {
 				d.Log.Error("load draw entry tickets", "err", err, "entry", p.Entry.ID)
 			}
+			p.Progress, err = d.DB.Draw.EntryProgress(r.Context(), p.Entry.ID)
+			if err != nil {
+				d.Log.Error("load draw entry progress", "err", err, "entry", p.Entry.ID)
+			}
 		} else {
 			var err error
 			tasks, err = d.DB.Draw.Tasks(r.Context(), p.Campaign.ID, true)
@@ -212,7 +210,8 @@ func (d *Deps) renderDraw(w http.ResponseWriter, r *http.Request, p drawPage) {
 		for _, task := range tasks {
 			shareURL := ""
 			if p.Entry != nil {
-				shareURL = publicBaseURL(r) + "/draw/r/" + url.PathEscape(p.Entry.ReferralCode) + "?via=" + task.Channel
+				shareURL = publicBaseURL(r) + "/draw/r/" + url.PathEscape(p.Entry.ReferralCode) +
+					"?via=" + url.QueryEscape(task.Channel) + "&lang=" + url.QueryEscape(lang) + "&preview=offers-v2"
 			}
 			p.Tasks = append(p.Tasks, drawTaskView{DrawTask: task, ShareURL: shareURL})
 		}
@@ -225,6 +224,46 @@ func (d *Deps) renderDraw(w http.ResponseWriter, r *http.Request, p drawPage) {
 
 func (d *Deps) DrawPage(w http.ResponseWriter, r *http.Request) {
 	d.renderDraw(w, r, drawPage{Info: r.URL.Query().Get("info")})
+}
+
+type drawStatusResponse struct {
+	Status            string `json:"status"`
+	Qualified         bool   `json:"qualified"`
+	RequiredTasks     int    `json:"requiredTasks"`
+	VerifiedTasks     int    `json:"verifiedTasks"`
+	PendingReviews    int    `json:"pendingReviews"`
+	LinkOpens         int    `json:"linkOpens"`
+	VerifiedReferrals int    `json:"verifiedReferrals"`
+	TicketCount       int    `json:"ticketCount"`
+}
+
+func writeDrawJSON(w http.ResponseWriter, status int, value any) {
+	w.Header().Set("Content-Type", "application/json; charset=utf-8")
+	w.Header().Set("Cache-Control", "no-store")
+	w.WriteHeader(status)
+	_ = json.NewEncoder(w).Encode(value)
+}
+
+// DrawStatus lets the sharing screen update as recipients open and complete a
+// personal referral link, without requiring the entrant to guess or refresh.
+func (d *Deps) DrawStatus(w http.ResponseWriter, r *http.Request) {
+	entry, err := d.drawEntryFromCookie(r)
+	if err != nil || entry.VerifiedAt == nil {
+		writeDrawJSON(w, http.StatusUnauthorized, map[string]string{"error": "draw entry not found"})
+		return
+	}
+	progress, err := d.DB.Draw.EntryProgress(r.Context(), entry.ID)
+	if err != nil {
+		d.Log.Error("load live draw progress", "err", err, "entry", entry.ID)
+		writeDrawJSON(w, http.StatusInternalServerError, map[string]string{"error": "progress unavailable"})
+		return
+	}
+	writeDrawJSON(w, http.StatusOK, drawStatusResponse{
+		Status: entry.Status, Qualified: entry.Status == "qualified" || entry.Status == "winner",
+		RequiredTasks: progress.RequiredTasks, VerifiedTasks: progress.VerifiedTasks,
+		PendingReviews: progress.PendingReviews, LinkOpens: progress.LinkOpens,
+		VerifiedReferrals: progress.VerifiedReferrals, TicketCount: progress.TicketCount,
+	})
 }
 
 func newReferralCode() (string, error) {
@@ -244,11 +283,10 @@ func (d *Deps) DrawStart(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "invalid form", http.StatusBadRequest)
 		return
 	}
-	name := strings.TrimSpace(r.PostFormValue("name"))
-	phone := normalizePhone(r.PostFormValue("phone"))
-	email := strings.TrimSpace(strings.ToLower(r.PostFormValue("email")))
+	rawPhone := strings.TrimSpace(r.PostFormValue("phone"))
+	name := ""
 	fail := func(message string) {
-		d.renderDraw(w, r, drawPage{Error: message, Name: name, Phone: r.PostFormValue("phone"), Email: email})
+		d.renderDraw(w, r, drawPage{Error: message, Name: name, Phone: rawPhone})
 	}
 	if r.PostFormValue("website") != "" {
 		http.Redirect(w, r, "/draw", http.StatusSeeOther)
@@ -258,16 +296,13 @@ func (d *Deps) DrawStart(w http.ResponseWriter, r *http.Request) {
 		fail("Too many attempts from this connection. Please wait a few minutes and try again.")
 		return
 	}
-	if len([]rune(name)) < 2 || len([]rune(name)) > 100 || phone == "" {
-		fail("Enter your full name and a valid WhatsApp number.")
+	local, phone, ok := drawRWPhone(r)
+	if !ok {
+		fail("Enter a valid Rwandan mobile number.")
 		return
 	}
-	if !emailRe.MatchString(email) || len(email) > 160 {
-		fail("Enter a valid email address for the verification code.")
-		return
-	}
-	if d.Cfg.SMTPHost == "" {
-		fail("Email verification is temporarily unavailable. Please try again later.")
+	if !d.Pay.Enabled() {
+		fail("Phone verification is temporarily unavailable. Please try again later.")
 		return
 	}
 	campaign, err := d.DB.Draw.PublicCampaign(r.Context(), drawExpoID, time.Now())
@@ -275,14 +310,10 @@ func (d *Deps) DrawStart(w http.ResponseWriter, r *http.Request) {
 		fail("This draw is not accepting entries right now.")
 		return
 	}
-	recent, err := d.DB.Draw.OTPRecentlySent(r.Context(), campaign.ID, phone, time.Now().Add(-otpResendAfter))
+	name, err = d.Pay.ValidateRWMobile(r.Context(), local)
 	if err != nil {
-		d.Log.Error("draw otp rate check", "err", err)
-		fail("We could not start your entry. Please try again.")
-		return
-	}
-	if recent {
-		fail("A verification code was sent recently. Wait one minute before requesting another.")
+		d.Log.Info("draw phone validation failed", "phone_suffix", local[len(local)-3:], "err", err)
+		fail("We could not verify that Mobile Money number. Check it and try again.")
 		return
 	}
 
@@ -304,11 +335,6 @@ func (d *Deps) DrawStart(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 	}
-	code, err := newOTPCode()
-	if err != nil {
-		fail("We could not start your entry. Please try again.")
-		return
-	}
 	tokenRaw, tokenHash, err := auth.NewSessionToken()
 	if err != nil {
 		fail("We could not start your entry. Please try again.")
@@ -319,60 +345,26 @@ func (d *Deps) DrawStart(w http.ResponseWriter, r *http.Request) {
 		fail("We could not start your entry. Please try again.")
 		return
 	}
-	entry, err := d.DB.Draw.StartEntry(r.Context(), db.StartDrawEntryInput{
-		CampaignID: campaign.ID, Name: name, Phone: phone, Email: email,
+	entry, err := d.DB.Draw.StartVerifiedEntry(r.Context(), db.StartDrawEntryInput{
+		CampaignID: campaign.ID, Name: name, Phone: phone,
 		VisitorHash: d.VisitorHash(r), IPHash: drawIPHash(d, r), TokenHash: tokenHash,
-		OTPHash: auth.HashToken(code), OTPExpiresAt: time.Now().Add(otpTTL),
 		ReferralCode: referralCode, ReferredBy: referredBy,
 		ReferralChannel: referralChannel, RiskStatus: risk,
 	})
 	if err != nil {
-		d.Log.Error("start draw entry", "err", err)
+		d.Log.Error("start verified draw entry", "err", err)
 		fail("We could not save your entry. Please try again.")
 		return
 	}
 	setDrawEntryCookie(w, r, tokenRaw, campaign.ClosesAt)
-	if err := d.Notify.SendOTP(r.Context(), notify.ChannelEmail, email, code); err != nil {
-		d.Log.Error("send draw otp", "err", err, "entry", entry.ID)
-		d.renderDraw(w, r, drawPage{Campaign: &campaign, Entry: &entry,
-			Error: "We saved your entry but could not deliver the email code. Wait one minute and request another."})
-		return
-	}
-	http.Redirect(w, r, "/draw?info="+url.QueryEscape("We sent a 6-digit verification code to your email."), http.StatusSeeOther)
-}
-
-var sixDigitRe = regexp.MustCompile(`^[0-9]{6}$`)
-
-func (d *Deps) DrawVerify(w http.ResponseWriter, r *http.Request) {
-	r.Body = http.MaxBytesReader(w, r.Body, 4<<10)
-	if err := r.ParseForm(); err != nil || !validDrawCSRF(r) {
-		http.Error(w, "invalid form", http.StatusBadRequest)
-		return
-	}
-	entry, err := d.drawEntryFromCookie(r)
-	if err != nil {
-		d.renderDraw(w, r, drawPage{Error: "Start your entry again so we can verify your email."})
-		return
-	}
-	code := strings.TrimSpace(r.PostFormValue("code"))
-	if !sixDigitRe.MatchString(code) || entry.OTPExpiresAt == nil || time.Now().After(*entry.OTPExpiresAt) || entry.OTPAttempts >= otpMaxAttempts {
-		d.renderDraw(w, r, drawPage{Entry: entry, Error: "That code is invalid or has expired. Request a new code."})
-		return
-	}
-	want := auth.HashToken(code)
-	if len(want) != len(entry.OTPHash) || subtle.ConstantTimeCompare(want, entry.OTPHash) != 1 {
-		_ = d.DB.Draw.FailOTP(r.Context(), entry.ID)
-		d.renderDraw(w, r, drawPage{Entry: entry, Error: "That code does not match. Check your email and try again."})
-		return
-	}
 	if err := d.DB.Draw.VerifyEntry(r.Context(), entry.ID); err != nil {
-		d.Log.Error("verify draw entry", "err", err)
-		d.renderDraw(w, r, drawPage{Entry: entry, Error: "We could not verify this entry. Please try again."})
+		d.Log.Error("finalize verified draw entry", "err", err, "entry", entry.ID)
+		d.renderDraw(w, r, drawPage{Campaign: &campaign, Entry: &entry,
+			Error: "Your phone was verified, but we could not finish the entry. Please try again."})
 		return
 	}
-	http.Redirect(w, r, "/draw?info="+url.QueryEscape("Email verified. Complete one verified task to unlock your official ticket."), http.StatusSeeOther)
+	http.Redirect(w, r, "/draw?info="+url.QueryEscape("Phone verified. Complete one verified task to unlock your official ticket."), http.StatusSeeOther)
 }
-
 func validInstagramEvidence(raw string) bool {
 	u, err := url.ParseRequestURI(raw)
 	if err != nil || u.Scheme != "https" {
@@ -390,7 +382,7 @@ func (d *Deps) DrawEvidence(w http.ResponseWriter, r *http.Request) {
 	}
 	entry, err := d.drawEntryFromCookie(r)
 	if err != nil || entry.VerifiedAt == nil {
-		d.renderDraw(w, r, drawPage{Error: "Verify your email before submitting evidence."})
+		d.renderDraw(w, r, drawPage{Error: "Verify your phone before submitting evidence."})
 		return
 	}
 	taskID, err := uuid.Parse(r.PostFormValue("task_id"))
@@ -411,6 +403,24 @@ func validDrawChannel(channel string) bool {
 	return channel == "whatsapp" || channel == "instagram" || channel == "sms"
 }
 
+type drawReferralPage struct {
+	Destination string
+	ReferralURL string
+}
+
+func isSocialPreviewBot(userAgent string) bool {
+	ua := strings.ToLower(userAgent)
+	for _, marker := range []string{
+		"facebookexternalhit", "facebot", "whatsapp", "twitterbot", "linkedinbot",
+		"telegrambot", "slackbot", "discordbot", "pinterest", "googlebot", "bingbot",
+	} {
+		if strings.Contains(ua, marker) {
+			return true
+		}
+	}
+	return false
+}
+
 func (d *Deps) DrawReferral(w http.ResponseWriter, r *http.Request) {
 	code := strings.ToLower(strings.TrimSpace(chi.URLParam(r, "code")))
 	channel := strings.ToLower(r.URL.Query().Get("via"))
@@ -420,10 +430,26 @@ func (d *Deps) DrawReferral(w http.ResponseWriter, r *http.Request) {
 	campaign, err := d.DB.Draw.PublicCampaign(r.Context(), drawExpoID, time.Now())
 	if err == nil {
 		if referrer, err := d.DB.Draw.ReferrerByCode(r.Context(), campaign.ID, code); err == nil {
+			lang := r.URL.Query().Get("lang")
+			if lang != "rw" && lang != "fr" {
+				lang = "en"
+			}
+			destination := "https://ritf.yoguide.africa/?view=yoinfo&draw=1&lang=" + url.QueryEscape(lang)
+			if isSocialPreviewBot(r.UserAgent()) {
+				// Preview fetches must not count as visitor engagement, and must
+				// receive a stable 200 page so messaging apps can read the card.
+				d.RenderWith(w, r, "draw_referral", "Expo 2026 OFFERS", drawReferralPage{
+					Destination: destination,
+					ReferralURL: publicBaseURL(r) + r.URL.RequestURI(),
+				}, "", nil)
+				return
+			}
 			http.SetCookie(w, &http.Cookie{Name: drawReferralCookie, Value: code + "." + channel,
 				Path: "/draw", HttpOnly: true, Secure: requestSecure(r), SameSite: http.SameSiteLaxMode,
 				Expires: campaign.ClosesAt, MaxAge: int(time.Until(campaign.ClosesAt).Seconds())})
 			_ = d.DB.Draw.RecordReferralHit(r.Context(), campaign.ID, referrer.ID, channel, d.VisitorHash(r), drawIPHash(d, r))
+			http.Redirect(w, r, destination, http.StatusFound)
+			return
 		}
 	}
 	http.Redirect(w, r, "/draw", http.StatusFound)
@@ -492,10 +518,14 @@ func (d *Deps) AdminDrawSave(w http.ResponseWriter, r *http.Request) {
 	campaign.Prize = strings.TrimSpace(r.PostFormValue("prize"))
 	campaign.PrizeRW = strings.TrimSpace(r.PostFormValue("prize_rw"))
 	campaign.ShareMessage = strings.TrimSpace(r.PostFormValue("share_message"))
+	campaign.ShareMessageRW = strings.TrimSpace(r.PostFormValue("share_message_rw"))
+	campaign.ShareMessageFR = strings.TrimSpace(r.PostFormValue("share_message_fr"))
 	campaign.StartsAt, campaign.ClosesAt, campaign.DrawAt = starts, closes, drawAt
 	campaign.Status, campaign.MinVerifiedTasks, campaign.WinnerCount = status, minTasks, winnerCount
 	if campaign.Title == "" || campaign.Prize == "" || campaign.ShareMessage == "" ||
-		len([]rune(campaign.Description)) > 800 || len([]rune(campaign.ShareMessage)) > 500 {
+		campaign.ShareMessageRW == "" || campaign.ShareMessageFR == "" ||
+		len([]rune(campaign.Description)) > 800 || len([]rune(campaign.ShareMessage)) > 500 ||
+		len([]rune(campaign.ShareMessageRW)) > 500 || len([]rune(campaign.ShareMessageFR)) > 500 {
 		d.RedirectFlash(w, r, "/admin/draw", "Add a title, prize and concise share message.")
 		return
 	}

@@ -19,31 +19,10 @@ const pageSize = 24
 
 // ---------- Expo chooser (landing page) ----------
 
-type chooserData struct {
-	Expos []domain.Expo
-}
-
-// ExpoChooser is the root landing page: pick a fair, then everything public
-// lives under /{expo}/…. Returning visitors are bounced straight to their
-// last fair; /choose always shows the full chooser (the switch-fair escape).
+// ExpoChooser preserves the old landing URLs while RITF is the sole fair.
 func (d *Deps) ExpoChooser(w http.ResponseWriter, r *http.Request) {
-	// The response depends on the last_expo cookie — never cache it.
 	w.Header().Set("Cache-Control", "no-store")
-	if r.URL.Path == "/" {
-		if c, err := r.Cookie("last_expo"); err == nil && c.Value != "" {
-			if e, err := d.DB.Expos.ByID(r.Context(), c.Value); err == nil && e.Active {
-				http.Redirect(w, r, "/"+e.ID, http.StatusFound)
-				return
-			}
-		}
-	}
-	expos, err := d.DB.Expos.List(r.Context())
-	if err != nil {
-		d.Log.Error("list expos", "err", err)
-		http.Error(w, "server error", 500)
-		return
-	}
-	d.Render(w, r, "expo_chooser", "chooser.title", chooserData{Expos: expos})
+	http.Redirect(w, r, "/ritf", http.StatusFound)
 }
 
 // ---------- Home ----------

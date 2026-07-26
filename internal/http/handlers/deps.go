@@ -50,14 +50,15 @@ type Deps struct {
 	expoIDs  map[string]bool
 }
 
-// The authenticated organiser/exhibitor console is RITF-only until the
-// AgriShow workspace is deliberately re-enabled. Public expo routes remain
-// multi-event.
+// RITF is the only public and authenticated workspace.
 const consoleExpoID = "ritf"
 
 // knownExpo reports whether id is a real, active expo. Expo IDs are fixed at
 // migration time, so one lazy load per process is enough.
 func (d *Deps) knownExpo(ctx context.Context, id string) bool {
+	if id != consoleExpoID {
+		return false
+	}
 	d.expoOnce.Do(func() {
 		d.expoIDs = map[string]bool{}
 		if list, err := d.DB.Expos.List(ctx); err == nil {
