@@ -144,8 +144,12 @@
         </div>
         <label class="block">
           <span class="text-xs font-semibold text-slate-ink">{{ t .Lang "ph.file" }} <span class="text-state-danger">*</span></span>
-          <input id="banner-file" type="file" name="file" accept="image/jpeg,image/png,image/webp" required
+          <input id="banner-file" type="file" name="file" accept="image/jpeg,image/png,image/webp" data-crop="off" required
                  class="mt-1 w-full text-sm text-slate-muted file:mr-3 file:rounded-md file:border-0 file:bg-brand-600 file:text-white file:text-sm file:font-semibold file:px-3.5 file:py-2 file:cursor-pointer hover:file:bg-brand-700" />
+          <div class="mt-2">
+            <input id="banner-camera" type="file" accept="image/jpeg,image/png,image/webp" capture="environment" data-crop="off" hidden />
+            <button id="banner-camera-button" type="button" class="image-crop-camera"><span aria-hidden="true">📷</span> {{ t .Lang "crop.camera" }}</button>
+          </div>
           <span id="banner-ready" class="hidden mt-1 text-[11px] font-semibold text-state-success" data-ready="{{ t .Lang "ph.crop_ready" }}">{{ t .Lang "ph.crop_ready" }}</span>
         </label>
         <label class="block">
@@ -218,6 +222,8 @@
 <script>
 (function () {
   var input = document.getElementById('banner-file');
+  var cameraInput = document.getElementById('banner-camera');
+  var cameraButton = document.getElementById('banner-camera-button');
   var form = document.getElementById('banner-upload-form');
   var modal = document.getElementById('banner-crop-modal');
   var canvas = document.getElementById('banner-crop-canvas');
@@ -325,6 +331,23 @@
       return;
     }
     openCropper(file);
+  });
+
+  cameraButton.addEventListener('click', function () {
+    cameraInput.value = '';
+    cameraInput.click();
+  });
+  cameraInput.addEventListener('change', function () {
+    var file = cameraInput.files && cameraInput.files[0];
+    if (!file) return;
+    try {
+      var transfer = new DataTransfer();
+      transfer.items.add(file);
+      input.files = transfer.files;
+      input.dispatchEvent(new Event('change', { bubbles: true }));
+    } catch (error) {
+      window.alert('Your browser could not attach the photo. Please choose it from your device instead.');
+    }
   });
 
   zoomInput.addEventListener('input', function () {

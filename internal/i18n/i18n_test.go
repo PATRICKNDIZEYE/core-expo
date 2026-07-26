@@ -55,3 +55,18 @@ func TestVisibilitySalesCopyDoesNotOfferRITFStandRegistration(t *testing.T) {
 		}
 	}
 }
+
+func TestImageCropControlsAreTranslated(t *testing.T) {
+	keys := []string{
+		"crop.title", "crop.help", "crop.camera", "crop.rotate", "crop.zoom",
+		"crop.cancel", "crop.use", "crop.progress", "crop.ready",
+		"crop.error_type", "crop.error_open", "crop.error_save",
+	}
+	for _, lang := range []string{"en", "rw", "fr"} {
+		for _, key := range keys {
+			if got := strings.TrimSpace(T(lang, key)); got == "" || got == key {
+				t.Errorf("T(%q, %q) = %q; want translated crop control", lang, key, got)
+			}
+		}
+	}
+}
