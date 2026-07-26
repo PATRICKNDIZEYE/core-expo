@@ -44,16 +44,6 @@ func TestVisibilitySalesCopyDoesNotOfferRITFStandRegistration(t *testing.T) {
 		}
 	}
 
-	for _, lang := range []string{"en", "rw", "fr"} {
-		body := strings.ToLower(T(lang, "legal.visibility_body"))
-		if !strings.Contains(body, "yoexpoguide") {
-			t.Errorf("visibility disclaimer %s does not identify YoExpoGuide: %q", lang, body)
-		}
-		standWord := map[string]string{"en": "stand", "rw": "sitandi", "fr": "stand"}[lang]
-		if !strings.Contains(body, standWord) {
-			t.Errorf("visibility disclaimer %s does not address stand allocation: %q", lang, body)
-		}
-	}
 }
 
 func TestImageCropControlsAreTranslated(t *testing.T) {

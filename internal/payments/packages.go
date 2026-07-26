@@ -12,7 +12,7 @@ type ExhibitorPackage struct {
 }
 
 var RITFPackages = []ExhibitorPackage{
-	{Code: "starter", Name: "YoExpoGuide Visibility Starter", AmountRWF: 50000, AmountFmt: "50,000", Summary: "YoExpoGuide business listing, digital storefront, confirmed map placement, business card and visitor analytics. No RITF registration or stand allocation."},
+	{Code: "starter", Name: "YoExpoGuide Visibility Starter", AmountRWF: 50000, AmountFmt: "50,000", Summary: "Business listing, storefront, map placement, business card and visitor analytics."},
 	{Code: "kt_starter", Name: "Kigali Today Starter", AmountRWF: 1000000, AmountFmt: "1,000,000", Summary: "KT Radio mention, 30-second jingle, KigaliToday announcement, offer post and media visibility."},
 	{Code: "bronze", Name: "Bronze", AmountRWF: 1500000, AmountFmt: "1,500,000", Summary: "Priority discovery, radio visibility, daily updates and Tombola eligibility."},
 	{Code: "silver", Name: "Silver", AmountRWF: 2500000, AmountFmt: "2,500,000", Summary: "Featured badge, sponsored articles, daily video and one guaranteed Tombola day.", Featured: true},

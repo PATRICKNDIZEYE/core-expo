@@ -53,4 +53,13 @@ func TestPaymentRendersStarterBeforeClosedOptionalMediaPackages(t *testing.T) {
 	if strings.Contains(html[optionalAt:optionalAt+openingTagEnd], " open") {
 		t.Fatal("optional KT package section must be collapsed initially")
 	}
+	if !strings.Contains(html, "/static/img/brand/yoexpo-guide.png") {
+		t.Fatal("Starter package is missing the YoExpoGuide logo")
+	}
+	if count := strings.Count(html, "/static/img/kigali-today.webp"); count < len(payments.RITFPackages) {
+		t.Fatalf("rendered %d Kigali Today logos; want branding on the optional package choices and summary", count)
+	}
+	if strings.Contains(html, "legal.visibility") || strings.Contains(html, "Visibility service only") {
+		t.Fatal("checkout still renders a visibility disclaimer")
+	}
 }
