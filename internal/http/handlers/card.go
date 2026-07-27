@@ -45,6 +45,14 @@ func (d *Deps) CardOrNotFound(w http.ResponseWriter, r *http.Request) {
 		d.NotFound(w, r)
 		return
 	}
+	if slug != c.Slug {
+		target := "/" + c.Slug
+		if r.URL.RawQuery != "" {
+			target += "?" + r.URL.RawQuery
+		}
+		http.Redirect(w, r, target, http.StatusMovedPermanently)
+		return
+	}
 	logoAbs := ""
 	if c.LogoURL != "" {
 		logoAbs = c.LogoURL

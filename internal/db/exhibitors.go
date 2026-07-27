@@ -173,8 +173,9 @@ func (r *ExhibitorRepo) CardBySlug(ctx context.Context, slug string) (CardRow, e
 		 LEFT JOIN booths b ON b.id = eb.booth_id
 		 LEFT JOIN subcategories sc ON sc.id = e.subcategory_id
 		 LEFT JOIN categories c ON c.id = sc.category_id
-		 WHERE e.slug = $1 AND e.approved_at IS NOT NULL
-		 ORDER BY e.updated_at DESC
+		 LEFT JOIN exhibitor_slug_aliases esa ON esa.exhibitor_id = e.id AND esa.slug = $1
+		 WHERE (e.slug = $1 OR esa.slug IS NOT NULL) AND e.approved_at IS NOT NULL
+		 ORDER BY (e.slug = $1) DESC, e.updated_at DESC
 		 LIMIT 1`, slug,
 	).Scan(
 		&c.ID, &c.UserID, &c.ExpoID, &c.Name, &c.Slug, &c.ContactRole, &c.SubcategoryID, &c.Tagline, &c.Description,
@@ -192,21 +193,72 @@ func (r *ExhibitorRepo) CardBySlug(ctx context.Context, slug string) (CardRow, e
 
 // ProfileUpdate carries every editable field of the business profile.
 type ProfileUpdate struct {
-	Name, ContactRole, Tagline, Description, Phone, Hours, Location, Website, LogoURL string
-	Instagram, Facebook, X, TikTok, WhatsApp                                          string
-	SubcategoryID                                                                     *int
+	Name, Slug, ContactRole, Tagline, Description, Phone, Hours, Location, Website, LogoURL string
+	Instagram, Facebook, X, TikTok, WhatsApp                                                string
+	SubcategoryID                                                                           *int
 }
 
 func (r *ExhibitorRepo) UpdateProfile(ctx context.Context, id uuid.UUID, p ProfileUpdate) error {
-	_, err := r.Pool.Exec(ctx,
-		`UPDATE exhibitors SET name=$2, contact_role=$3, tagline=$4, description=$5, phone=$6, hours=$7,
-		     location=$8, website=$9, logo_url=$10, subcategory_id=$11,
-		     instagram=$12, facebook=$13, x=$14, tiktok=$15, whatsapp=$16,
+	tx, err := r.Pool.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback(ctx)
+
+	var oldSlug string
+	if err := tx.QueryRow(ctx, `SELECT slug FROM exhibitors WHERE id = $1 FOR UPDATE`, id).Scan(&oldSlug); err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return ErrNotFound
+		}
+		return err
+	}
+	if p.Slug == "" {
+		p.Slug = oldSlug
+	}
+
+	if p.Slug != oldSlug {
+		// Serialize edits of the same public card URL, then check both current
+		// slugs and historical aliases before claiming it.
+		if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtext($1))`, p.Slug); err != nil {
+			return err
+		}
+		var taken bool
+		if err := tx.QueryRow(ctx,
+			`SELECT EXISTS (
+			   SELECT 1 FROM exhibitors WHERE slug = $1 AND id <> $2
+			   UNION ALL
+			   SELECT 1 FROM exhibitor_slug_aliases WHERE slug = $1 AND exhibitor_id <> $2
+			)`, p.Slug, id).Scan(&taken); err != nil {
+			return err
+		}
+		if taken {
+			return ErrConflict
+		}
+		// A business may switch back to one of its own previous links.
+		if _, err := tx.Exec(ctx, `DELETE FROM exhibitor_slug_aliases WHERE slug = $1 AND exhibitor_id = $2`, p.Slug, id); err != nil {
+			return err
+		}
+	}
+
+	if _, err := tx.Exec(ctx,
+		`UPDATE exhibitors SET name=$2, slug=$3, contact_role=$4, tagline=$5, description=$6, phone=$7, hours=$8,
+		     location=$9, website=$10, logo_url=$11, subcategory_id=$12,
+		     instagram=$13, facebook=$14, x=$15, tiktok=$16, whatsapp=$17,
 		     updated_at = now()
 		 WHERE id = $1`,
-		id, p.Name, p.ContactRole, p.Tagline, p.Description, p.Phone, p.Hours, p.Location, p.Website, p.LogoURL, p.SubcategoryID,
-		p.Instagram, p.Facebook, p.X, p.TikTok, p.WhatsApp)
-	return err
+		id, p.Name, p.Slug, p.ContactRole, p.Tagline, p.Description, p.Phone, p.Hours, p.Location, p.Website, p.LogoURL, p.SubcategoryID,
+		p.Instagram, p.Facebook, p.X, p.TikTok, p.WhatsApp); err != nil {
+		return err
+	}
+
+	if p.Slug != oldSlug {
+		if _, err := tx.Exec(ctx,
+			`INSERT INTO exhibitor_slug_aliases (slug, exhibitor_id) VALUES ($1, $2)
+			 ON CONFLICT (slug) DO NOTHING`, oldSlug, id); err != nil {
+			return err
+		}
+	}
+	return tx.Commit(ctx)
 }
 
 func (r *ExhibitorRepo) Approve(ctx context.Context, id uuid.UUID) error {

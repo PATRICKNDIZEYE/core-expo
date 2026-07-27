@@ -327,8 +327,14 @@ func (d *Deps) MyProfileSubmit(w http.ResponseWriter, r *http.Request) {
 		d.RedirectFlash(w, r, "/my/profile", "Contact person name and role are required")
 		return
 	}
+	cardSlug, validSlug := normalizeCardSlug(r.PostFormValue("slug"))
+	if !validSlug {
+		d.RedirectFlash(w, r, "/my/profile", "Choose a business card link between 3 and 64 letters or numbers")
+		return
+	}
 	upd := db.ProfileUpdate{
 		Name:        name,
+		Slug:        cardSlug,
 		ContactRole: contactRole,
 		Tagline:     strings.TrimSpace(r.PostFormValue("tagline")),
 		Description: strings.TrimSpace(r.PostFormValue("description")),
@@ -364,6 +370,10 @@ func (d *Deps) MyProfileSubmit(w http.ResponseWriter, r *http.Request) {
 		upd.LogoURL = url
 	}
 	if err := d.DB.Exhibitors.UpdateProfile(r.Context(), e.ID, upd); err != nil {
+		if errors.Is(err, db.ErrConflict) {
+			d.RedirectFlash(w, r, "/my/profile", "That business card link is already in use")
+			return
+		}
 		d.Log.Error("update profile", "err", err)
 		http.Error(w, "server error", 500)
 		return
