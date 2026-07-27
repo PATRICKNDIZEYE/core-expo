@@ -81,11 +81,19 @@
       status.textContent = count > 1 ? text('ready', 'Cropped and ready') + ' · ' + count : text('ready', 'Cropped and ready');
     }
 
+    function actionIcon(kind) {
+      if (kind === 'camera') {
+        return '<svg class="image-crop-action-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 5 16 7h3a2 2 0 0 1 2 2v8.5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h3l1.5-2h5Z"/><circle cx="12" cy="13" r="3.5"/></svg>';
+      }
+      return '<svg class="image-crop-action-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2.5"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-4.5-4.5L6 21"/></svg>';
+    }
+
     function decorate(input) {
       if (input.dataset.cropEnhanced === '1' || input.dataset.crop === 'off') return;
       if ((input.getAttribute('accept') || '').toLowerCase().indexOf('image') === -1) return;
       input.dataset.cropEnhanced = '1';
       input._croppedFiles = [];
+      input.classList.add('image-crop-source');
 
       var cfg = configFor(input);
       var actions = document.createElement('span');
@@ -96,6 +104,17 @@
       status.hidden = true;
       actions.appendChild(status);
       input._cropStatus = status;
+
+      var galleryButton = document.createElement('button');
+      galleryButton.type = 'button';
+      galleryButton.className = 'image-crop-picker';
+      galleryButton.innerHTML = actionIcon('gallery') + '<span></span>';
+      galleryButton.lastChild.textContent = text('gallery', 'Choose photo');
+      galleryButton.setAttribute('aria-label', text('gallery', 'Choose photo'));
+      galleryButton.addEventListener('click', function () {
+        input.click();
+      });
+      actions.insertBefore(galleryButton, status);
 
       if (cfg.camera) {
         var camera = document.createElement('input');
@@ -110,8 +129,9 @@
         var cameraButton = document.createElement('button');
         cameraButton.type = 'button';
         cameraButton.className = 'image-crop-camera';
-        cameraButton.innerHTML = '<span aria-hidden="true">📷</span><span></span>';
+        cameraButton.innerHTML = actionIcon('camera') + '<span></span>';
         cameraButton.lastChild.textContent = text('camera', 'Take photo');
+        cameraButton.setAttribute('aria-label', text('camera', 'Take photo'));
         cameraButton.addEventListener('click', function () {
           camera.value = '';
           camera.click();

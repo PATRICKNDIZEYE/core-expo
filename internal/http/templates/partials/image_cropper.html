@@ -1,8 +1,13 @@
 {{ define "image_cropper" }}
 <style>
-  .image-crop-actions{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:.55rem}
-  .image-crop-camera{display:inline-flex;min-height:2.5rem;align-items:center;justify-content:center;gap:.45rem;border:1px solid #b3a184;border-radius:.625rem;background:#fff;padding:.55rem .85rem;color:#3b2a1c;font:700 .78rem/1 Montserrat,system-ui,sans-serif;box-shadow:0 4px 14px rgba(90,60,25,.08)}
-  .image-crop-camera:hover{border-color:rgb(var(--brand-600,202 112 16));color:rgb(var(--brand-700,169 86 11))}
+  .image-crop-source{position:absolute!important;width:1px!important;height:1px!important;overflow:hidden!important;opacity:0!important;pointer-events:none!important}
+  .image-crop-actions{display:flex;flex-wrap:wrap;align-items:center;gap:.55rem;margin-top:.55rem}
+  .image-crop-picker,.image-crop-camera{display:inline-flex;min-height:2.65rem;align-items:center;justify-content:center;gap:.5rem;border-radius:.7rem;padding:.6rem .9rem;font:800 .78rem/1 Montserrat,system-ui,sans-serif;transition:border-color .18s,background .18s,color .18s,transform .18s;cursor:pointer}
+  .image-crop-picker{border:1px solid #2a1a0e;background:#2a1a0e;color:#fff;box-shadow:0 6px 16px rgba(42,26,14,.16)}
+  .image-crop-picker:hover{background:#49301d;transform:translateY(-1px)}
+  .image-crop-camera{border:1px solid #b3a184;background:#fff;color:#3b2a1c;box-shadow:0 4px 14px rgba(90,60,25,.08)}
+  .image-crop-camera:hover{border-color:rgb(var(--brand-600,202 112 16));color:rgb(var(--brand-700,169 86 11));transform:translateY(-1px)}
+  .image-crop-action-icon{display:block;width:1.15rem;height:1.15rem;flex:none}
   .image-crop-ready{display:inline-flex;align-items:center;gap:.35rem;color:#26734d;font:700 .72rem/1.25 Montserrat,system-ui,sans-serif}
   .image-crop-ready::before{content:"✓";display:grid;width:1.1rem;height:1.1rem;place-items:center;border-radius:999px;background:#e4f5eb}
   #image-crop-modal{position:fixed;inset:0;z-index:100;background:rgba(42,26,14,.86);padding:0}
@@ -36,6 +41,7 @@
 
 <div id="image-crop-modal" hidden role="dialog" aria-modal="true" aria-labelledby="image-crop-title"
      data-title="{{ t .Lang "crop.title" }}"
+     data-gallery="{{ t .Lang "crop.gallery" }}"
      data-camera="{{ t .Lang "crop.camera" }}"
      data-ready="{{ t .Lang "crop.ready" }}"
      data-progress="{{ t .Lang "crop.progress" }}"
@@ -72,5 +78,5 @@
     </div>
   </div>
 </div>
-<script src="/static/js/image-cropper.js?v=1" defer></script>
+<script src="/static/js/image-cropper.js?v=2" defer></script>
 {{ end }}
