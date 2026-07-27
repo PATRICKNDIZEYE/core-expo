@@ -13,6 +13,7 @@ import (
 const (
 	RoleAdmin     = "admin"
 	RoleExhibitor = "exhibitor"
+	RoleKT        = "kt"
 )
 
 // Expo is one fair hosted on the platform (RITF, AgriShow, …). ID doubles as
@@ -224,6 +225,7 @@ type DealDraft struct {
 	BusinessName       string
 	Body               string
 	Details            string
+	ImageURL           string
 	Badge              string
 	Accent             string
 	ValidUntil         *time.Time
@@ -253,6 +255,22 @@ type DealBoostOrder struct {
 	CreatedAt        time.Time
 	UpdatedAt        time.Time
 	PaidAt           *time.Time
+	ScheduledFor     *time.Time
+	InternalNote     string
+	PublicationURL   string
+	LastHandledBy    *uuid.UUID
+}
+
+// DealBoostEvent is the immutable operating history of a KT media request.
+type DealBoostEvent struct {
+	ID             int64
+	OrderID        uuid.UUID
+	ActorUserID    *uuid.UUID
+	FromStatus     string
+	ToStatus       string
+	Note           string
+	PublicationURL string
+	CreatedAt      time.Time
 }
 
 // DealBoostPayment is one gateway attempt for a boost order. Orders can be

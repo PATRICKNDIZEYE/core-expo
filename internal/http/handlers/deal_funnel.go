@@ -107,9 +107,9 @@ func (d *Deps) DealCreateForm(w http.ResponseWriter, r *http.Request) {
 }
 
 func (d *Deps) DealCreateSubmit(w http.ResponseWriter, r *http.Request) {
-	r.Body = http.MaxBytesReader(w, r.Body, 16<<10)
-	if err := r.ParseForm(); err != nil {
-		http.Error(w, "bad form", http.StatusBadRequest)
+	r.Body = http.MaxBytesReader(w, r.Body, int64(d.Cfg.UploadMaxMB+1)<<20)
+	if err := r.ParseMultipartForm(int64(d.Cfg.UploadMaxMB) << 20); err != nil {
+		http.Error(w, "The form or image is too large.", http.StatusBadRequest)
 		return
 	}
 	p := dealCreatePage{
@@ -173,9 +173,15 @@ func (d *Deps) DealCreateSubmit(w http.ResponseWriter, r *http.Request) {
 		validUntil = &parsed
 	}
 
+	imageURL, err := d.saveUpload(r, "deal-drafts", "image")
+	if err != nil {
+		fail("Use a JPG, PNG or WebP image within the upload limit.")
+		return
+	}
+
 	draft, err := d.DB.DealDrafts.Create(r.Context(), db.DealDraftInput{
 		ExpoID: dealDraftExpoID, Business: p.Business, Body: p.Body,
-		Details: p.Details, Badge: p.Badge, Accent: p.Accent, ValidUntil: validUntil, BoostChannels: boostChannels,
+		Details: p.Details, ImageURL: imageURL, Badge: p.Badge, Accent: p.Accent, ValidUntil: validUntil, BoostChannels: boostChannels,
 		BoostSubtotalRWF: quote.SubtotalRWF, BoostDiscountPercent: quote.DiscountPercent,
 		BoostDiscountRWF: quote.DiscountRWF, BoostTotalRWF: quote.TotalRWF,
 		SubscriberUserID: subscriberUserID,

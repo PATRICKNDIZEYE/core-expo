@@ -112,6 +112,7 @@ func (s *Server) Handler() http.Handler {
 		r.Get("/deal", h.DealCreateForm)
 		r.Post("/deal", h.DealCreateSubmit)
 		r.Get("/deal/saved/{token}", h.DealSaved)
+		r.Get("/deal/saved/{token}/checkout", h.DealBoostCheckout)
 		r.Post("/deal/saved/{token}/pay", h.DealBoostPay)
 		r.Get("/deal/saved/{token}/status", h.DealBoostStatus)
 		r.Get("/deal/saved/{token}/return", h.DealBoostReturn)
@@ -223,6 +224,18 @@ func (s *Server) Handler() http.Handler {
 		r.Post("/account/delete", h.MyAccountDeleteStart)
 		r.Post("/account/delete/confirm", h.MyAccountDeleteConfirm)
 		r.Post("/impersonation/stop", h.StopImpersonating)
+	})
+
+	// Kigali Today operations. This role sees only promotion requests and can
+	// schedule or complete paid media work; it has no organiser privileges.
+	r.Route("/kt", func(r chi.Router) {
+		r.Use(requireRoleMW("kt"))
+		r.Use(csrfMW)
+		r.Use(adminExpoMW(s.DB.Expos))
+		r.Get("/", h.KTDashboard)
+		r.Get("/account", h.KTAccount)
+		r.Post("/account/password", h.MyPasswordChange)
+		r.Post("/requests/{id}/status", h.KTRequestStatus)
 	})
 
 	// Admin

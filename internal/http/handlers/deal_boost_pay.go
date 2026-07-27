@@ -56,6 +56,52 @@ func (d *Deps) dealAndBoostOrder(r *http.Request) (domain.DealDraft, domain.Deal
 	return draft, order, err
 }
 
+type dealBoostCheckoutPage struct {
+	Draft         domain.DealDraft
+	Token         string
+	Order         domain.DealBoostOrder
+	LatestPayment *domain.DealBoostPayment
+	Enabled       bool
+	ShowForm      bool
+	PayerName     string
+	PayerEmail    string
+	Phone         string
+	BackURL       string
+	HomeURL       string
+}
+
+// DealBoostCheckout presents the same focused checkout experience as the
+// YoExpoGuide package payment while preserving the promotion order ledger.
+func (d *Deps) DealBoostCheckout(w http.ResponseWriter, r *http.Request) {
+	draft, order, err := d.dealAndBoostOrder(r)
+	if err != nil {
+		http.NotFound(w, r)
+		return
+	}
+	savedURL := "/deal/saved/" + draft.Token.String()
+	if order.PaymentStatus == payments.StatusSuccess {
+		http.Redirect(w, r, savedURL, http.StatusSeeOther)
+		return
+	}
+	page := dealBoostCheckoutPage{
+		Draft: draft, Token: draft.Token.String(), Order: order, Enabled: d.Pay.Enabled(),
+		ShowForm: true, PayerName: draft.BusinessName, BackURL: savedURL, HomeURL: "/ritf",
+	}
+	if sess := d.Session(r); sess != nil {
+		page.PayerName = sess.DisplayName
+		page.PayerEmail = sess.Email
+		if u, uerr := d.DB.Users.ByID(r.Context(), sess.UserID); uerr == nil && u.Phone != nil {
+			page.Phone = *u.Phone
+		}
+	}
+	if latest, perr := d.DB.DealBoosts.LatestPayment(r.Context(), order.ID); perr == nil {
+		d.refreshDealBoostPayment(r, &latest)
+		page.LatestPayment = &latest
+		page.ShowForm = latest.Status != payments.StatusPending
+	}
+	d.RenderWith(w, r, "deal_checkout", "Promotion payment", page, "checkout", nil)
+}
+
 // DealBoostPay starts a gateway attempt for the server-priced order attached
 // to this unguessable draft token. The submitted form never carries an amount.
 func (d *Deps) DealBoostPay(w http.ResponseWriter, r *http.Request) {
@@ -64,9 +110,10 @@ func (d *Deps) DealBoostPay(w http.ResponseWriter, r *http.Request) {
 		http.NotFound(w, r)
 		return
 	}
-	back := "/deal/saved/" + draft.Token.String()
+	saved := "/deal/saved/" + draft.Token.String()
+	back := saved + "/checkout"
 	if order.PaymentStatus == payments.StatusSuccess {
-		http.Redirect(w, r, back, http.StatusSeeOther)
+		http.Redirect(w, r, saved, http.StatusSeeOther)
 		return
 	}
 	if !d.Pay.Enabled() {
@@ -126,7 +173,7 @@ func (d *Deps) DealBoostPay(w http.ResponseWriter, r *http.Request) {
 		CustomerRef: attempt.CustomerRef, Details: "RITF offer promotion", ChargesIncluded: true,
 	}
 	if method == "cc" {
-		ret := absURL(r, back+"/return")
+		ret := absURL(r, saved+"/return")
 		req.RedirectURL, req.RetURL = ret, ret
 	}
 	res, err := d.Pay.Start(r.Context(), req)

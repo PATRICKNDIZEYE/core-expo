@@ -30,6 +30,8 @@ type myPayData struct {
 	Phone       string
 	Email       string
 	IsRITF      bool
+	BackURL     string
+	HomeURL     string
 }
 
 func (d *Deps) MyPay(w http.ResponseWriter, r *http.Request) {
@@ -44,7 +46,7 @@ func (d *Deps) MyPay(w http.ResponseWriter, r *http.Request) {
 	}
 	sess := d.Session(r)
 	expo := d.Expo(r)
-	data := myPayData{E: e, FeeFmt: fmtThousands(expo.FeeRWF), Enabled: d.Pay.Enabled(), Phone: e.Phone, Email: sess.Email, IsRITF: expo.ID == "ritf"}
+	data := myPayData{E: e, FeeFmt: fmtThousands(expo.FeeRWF), Enabled: d.Pay.Enabled(), Phone: e.Phone, Email: sess.Email, IsRITF: expo.ID == "ritf", BackURL: "/my/onboarding?step=5", HomeURL: "/ritf"}
 	if data.IsRITF {
 		data.Packages = payments.RITFPackages
 	}

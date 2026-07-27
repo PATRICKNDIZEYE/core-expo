@@ -447,6 +447,11 @@ func (d *Deps) RegisterSubmit(w http.ResponseWriter, r *http.Request) {
 	if deal != nil {
 		if derr := d.DB.DealDrafts.Claim(r.Context(), deal.Token, ex.ID); derr != nil {
 			d.Log.Error("claim registration deal draft", "draft", deal.Token, "exhibitor", ex.ID, "err", derr)
+			if cleanupErr := d.DB.Users.Delete(r.Context(), u.ID); cleanupErr != nil {
+				d.Log.Error("rollback registration after deal claim", "user", u.ID, "err", cleanupErr)
+			}
+			fail("We could not attach your saved offer. Your offer is still safe; please submit registration again.")
+			return
 		}
 	}
 	// Phone-only accounts can't receive an email code — they're verified on
@@ -603,8 +608,12 @@ func (d *Deps) Logout(w http.ResponseWriter, r *http.Request) {
 }
 
 func roleHome(role string) string {
-	if role == domain.RoleAdmin {
+	switch role {
+	case domain.RoleAdmin:
 		return "/admin"
+	case domain.RoleKT:
+		return "/kt"
+	default:
+		return "/my"
 	}
-	return "/my"
 }

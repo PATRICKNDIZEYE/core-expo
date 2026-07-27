@@ -1,0 +1,52 @@
+{{ define "content" }}
+<section x-data="{method:'momo',busy:false}">
+  <div class="mb-6 max-w-2xl">
+    <div class="flex items-center gap-3">
+      <img src="/static/img/kigali-today.webp" alt="Kigali Today" class="h-8 w-auto max-w-[120px] object-contain" />
+      <span class="rounded-full bg-slate-deep px-2.5 py-1 text-[9px] font-black uppercase tracking-[.14em] text-white">Promotion order</span>
+    </div>
+    <h1 class="mt-4 text-2xl font-black tracking-tight sm:text-3xl">{{ t .Lang "deal.checkout_h" }}</h1>
+    <p class="mt-1 text-sm leading-6 text-slate-muted">{{ t .Lang "deal.checkout_sub" }}</p>
+  </div>
+
+  {{ if and .Page.LatestPayment (eq .Page.LatestPayment.Status "PENDING") }}
+    <div class="mb-5 max-w-3xl">{{ template "deal_boost_waiting" (dict "Token" .Page.Token "Order" .Page.Order "Lang" .Lang) }}</div>
+  {{ end }}
+
+  {{ if .Page.ShowForm }}
+    {{ if not .Page.Enabled }}
+    <div class="max-w-2xl rounded-2xl border border-amber-200 bg-amber-50 p-5 text-sm font-semibold text-amber-900">Online payment is temporarily unavailable. Your offer and selected services are safely saved.</div>
+    {{ else }}
+    <form method="post" action="/deal/saved/{{ .Page.Token }}/pay" @submit="busy=true" class="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_340px]">
+      <div class="space-y-4">
+        <section class="rounded-2xl border border-slate-soft bg-white p-5 shadow-card">
+          <div class="flex items-center gap-3"><span class="grid h-8 w-8 place-items-center rounded-full bg-slate-deep text-xs font-black text-white">1</span><h2 class="font-black">{{ t .Lang "deal.payer_details" }}</h2></div>
+          <div class="mt-4 grid gap-3 sm:grid-cols-2">
+            <label class="block sm:col-span-2"><span class="mb-1.5 block text-sm font-bold">{{ t .Lang "deal.payer_name" }}</span><input name="payer_name" required maxlength="120" autocomplete="name" value="{{ .Page.PayerName }}" class="min-h-12 w-full rounded-xl border-slate-soft px-4 focus:border-brand-600 focus:ring-brand-600" /></label>
+            <label class="block"><span class="mb-1.5 block text-sm font-bold">{{ t .Lang "pay.contact_phone" }}</span><input name="phone" type="tel" inputmode="tel" required autocomplete="tel" value="{{ .Page.Phone }}" placeholder="0788 123 456" class="min-h-12 w-full rounded-xl border-slate-soft px-4 focus:border-brand-600 focus:ring-brand-600" /></label>
+            <label class="block"><span class="mb-1.5 block text-sm font-bold">{{ t .Lang "pay.receipt_email" }}</span><input name="payer_email" type="email" maxlength="200" autocomplete="email" value="{{ .Page.PayerEmail }}" :required="method==='cc'" class="min-h-12 w-full rounded-xl border-slate-soft px-4 focus:border-brand-600 focus:ring-brand-600" /></label>
+          </div>
+        </section>
+        <section class="rounded-2xl border border-slate-soft bg-white p-5 shadow-card">
+          <div class="flex items-center gap-3"><span class="grid h-8 w-8 place-items-center rounded-full bg-slate-deep text-xs font-black text-white">2</span><h2 class="font-black">{{ t .Lang "deal.payment_method" }}</h2></div>
+          <div class="mt-4 grid grid-cols-2 gap-3">
+            <label class="cursor-pointer rounded-xl border p-4 transition" :class="method==='momo'?'border-brand-600 bg-brand-50 ring-1 ring-brand-600':'border-slate-soft'"><span class="flex items-center gap-2"><input type="radio" name="method" value="momo" x-model="method" checked class="text-brand-600" /><strong class="text-sm">{{ t .Lang "pay.momo" }}</strong></span><small class="mt-1.5 block text-[10px] leading-4 text-slate-muted">{{ t .Lang "pay.momo_d" }}</small></label>
+            <label class="cursor-pointer rounded-xl border p-4 transition" :class="method==='cc'?'border-brand-600 bg-brand-50 ring-1 ring-brand-600':'border-slate-soft'"><span class="flex items-center gap-2"><input type="radio" name="method" value="cc" x-model="method" class="text-brand-600" /><strong class="text-sm">{{ t .Lang "pay.cc" }}</strong></span><small class="mt-1.5 block text-[10px] leading-4 text-slate-muted">{{ t .Lang "pay.cc_d" }}</small></label>
+          </div>
+        </section>
+      </div>
+      <aside class="overflow-hidden rounded-2xl border border-slate-soft bg-white shadow-card lg:sticky lg:top-6">
+        {{ if .Page.Draft.ImageURL }}<div class="aspect-video bg-slate-bg"><img src="{{ .Page.Draft.ImageURL }}" alt="" class="h-full w-full object-cover" /></div>{{ end }}
+        <div class="p-5">
+          <div class="text-[10px] font-black uppercase tracking-[.15em] text-brand-700">{{ .Page.Draft.BusinessName }}</div>
+          <h2 class="mt-1 font-black leading-snug">{{ .Page.Draft.Body }}</h2>
+          <div class="mt-4 flex flex-wrap gap-1.5">{{ range .Page.Order.Channels }}<span class="rounded-md bg-slate-bg px-2 py-1 text-[10px] font-black">{{ if eq . "kt_press" }}KT Press{{ else if eq . "kt_radio" }}KT Radio{{ else if eq . "kigali_today" }}Kigali Today{{ else }}Social channels{{ end }}</span>{{ end }}</div>
+          <div class="mt-5 flex items-end justify-between border-t border-slate-soft pt-4"><span class="text-sm font-bold text-slate-muted">{{ t .Lang "deal.total_to_pay" }}</span><strong class="text-2xl">RWF {{ rwf .Page.Order.TotalRWF }}</strong></div>
+          <button type="submit" :disabled="busy" class="mt-5 flex min-h-14 w-full items-center justify-center rounded-xl bg-slate-deep px-5 text-center text-sm font-black text-white transition hover:bg-black disabled:opacity-60"><span x-show="!busy" x-text="method==='momo'?'{{ t .Lang "pay.momo_submit" }}':'{{ t .Lang "pay.card_submit" }}'"></span><span x-show="busy" x-cloak>{{ t .Lang "pay.starting" }}</span></button>
+        </div>
+      </aside>
+    </form>
+    {{ end }}
+  {{ end }}
+</section>
+{{ end }}

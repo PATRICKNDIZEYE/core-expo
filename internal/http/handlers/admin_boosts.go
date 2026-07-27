@@ -52,7 +52,7 @@ func (d *Deps) AdminBoosts(w http.ResponseWriter, r *http.Request) {
 	}
 	expo := d.Expo(r)
 	totals, _ := d.DB.DealBoosts.AdminTotals(r.Context(), expo.ID)
-	rows, err := d.DB.DealBoosts.AdminList(r.Context(), expo.ID, paymentStatus, fulfilment, channel, 200)
+	rows, err := d.DB.DealBoosts.AdminList(r.Context(), expo.ID, paymentStatus, fulfilment, channel, "", 200)
 	if err != nil {
 		d.Log.Error("admin boost orders", "err", err)
 		http.Error(w, "server error", http.StatusInternalServerError)
@@ -77,7 +77,7 @@ func (d *Deps) AdminBoostStatus(w http.ResponseWriter, r *http.Request) {
 		d.RedirectFlash(w, r, "/admin/boosts", "Choose a valid fulfilment status.")
 		return
 	}
-	if err := d.DB.DealBoosts.UpdateFulfilment(r.Context(), d.Expo(r).ID, id, status); err != nil {
+	if err := d.DB.DealBoosts.UpdateFulfilment(r.Context(), d.Expo(r).ID, id, db.BoostFulfilmentUpdate{Status: status, ActorUserID: d.Session(r).UserID}); err != nil {
 		d.Log.Info("admin boost status", "id", id, "err", err)
 		d.RedirectFlash(w, r, "/admin/boosts", "Only paid boost orders can be moved into the KT fulfilment queue.")
 		return

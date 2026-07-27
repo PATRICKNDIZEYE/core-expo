@@ -1,0 +1,78 @@
+{{ define "content" }}
+<section class="space-y-6">
+  <header class="overflow-hidden rounded-2xl bg-slate-deep text-white shadow-elev">
+    <div class="grid gap-6 p-5 sm:p-7 lg:grid-cols-[1fr_auto] lg:items-end">
+      <div>
+        <img src="/static/img/kigali-today.webp" alt="Kigali Today" class="h-10 w-auto max-w-[150px] rounded-md bg-white px-2 py-1 object-contain" />
+        <p class="mt-5 text-[10px] font-black uppercase tracking-[.2em] text-brand-200">RITF 2026 · Media operations</p>
+        <h1 class="mt-1 text-2xl font-black tracking-tight sm:text-3xl">Promotion delivery workspace</h1>
+        <p class="mt-2 max-w-2xl text-sm leading-6 text-white/65">Every paid mention, radio placement, article and social request—together with the customer brief, contact, schedule and proof of publication.</p>
+      </div>
+      <div class="rounded-xl border border-white/10 bg-white/5 px-5 py-4 text-right">
+        <div class="text-[10px] font-black uppercase tracking-wider text-white/50">Confirmed media revenue</div>
+        <div class="mt-1 text-2xl font-black">RWF {{ .Page.CollectedFmt }}</div>
+      </div>
+    </div>
+  </header>
+
+  <div class="grid grid-cols-2 gap-3 lg:grid-cols-4">
+    <a href="/kt?payment=SUCCESS&fulfilment=ready" class="rounded-xl border border-fuchsia-100 bg-fuchsia-50 p-4 transition hover:-translate-y-0.5 hover:shadow-card"><div class="text-[10px] font-black uppercase tracking-wider text-fuchsia-700">Needs attention</div><div class="mt-1 text-3xl font-black text-fuchsia-950">{{ .Page.Totals.Ready }}</div><div class="mt-1 text-xs font-bold text-fuchsia-700">Paid and ready</div></a>
+    <a href="/kt?payment=SUCCESS&fulfilment=scheduled" class="rounded-xl border border-blue-100 bg-blue-50 p-4 transition hover:-translate-y-0.5 hover:shadow-card"><div class="text-[10px] font-black uppercase tracking-wider text-blue-700">Scheduled</div><div class="mt-1 text-3xl font-black text-blue-950">{{ .Page.Totals.Scheduled }}</div><div class="mt-1 text-xs font-bold text-blue-700">On the calendar</div></a>
+    <a href="/kt?payment=SUCCESS&fulfilment=completed" class="rounded-xl border border-emerald-100 bg-emerald-50 p-4 transition hover:-translate-y-0.5 hover:shadow-card"><div class="text-[10px] font-black uppercase tracking-wider text-emerald-700">Completed</div><div class="mt-1 text-3xl font-black text-emerald-950">{{ .Page.Totals.Completed }}</div><div class="mt-1 text-xs font-bold text-emerald-700">Delivered requests</div></a>
+    <a href="/kt?payment=PENDING" class="rounded-xl border border-amber-100 bg-amber-50 p-4 transition hover:-translate-y-0.5 hover:shadow-card"><div class="text-[10px] font-black uppercase tracking-wider text-amber-700">Payment pending</div><div class="mt-1 text-3xl font-black text-amber-950">{{ .Page.Totals.Pending }}</div><div class="mt-1 text-xs font-bold text-amber-700">Not yet actionable</div></a>
+  </div>
+
+  <form method="get" action="/kt" class="grid gap-3 rounded-xl border border-slate-soft bg-white p-4 shadow-card sm:grid-cols-2 lg:grid-cols-[minmax(220px,1fr)_repeat(3,auto)_auto] lg:items-end">
+    <label><span class="block text-[10px] font-black uppercase tracking-wide text-slate-muted">Search customer or offer</span><input name="q" value="{{ .Page.Query }}" placeholder="Business, payer, phone or headline" class="mt-1 min-h-10 w-full rounded-lg border-slate-soft text-sm" /></label>
+    <label><span class="block text-[10px] font-black uppercase tracking-wide text-slate-muted">Payment</span><select name="payment" class="mt-1 min-h-10 rounded-lg border-slate-soft text-xs font-bold"><option value="SUCCESS" {{ if eq .Page.PaymentStatus "SUCCESS" }}selected{{ end }}>Paid</option><option value="PENDING" {{ if eq .Page.PaymentStatus "PENDING" }}selected{{ end }}>Pending</option><option value="FAILED" {{ if eq .Page.PaymentStatus "FAILED" }}selected{{ end }}>Failed</option><option value="UNPAID" {{ if eq .Page.PaymentStatus "UNPAID" }}selected{{ end }}>Not started</option><option value="" {{ if eq .Page.PaymentStatus "" }}selected{{ end }}>All</option></select></label>
+    <label><span class="block text-[10px] font-black uppercase tracking-wide text-slate-muted">Service</span><select name="channel" class="mt-1 min-h-10 rounded-lg border-slate-soft text-xs font-bold"><option value="">All</option><option value="kt_press" {{ if eq .Page.Channel "kt_press" }}selected{{ end }}>KT Press</option><option value="kt_radio" {{ if eq .Page.Channel "kt_radio" }}selected{{ end }}>KT Radio</option><option value="kigali_today" {{ if eq .Page.Channel "kigali_today" }}selected{{ end }}>Kigali Today</option><option value="socials" {{ if eq .Page.Channel "socials" }}selected{{ end }}>Social channels</option></select></label>
+    <label><span class="block text-[10px] font-black uppercase tracking-wide text-slate-muted">Delivery</span><select name="fulfilment" class="mt-1 min-h-10 rounded-lg border-slate-soft text-xs font-bold"><option value="">Every status</option><option value="ready" {{ if eq .Page.FulfilmentStatus "ready" }}selected{{ end }}>Ready</option><option value="scheduled" {{ if eq .Page.FulfilmentStatus "scheduled" }}selected{{ end }}>Scheduled</option><option value="completed" {{ if eq .Page.FulfilmentStatus "completed" }}selected{{ end }}>Completed</option><option value="cancelled" {{ if eq .Page.FulfilmentStatus "cancelled" }}selected{{ end }}>Cancelled</option></select></label>
+    <button class="min-h-10 rounded-lg bg-slate-deep px-5 text-xs font-black text-white">Apply</button>
+  </form>
+
+  {{ if .Page.Rows }}
+  <div class="space-y-4">
+    {{ range .Page.Rows }}
+    <article class="overflow-hidden rounded-2xl border border-slate-soft bg-white shadow-card" x-data="{open:{{ if eq .FulfilmentStatus "ready" }}true{{ else }}false{{ end }}}">
+      <div class="grid lg:grid-cols-[220px_minmax(0,1fr)_320px]">
+        <div class="relative min-h-44 bg-slate-bg lg:min-h-full">
+          {{ if .ImageURL }}<img src="{{ .ImageURL }}" alt="" class="absolute inset-0 h-full w-full object-cover" />{{ else }}<div class="absolute inset-0 grid place-items-center p-6 text-center text-xs font-bold text-slate-muted">Customer did not attach artwork</div>{{ end }}
+          <span class="absolute left-3 top-3 rounded-full px-2.5 py-1 text-[9px] font-black uppercase shadow {{ if eq .FulfilmentStatus "ready" }}bg-fuchsia-600 text-white{{ else if eq .FulfilmentStatus "scheduled" }}bg-blue-600 text-white{{ else if eq .FulfilmentStatus "completed" }}bg-emerald-600 text-white{{ else }}bg-slate-deep text-white{{ end }}">{{ .FulfilmentStatus }}</span>
+        </div>
+        <div class="min-w-0 p-5">
+          <div class="flex flex-wrap items-center gap-2"><span class="text-[10px] font-black uppercase tracking-[.14em] text-brand-700">{{ .BusinessName }}</span>{{ if .OfferID }}<span class="rounded-full bg-emerald-50 px-2 py-0.5 text-[9px] font-black uppercase text-emerald-700">Offer attached</span>{{ else }}<span class="rounded-full bg-amber-50 px-2 py-0.5 text-[9px] font-black uppercase text-amber-700">Account step pending</span>{{ end }}</div>
+          <h2 class="mt-2 text-lg font-black leading-snug text-slate-ink">{{ .Body }}</h2>
+          {{ if .Details }}<p class="mt-2 whitespace-pre-line text-sm leading-6 text-slate-muted">{{ .Details }}</p>{{ end }}
+          <div class="mt-4 flex flex-wrap gap-2">{{ range .Channels }}<span class="rounded-lg border border-fuchsia-100 bg-fuchsia-50 px-2.5 py-1.5 text-[10px] font-black text-fuchsia-800">{{ if eq . "kt_press" }}KT Press article{{ else if eq . "kt_radio" }}KT Radio mention{{ else if eq . "kigali_today" }}KigaliToday.com{{ else }}All social channels{{ end }}</span>{{ end }}</div>
+          {{ if .PublicationURL }}<a href="{{ .PublicationURL }}" target="_blank" rel="noopener" class="mt-4 inline-flex items-center gap-2 rounded-lg bg-emerald-50 px-3 py-2 text-xs font-black text-emerald-800">View published proof ↗</a>{{ end }}
+        </div>
+        <aside class="border-t border-slate-soft bg-slate-bg/60 p-5 lg:border-l lg:border-t-0">
+          <dl class="space-y-2 text-xs">
+            <div class="flex justify-between gap-3"><dt class="text-slate-muted">Paid</dt><dd class="text-sm font-black">{{ rwf .TotalRWF }} RWF</dd></div>
+            <div class="flex justify-between gap-3"><dt class="text-slate-muted">Payer</dt><dd class="text-right font-bold">{{ if .PayerName }}{{ .PayerName }}{{ else }}—{{ end }}</dd></div>
+            <div class="flex justify-between gap-3"><dt class="text-slate-muted">Phone</dt><dd><a href="tel:+{{ .MSISDN }}" class="font-mono font-black text-brand-700">{{ if .MSISDN }}+{{ .MSISDN }}{{ else }}—{{ end }}</a></dd></div>
+            {{ if .PayerEmail }}<div class="flex justify-between gap-3"><dt class="text-slate-muted">Email</dt><dd class="max-w-44 truncate font-bold"><a href="mailto:{{ .PayerEmail }}">{{ .PayerEmail }}</a></dd></div>{{ end }}
+            <div class="flex justify-between gap-3"><dt class="text-slate-muted">Reference</dt><dd class="max-w-40 truncate font-mono text-[10px] font-bold">{{ if .RefID }}{{ .RefID }}{{ else }}{{ .CustomerRef }}{{ end }}</dd></div>
+            {{ if .ScheduledFor }}<div class="flex justify-between gap-3 rounded-lg bg-blue-50 px-2 py-2 text-blue-900"><dt class="font-bold">Scheduled</dt><dd class="font-black">{{ .ScheduledFor.Format "02 Jan · 15:04" }}</dd></div>{{ end }}
+          </dl>
+          {{ if eq .PaymentStatus "SUCCESS" }}<button type="button" @click="open=!open" class="mt-4 flex min-h-10 w-full items-center justify-between rounded-lg bg-slate-deep px-3 text-xs font-black text-white"><span x-text="open?'Hide delivery editor':'Update delivery'"></span><span x-text="open?'−':'+'"></span></button>{{ end }}
+        </aside>
+      </div>
+      {{ if eq .PaymentStatus "SUCCESS" }}
+      <form x-show="open" method="post" action="/kt/requests/{{ .ID }}/status" class="grid gap-4 border-t border-slate-soft bg-white p-5 lg:grid-cols-2" x-cloak>
+        <input type="hidden" name="csrf" value="{{ $.CSRF }}" />
+        <label><span class="text-xs font-black">Delivery status</span><select name="status" class="mt-1 min-h-11 w-full rounded-lg border-slate-soft text-sm font-bold"><option value="ready" {{ if eq .FulfilmentStatus "ready" }}selected{{ end }}>Ready for review</option><option value="scheduled" {{ if eq .FulfilmentStatus "scheduled" }}selected{{ end }}>Scheduled</option><option value="completed" {{ if eq .FulfilmentStatus "completed" }}selected{{ end }}>Completed</option><option value="cancelled" {{ if eq .FulfilmentStatus "cancelled" }}selected{{ end }}>Cancelled</option></select></label>
+        <label><span class="text-xs font-black">Scheduled date and time · Kigali</span><input type="datetime-local" name="scheduled_for" value="{{ if .ScheduledFor }}{{ dtlocal .ScheduledFor }}{{ end }}" class="mt-1 min-h-11 w-full rounded-lg border-slate-soft text-sm" /></label>
+        <label class="lg:col-span-2"><span class="text-xs font-black">Internal hand-off note</span><textarea name="internal_note" rows="3" maxlength="1200" placeholder="Angle, presenter, requested wording, owner, follow-up…" class="mt-1 w-full rounded-lg border-slate-soft text-sm">{{ .InternalNote }}</textarea></label>
+        <label class="lg:col-span-2"><span class="text-xs font-black">Published article, audio, video or post link</span><input type="url" name="publication_url" value="{{ .PublicationURL }}" placeholder="https://…" class="mt-1 min-h-11 w-full rounded-lg border-slate-soft text-sm" /></label>
+        <div class="lg:col-span-2 flex justify-end"><button class="min-h-11 rounded-lg bg-brand-600 px-6 text-sm font-black text-white hover:bg-brand-700">Save KT delivery update</button></div>
+      </form>
+      {{ end }}
+    </article>
+    {{ end }}
+  </div>
+  {{ else }}
+  <div class="rounded-2xl border border-dashed border-slate-ring bg-white p-12 text-center"><div class="text-lg font-black">No promotion requests match these filters</div><p class="mt-2 text-sm text-slate-muted">New paid requests appear here as soon as the payment provider confirms them.</p></div>
+  {{ end }}
+</section>
+{{ end }}

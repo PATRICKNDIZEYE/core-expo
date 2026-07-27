@@ -2,13 +2,18 @@
 {{ if .User }}
 <nav class="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur border-t border-slate-soft pb-[env(safe-area-inset-bottom)]"
      aria-label="{{ t .Lang "app.console" }}">
-  <div class="grid grid-cols-5">
+  <div class="grid {{ if eq .User.Role "kt" }}grid-cols-4{{ else }}grid-cols-5{{ end }}">
     {{ if eq .User.Role "admin" }}
       {{ template "bottomnav_item" (dict "path" "/admin"             "label" (t .Lang "nav.overview")   "current" .Path "icon" "grid") }}
       {{ template "bottomnav_item" (dict "path" "/admin/exhibitors"  "label" (t .Lang "nav.exhibitors") "current" .Path "icon" "users") }}
       {{ template "bottomnav_item" (dict "path" "/admin/booths"      "label" (t .Lang "nav.booths")     "current" .Path "icon" "layout") }}
       {{ template "bottomnav_item" (dict "path" "/admin/booths/plan" "label" (t .Lang "nav.floorplan")  "current" .Path "icon" "map") }}
       {{ template "bottomnav_item" (dict "path" "/admin/analytics"   "label" (t .Lang "nav.analytics")  "current" .Path "icon" "bar") }}
+    {{ else if eq .User.Role "kt" }}
+      {{ template "bottomnav_item" (dict "path" "/kt" "label" "KT queue" "current" .Path "icon" "zap") }}
+      {{ template "bottomnav_item" (dict "path" "/deal" "label" "New offer" "current" .Path "icon" "tag") }}
+      {{ template "bottomnav_item" (dict "path" "/ritf" "label" "Expo Hub" "current" .Path "icon" "map") }}
+      {{ template "bottomnav_item" (dict "path" "/kt/account" "label" "Account" "current" .Path "icon" "cog") }}
     {{ else }}
       {{ template "bottomnav_item" (dict "path" "/my"          "label" (t .Lang "nav.dashboard") "current" .Path "icon" "grid") }}
       {{ template "bottomnav_item" (dict "path" "/my/profile"  "label" (t .Lang "nav.profile")   "current" .Path "icon" "user") }}

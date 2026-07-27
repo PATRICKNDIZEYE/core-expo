@@ -18,18 +18,32 @@ func NewDealBoostRepo(pool *pgxpool.Pool) *DealBoostRepo { return &DealBoostRepo
 
 const boostOrderCols = `id, draft_token, expo_id, subscriber_user_id, offer_id, channels,
 	subtotal_rwf, discount_percent, discount_rwf, total_rwf, payment_status,
-	fulfilment_status, created_at, updated_at, paid_at`
+	fulfilment_status, created_at, updated_at, paid_at, scheduled_for, internal_note,
+	publication_url, last_handled_by`
 
 func scanBoostOrder(row pgx.Row, o *domain.DealBoostOrder) error {
 	return row.Scan(&o.ID, &o.DraftToken, &o.ExpoID, &o.SubscriberUserID, &o.OfferID,
 		&o.Channels, &o.SubtotalRWF, &o.DiscountPercent, &o.DiscountRWF, &o.TotalRWF,
-		&o.PaymentStatus, &o.FulfilmentStatus, &o.CreatedAt, &o.UpdatedAt, &o.PaidAt)
+		&o.PaymentStatus, &o.FulfilmentStatus, &o.CreatedAt, &o.UpdatedAt, &o.PaidAt,
+		&o.ScheduledFor, &o.InternalNote, &o.PublicationURL, &o.LastHandledBy)
 }
 
 func (r *DealBoostRepo) ByDraft(ctx context.Context, token uuid.UUID) (domain.DealBoostOrder, error) {
 	var o domain.DealBoostOrder
 	err := scanBoostOrder(r.Pool.QueryRow(ctx,
 		`SELECT `+boostOrderCols+` FROM deal_boost_orders WHERE draft_token = $1`, token), &o)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return o, ErrNotFound
+	}
+	return o, err
+}
+
+// ByOffer lets an exhibitor see the fulfilment state after the anonymous
+// draft token has been claimed and is no longer a valid public credential.
+func (r *DealBoostRepo) ByOffer(ctx context.Context, offerID int) (domain.DealBoostOrder, error) {
+	var o domain.DealBoostOrder
+	err := scanBoostOrder(r.Pool.QueryRow(ctx,
+		`SELECT `+boostOrderCols+` FROM deal_boost_orders WHERE offer_id = $1`, offerID), &o)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return o, ErrNotFound
 	}
@@ -183,6 +197,7 @@ type AdminBoostOrderRow struct {
 	BusinessName     string
 	Body             string
 	Details          string
+	ImageURL         string
 	Channels         []string
 	SubtotalRWF      int64
 	DiscountPercent  int
@@ -199,6 +214,10 @@ type AdminBoostOrderRow struct {
 	CustomerRef      string
 	CreatedAt        time.Time
 	PaidAt           *time.Time
+	ScheduledFor     *time.Time
+	InternalNote     string
+	PublicationURL   string
+	LastHandledBy    *uuid.UUID
 }
 
 type AdminBoostTotals struct {
@@ -208,6 +227,8 @@ type AdminBoostTotals struct {
 	Failed       int64
 	Unpaid       int64
 	Ready        int64
+	Scheduled    int64
+	Completed    int64
 }
 
 func (r *DealBoostRepo) AdminTotals(ctx context.Context, expoID string) (AdminBoostTotals, error) {
@@ -218,20 +239,23 @@ func (r *DealBoostRepo) AdminTotals(ctx context.Context, expoID string) (AdminBo
 		       COUNT(*) FILTER (WHERE payment_status='PENDING')::bigint,
 		       COUNT(*) FILTER (WHERE payment_status='FAILED')::bigint,
 		       COUNT(*) FILTER (WHERE payment_status='UNPAID')::bigint,
-		       COUNT(*) FILTER (WHERE payment_status='SUCCESS' AND fulfilment_status='ready')::bigint
+		       COUNT(*) FILTER (WHERE payment_status='SUCCESS' AND fulfilment_status='ready')::bigint,
+		       COUNT(*) FILTER (WHERE payment_status='SUCCESS' AND fulfilment_status='scheduled')::bigint,
+		       COUNT(*) FILTER (WHERE payment_status='SUCCESS' AND fulfilment_status='completed')::bigint
 		FROM deal_boost_orders WHERE expo_id=$1`, expoID,
-	).Scan(&t.CollectedRWF, &t.Paid, &t.Pending, &t.Failed, &t.Unpaid, &t.Ready)
+	).Scan(&t.CollectedRWF, &t.Paid, &t.Pending, &t.Failed, &t.Unpaid, &t.Ready, &t.Scheduled, &t.Completed)
 	return t, err
 }
 
-func (r *DealBoostRepo) AdminList(ctx context.Context, expoID, paymentStatus, fulfilmentStatus, channel string, limit int) ([]AdminBoostOrderRow, error) {
+func (r *DealBoostRepo) AdminList(ctx context.Context, expoID, paymentStatus, fulfilmentStatus, channel, query string, limit int) ([]AdminBoostOrderRow, error) {
 	rows, err := r.Pool.Query(ctx, `
-		SELECT o.id, o.draft_token, d.business_name, d.body, d.details, o.channels,
+		SELECT o.id, o.draft_token, d.business_name, d.body, d.details, d.image_url, o.channels,
 		       o.subtotal_rwf, o.discount_percent, o.discount_rwf, o.total_rwf,
 		       o.payment_status, o.fulfilment_status, o.offer_id,
 		       COALESCE(p.payer_name,''), COALESCE(p.payer_email,''), COALESCE(p.msisdn,''),
 		       COALESCE(p.method,''), COALESCE(p.refid,''), COALESCE(p.customer_ref,''),
-		       o.created_at, o.paid_at
+		       o.created_at, o.paid_at, o.scheduled_for, o.internal_note,
+		       o.publication_url, o.last_handled_by
 		FROM deal_boost_orders o
 		JOIN deal_drafts d ON d.token=o.draft_token
 		LEFT JOIN LATERAL (
@@ -245,8 +269,11 @@ func (r *DealBoostRepo) AdminList(ctx context.Context, expoID, paymentStatus, fu
 		  AND ($2='' OR o.payment_status=$2)
 		  AND ($3='' OR o.fulfilment_status=$3)
 		  AND ($4='' OR $4=ANY(o.channels))
-		ORDER BY o.paid_at DESC NULLS LAST, o.created_at DESC
-		LIMIT $5`, expoID, paymentStatus, fulfilmentStatus, channel, limit)
+		  AND ($5='' OR d.business_name ILIKE '%'||$5||'%' OR d.body ILIKE '%'||$5||'%'
+		       OR p.payer_name ILIKE '%'||$5||'%' OR p.msisdn ILIKE '%'||$5||'%')
+		ORDER BY CASE o.fulfilment_status WHEN 'ready' THEN 0 WHEN 'scheduled' THEN 1 WHEN 'completed' THEN 2 ELSE 3 END,
+		         o.paid_at DESC NULLS LAST, o.created_at DESC
+		LIMIT $6`, expoID, paymentStatus, fulfilmentStatus, channel, query, limit)
 	if err != nil {
 		return nil, err
 	}
@@ -255,10 +282,11 @@ func (r *DealBoostRepo) AdminList(ctx context.Context, expoID, paymentStatus, fu
 	for rows.Next() {
 		var row AdminBoostOrderRow
 		if err := rows.Scan(&row.ID, &row.DraftToken, &row.BusinessName, &row.Body, &row.Details,
-			&row.Channels, &row.SubtotalRWF, &row.DiscountPercent, &row.DiscountRWF,
+			&row.ImageURL, &row.Channels, &row.SubtotalRWF, &row.DiscountPercent, &row.DiscountRWF,
 			&row.TotalRWF, &row.PaymentStatus, &row.FulfilmentStatus, &row.OfferID,
 			&row.PayerName, &row.PayerEmail, &row.MSISDN, &row.Method, &row.RefID,
-			&row.CustomerRef, &row.CreatedAt, &row.PaidAt); err != nil {
+			&row.CustomerRef, &row.CreatedAt, &row.PaidAt, &row.ScheduledFor, &row.InternalNote,
+			&row.PublicationURL, &row.LastHandledBy); err != nil {
 			return nil, err
 		}
 		out = append(out, row)
@@ -266,26 +294,52 @@ func (r *DealBoostRepo) AdminList(ctx context.Context, expoID, paymentStatus, fu
 	return out, rows.Err()
 }
 
-func (r *DealBoostRepo) UpdateFulfilment(ctx context.Context, expoID string, id uuid.UUID, status string) error {
+type BoostFulfilmentUpdate struct {
+	Status                   string
+	ScheduledFor             *time.Time
+	InternalNote             string
+	PublicationURL           string
+	ActorUserID              uuid.UUID
+	UpdateOperationalDetails bool
+}
+
+func (r *DealBoostRepo) UpdateFulfilment(ctx context.Context, expoID string, id uuid.UUID, in BoostFulfilmentUpdate) error {
 	tx, err := r.Pool.Begin(ctx)
 	if err != nil {
 		return err
 	}
 	defer tx.Rollback(ctx)
 	var offerID *int
-	err = tx.QueryRow(ctx, `
-		UPDATE deal_boost_orders SET fulfilment_status=$3, updated_at=now()
-		WHERE id=$1 AND expo_id=$2 AND payment_status='SUCCESS'
-		RETURNING offer_id`, id, expoID, status).Scan(&offerID)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return ErrNotFound
+	var previous string
+	if err := tx.QueryRow(ctx, `SELECT offer_id, fulfilment_status FROM deal_boost_orders
+		WHERE id=$1 AND expo_id=$2 AND payment_status='SUCCESS' FOR UPDATE`, id, expoID,
+	).Scan(&offerID, &previous); err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return ErrNotFound
+		}
+		return err
 	}
-	if err != nil {
+	if _, err := tx.Exec(ctx, `
+		UPDATE deal_boost_orders
+		SET fulfilment_status=$3,
+		    scheduled_for=CASE WHEN $8 THEN $4 ELSE scheduled_for END,
+		    internal_note=CASE WHEN $8 THEN $5 ELSE internal_note END,
+		    publication_url=CASE WHEN $8 THEN $6 ELSE publication_url END,
+		    last_handled_by=$7, updated_at=now()
+		WHERE id=$1 AND expo_id=$2`, id, expoID, in.Status, in.ScheduledFor,
+		in.InternalNote, in.PublicationURL, in.ActorUserID, in.UpdateOperationalDetails); err != nil {
+		return err
+	}
+	if _, err := tx.Exec(ctx, `
+		INSERT INTO deal_boost_events
+		       (order_id, actor_user_id, from_status, to_status, note, publication_url)
+		VALUES ($1,$2,$3,$4,$5,$6)`, id, in.ActorUserID, previous, in.Status,
+		in.InternalNote, in.PublicationURL); err != nil {
 		return err
 	}
 	if offerID != nil {
-		requestStatus := status
-		if status == "ready" {
+		requestStatus := in.Status
+		if in.Status == "ready" {
 			requestStatus = "requested"
 		}
 		if _, err := tx.Exec(ctx, `UPDATE offer_boost_requests SET status=$2, updated_at=now() WHERE offer_id=$1`, *offerID, requestStatus); err != nil {

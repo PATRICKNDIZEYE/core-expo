@@ -23,6 +23,7 @@ type DealDraftInput struct {
 	Business             string
 	Body                 string
 	Details              string
+	ImageURL             string
 	Badge                string
 	Accent               string
 	ValidUntil           *time.Time
@@ -43,12 +44,12 @@ func (r *DealDraftRepo) Create(ctx context.Context, in DealDraftInput) (domain.D
 
 	var d domain.DealDraft
 	err = tx.QueryRow(ctx, `
-		INSERT INTO deal_drafts (expo_id, business_name, body, details, badge, accent, valid_until, boost_channels)
-		VALUES ($1,$2,$3,$4,$5,$6,$7,$8)
-		RETURNING token, expo_id, business_name, body, details, badge, accent,
-		          valid_until, claimed_exhibitor_id, claimed_at, created_at, expires_at, boost_channels`,
-		in.ExpoID, in.Business, in.Body, in.Details, in.Badge, in.Accent, in.ValidUntil, in.BoostChannels,
-	).Scan(&d.Token, &d.ExpoID, &d.BusinessName, &d.Body, &d.Details, &d.Badge,
+	INSERT INTO deal_drafts (expo_id, business_name, body, details, image_url, badge, accent, valid_until, boost_channels)
+	VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)
+	RETURNING token, expo_id, business_name, body, details, image_url, badge, accent,
+	          valid_until, claimed_exhibitor_id, claimed_at, created_at, expires_at, boost_channels`,
+		in.ExpoID, in.Business, in.Body, in.Details, in.ImageURL, in.Badge, in.Accent, in.ValidUntil, in.BoostChannels,
+	).Scan(&d.Token, &d.ExpoID, &d.BusinessName, &d.Body, &d.Details, &d.ImageURL, &d.Badge,
 		&d.Accent, &d.ValidUntil, &d.ClaimedExhibitorID, &d.ClaimedAt, &d.CreatedAt, &d.ExpiresAt, &d.BoostChannels)
 	if err != nil {
 		return d, err
@@ -76,11 +77,11 @@ func (r *DealDraftRepo) Create(ctx context.Context, in DealDraftInput) (domain.D
 func (r *DealDraftRepo) OpenByToken(ctx context.Context, token uuid.UUID) (domain.DealDraft, error) {
 	var d domain.DealDraft
 	err := r.Pool.QueryRow(ctx, `
-		SELECT token, expo_id, business_name, body, details, badge, accent,
+		SELECT token, expo_id, business_name, body, details, image_url, badge, accent,
 		       valid_until, claimed_exhibitor_id, claimed_at, created_at, expires_at, boost_channels
 		FROM deal_drafts
 		WHERE token = $1 AND claimed_at IS NULL AND expires_at > now()`, token,
-	).Scan(&d.Token, &d.ExpoID, &d.BusinessName, &d.Body, &d.Details, &d.Badge,
+	).Scan(&d.Token, &d.ExpoID, &d.BusinessName, &d.Body, &d.Details, &d.ImageURL, &d.Badge,
 		&d.Accent, &d.ValidUntil, &d.ClaimedExhibitorID, &d.ClaimedAt, &d.CreatedAt, &d.ExpiresAt, &d.BoostChannels)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return d, ErrNotFound
@@ -100,12 +101,12 @@ func (r *DealDraftRepo) Claim(ctx context.Context, token, exhibitorID uuid.UUID)
 
 	var d domain.DealDraft
 	err = tx.QueryRow(ctx, `
-		SELECT token, expo_id, business_name, body, details, badge, accent,
+		SELECT token, expo_id, business_name, body, details, image_url, badge, accent,
 		       valid_until, claimed_exhibitor_id, claimed_at, created_at, expires_at, boost_channels
 		FROM deal_drafts
 		WHERE token = $1 AND claimed_at IS NULL AND expires_at > now()
 		FOR UPDATE`, token,
-	).Scan(&d.Token, &d.ExpoID, &d.BusinessName, &d.Body, &d.Details, &d.Badge,
+	).Scan(&d.Token, &d.ExpoID, &d.BusinessName, &d.Body, &d.Details, &d.ImageURL, &d.Badge,
 		&d.Accent, &d.ValidUntil, &d.ClaimedExhibitorID, &d.ClaimedAt, &d.CreatedAt, &d.ExpiresAt, &d.BoostChannels)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return ErrNotFound
@@ -155,8 +156,8 @@ func (r *DealDraftRepo) Claim(ctx context.Context, token, exhibitorID uuid.UUID)
 	var offerID int
 	if err := tx.QueryRow(ctx, `
 		INSERT INTO offers (exhibitor_id, body, details, image_url, badge, accent, valid_until, sort_order)
-		VALUES ($1,$2,$3,'',$4,$5,$6,0) RETURNING id`,
-		exhibitorID, d.Body, d.Details, d.Badge, d.Accent, d.ValidUntil,
+		VALUES ($1,$2,$3,$4,$5,$6,$7,0) RETURNING id`,
+		exhibitorID, d.Body, d.Details, d.ImageURL, d.Badge, d.Accent, d.ValidUntil,
 	).Scan(&offerID); err != nil {
 		return err
 	}

@@ -634,6 +634,7 @@ type myOfferEditData struct {
 	E       domain.Exhibitor
 	O       domain.Offer
 	Prefill string
+	Boost   *domain.DealBoostOrder
 }
 
 func (d *Deps) MyOfferDetail(w http.ResponseWriter, r *http.Request) {
@@ -648,10 +649,17 @@ func (d *Deps) MyOfferDetail(w http.ResponseWriter, r *http.Request) {
 		http.NotFound(w, r)
 		return
 	}
-	d.RenderApp(w, r, "my_offer_edit", "of.edit_title", myOfferEditData{
-		E: e, O: o,
-		Prefill: offerPrefillJSON(o.Body, o.Details, o.Badge, o.Accent, o.ImageURL),
-	})
+	data := myOfferEditData{E: e, O: o, Prefill: offerPrefillJSON(o.Body, o.Details, o.Badge, o.Accent, o.ImageURL)}
+	if boost, berr := d.DB.DealBoosts.ByOffer(r.Context(), o.ID); berr == nil {
+		if boost.ScheduledFor != nil {
+			if loc, lerr := time.LoadLocation("Africa/Kigali"); lerr == nil {
+				local := boost.ScheduledFor.In(loc)
+				boost.ScheduledFor = &local
+			}
+		}
+		data.Boost = &boost
+	}
+	d.RenderApp(w, r, "my_offer_edit", "of.edit_title", data)
 }
 
 func (d *Deps) MyOfferCreate(w http.ResponseWriter, r *http.Request) {

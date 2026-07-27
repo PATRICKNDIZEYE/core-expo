@@ -14,7 +14,9 @@ import (
 )
 
 type myAccountData struct {
-	U domain.User
+	U              domain.User
+	PasswordAction string
+	AllowDelete    bool
 }
 
 type myAccountDeleteData struct {
@@ -34,12 +36,29 @@ func (d *Deps) MyAccount(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "server error", 500)
 		return
 	}
-	d.RenderApp(w, r, "my_account", "Account", myAccountData{U: u})
+	d.RenderApp(w, r, "my_account", "Account", myAccountData{
+		U: u, PasswordAction: "/my/account/password", AllowDelete: true,
+	})
+}
+
+func (d *Deps) KTAccount(w http.ResponseWriter, r *http.Request) {
+	u, err := d.currentUser(r)
+	if err != nil {
+		http.Error(w, "server error", 500)
+		return
+	}
+	d.RenderApp(w, r, "my_account", "KT account", myAccountData{
+		U: u, PasswordAction: "/kt/account/password",
+	})
 }
 
 // ---------- Change password ----------
 
 func (d *Deps) MyPasswordChange(w http.ResponseWriter, r *http.Request) {
+	accountURL := "/my/account"
+	if d.Session(r).Role == domain.RoleKT {
+		accountURL = "/kt/account"
+	}
 	u, err := d.currentUser(r)
 	if err != nil {
 		http.Error(w, "server error", 500)
@@ -54,15 +73,15 @@ func (d *Deps) MyPasswordChange(w http.ResponseWriter, r *http.Request) {
 	pw2 := r.PostFormValue("password2")
 
 	if err := auth.VerifyPassword(cur, u.PasswordHash); err != nil {
-		d.RedirectFlash(w, r, "/my/account", "Current password is incorrect")
+		d.RedirectFlash(w, r, accountURL, "Current password is incorrect")
 		return
 	}
 	if !validPassword(pw) {
-		d.RedirectFlash(w, r, "/my/account", "Password must be at least 8 characters with letters and numbers")
+		d.RedirectFlash(w, r, accountURL, "Password must be at least 8 characters with letters and numbers")
 		return
 	}
 	if pw != pw2 {
-		d.RedirectFlash(w, r, "/my/account", "Passwords do not match")
+		d.RedirectFlash(w, r, accountURL, "Passwords do not match")
 		return
 	}
 	hash, err := auth.HashPassword(pw)
@@ -75,7 +94,7 @@ func (d *Deps) MyPasswordChange(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "server error", 500)
 		return
 	}
-	d.RedirectFlash(w, r, "/my/account", "Password changed")
+	d.RedirectFlash(w, r, accountURL, "Password changed")
 }
 
 // ---------- Delete account (password re-entry, then OTP confirmation) ----------

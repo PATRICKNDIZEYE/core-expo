@@ -466,8 +466,9 @@ resolution-independent QR for that exact link is available at
 
 1. A prospective exhibitor scans the campaign QR and lands on the RITF deal
    composer. No account is required at this point.
-2. They enter their business name, deal headline, optional details, badge,
-   card colour and expiry date. A visitor-card preview updates while they type.
+2. They enter their business name, deal headline and optional artwork, details,
+   badge, card colour and expiry date. On phones they can use the camera, crop
+   the artwork to the correct card shape and preview the result before saving.
 3. Expo Hub validates and rate-limits the public submission, then stores it as
    a private seven-day draft. Draft tokens are unguessable UUIDs.
 4. The confirmation page shows the completed deal first, then asks the person
@@ -501,8 +502,24 @@ the offer.
   versions rather than changing the author's original text.
 - Sending the request creates a pending boost request for organiser follow-up.
 
-A paid request enters the Kigali Today fulfilment queue for review and scheduling.
-Translation and publication remain controlled by the media team.
+A selected media package opens the same focused checkout used by Expo Hub
+visibility packages. The amount is frozen server-side and the customer can pay
+by Rwandan Mobile Money or bank card. Only a provider-confirmed payment enters
+the Kigali Today fulfilment queue.
+
+Kigali Today operators have a restricted **/kt** workspace rather than
+organiser access. It includes:
+
+- paid-request, scheduled, completed and pending-payment totals;
+- search by business, payer, phone or offer headline;
+- service and delivery-status filters;
+- the submitted artwork and complete customer brief;
+- payer contact and payment reference;
+- a Kigali-time schedule, internal hand-off note and publication-proof link;
+- an audit event for every delivery-status change.
+
+Once the draft is attached to the exhibitor account, the offer screen shows the
+current KT delivery status, schedule and publication link to the customer.
 
 1. An exhibitor creates an offer with a title/body and optional details, image,
    badge, accent colour and expiry date.
@@ -575,6 +592,10 @@ view remains the primary interface for stand-level navigation.
    if it was still pending.
 6. On failure, the panel explains the status and allows a retry.
 7. Administrators monitor all attempts from **Admin → Payments**.
+
+Optional offer-promotion orders follow the same provider flow and payment
+methods, but retain their own immutable order total and receipt. Confirmed
+orders appear immediately in the restricted Kigali Today workspace.
 
 Payment completion does not assign a stand. Stand assignment remains an
 organiser decision.
