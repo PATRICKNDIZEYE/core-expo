@@ -15,6 +15,42 @@
     </div>
   </header>
 
+  <section class="overflow-hidden rounded-2xl border border-fuchsia-100 bg-white shadow-card" x-data="{open:false,copied:false}">
+    <div class="grid gap-5 bg-gradient-to-r from-fuchsia-950 to-slate-deep p-5 text-white sm:p-6 lg:grid-cols-[1fr_auto] lg:items-center">
+      <div>
+        <p class="text-[10px] font-black uppercase tracking-[.18em] text-fuchsia-200">Distribution widget · all KT platforms</p>
+        <h2 class="mt-1 text-xl font-black">One installation, centrally updated campaigns</h2>
+        <p class="mt-2 max-w-2xl text-sm leading-6 text-white/65">The opening product or Expo QR, launcher wording and promoted feed update everywhere from this workspace.</p>
+      </div>
+      <div class="flex flex-wrap gap-2">
+        <a href="{{ .Page.WidgetPreviewURL }}" target="_blank" rel="noopener" class="inline-flex min-h-10 items-center rounded-lg bg-white px-4 text-xs font-black text-fuchsia-950">Open live preview ↗</a>
+        <button type="button" @click="open=!open" class="min-h-10 rounded-lg border border-white/20 px-4 text-xs font-black"><span x-text="open?'Hide controls':'Campaign controls'"></span></button>
+      </div>
+    </div>
+    <div class="grid gap-5 p-5 sm:p-6 lg:grid-cols-[minmax(0,1fr)_340px]">
+      <div>
+        <div class="flex items-center justify-between gap-3"><span class="text-[10px] font-black uppercase tracking-wide text-slate-muted">Stable installation code</span><button type="button" @click="navigator.clipboard.writeText($refs.snippet.textContent);copied=true;setTimeout(()=>copied=false,1800)" class="text-xs font-black text-brand-700" x-text="copied?'Copied':'Copy code'"></button></div>
+        <code x-ref="snippet" class="mt-2 block overflow-x-auto rounded-xl bg-slate-950 p-4 text-[11px] leading-5 text-fuchsia-100">{{ .Page.WidgetSnippet }}</code>
+        <p class="mt-2 text-xs leading-5 text-slate-muted">Place once before <strong>&lt;/body&gt;</strong>. It uses an isolated Shadow DOM, so KT fonts and page styles cannot break it.</p>
+      </div>
+      <div class="rounded-xl border border-slate-soft bg-slate-bg p-4">
+        <div class="flex items-center justify-between"><span class="text-xs font-black">Campaign status</span>{{ if .Page.Widget.WidgetEnabled }}<span class="rounded-full bg-emerald-100 px-2 py-1 text-[9px] font-black uppercase text-emerald-800">Live</span>{{ else }}<span class="rounded-full bg-slate-200 px-2 py-1 text-[9px] font-black uppercase text-slate-600">Paused</span>{{ end }}</div>
+        <div class="mt-3 text-sm font-black text-slate-ink">{{ if eq .Page.Widget.WidgetIntroMode "qr" }}Expo QR opens first{{ else if eq .Page.Widget.WidgetIntroMode "product" }}Product of the day opens first{{ else }}Product first · QR fallback{{ end }}</div>
+        <div class="mt-1 truncate text-xs text-slate-muted">{{ .Page.Widget.WidgetLabelRW }}</div>
+      </div>
+    </div>
+    <form x-show="open" x-cloak method="post" action="/kt/widget" class="grid gap-4 border-t border-slate-soft bg-slate-bg/60 p-5 sm:p-6 lg:grid-cols-2">
+      <input type="hidden" name="csrf" value="{{ .CSRF }}" />
+      <label class="flex items-center gap-3 rounded-xl border border-slate-soft bg-white p-4"><input type="checkbox" name="enabled" value="1" {{ if .Page.Widget.WidgetEnabled }}checked{{ end }} class="rounded border-slate-ring text-brand-600" /><span><strong class="block text-sm">Widget is live</strong><span class="text-xs text-slate-muted">Turn off once to hide it on every connected site.</span></span></label>
+      <label><span class="text-xs font-black">First creative</span><select name="intro_mode" class="mt-1 min-h-11 w-full rounded-lg border-slate-soft text-sm font-bold"><option value="auto" {{ if eq .Page.Widget.WidgetIntroMode "auto" }}selected{{ end }}>Product of the day · QR fallback</option><option value="product" {{ if eq .Page.Widget.WidgetIntroMode "product" }}selected{{ end }}>Product of the day</option><option value="qr" {{ if eq .Page.Widget.WidgetIntroMode "qr" }}selected{{ end }}>Expo QR code</option></select></label>
+      <label class="lg:col-span-2"><span class="text-xs font-black">Click and QR destination</span><input type="url" name="target_url" value="{{ .Page.Widget.WidgetTargetURL }}" required class="mt-1 min-h-11 w-full rounded-lg border-slate-soft text-sm" /></label>
+      <label><span class="text-xs font-black">Kinyarwanda launcher</span><input name="label_rw" maxlength="64" value="{{ .Page.Widget.WidgetLabelRW }}" required class="mt-1 min-h-11 w-full rounded-lg border-slate-soft text-sm" /></label>
+      <label><span class="text-xs font-black">English launcher</span><input name="label_en" maxlength="64" value="{{ .Page.Widget.WidgetLabelEN }}" required class="mt-1 min-h-11 w-full rounded-lg border-slate-soft text-sm" /></label>
+      <label><span class="text-xs font-black">French launcher</span><input name="label_fr" maxlength="64" value="{{ .Page.Widget.WidgetLabelFR }}" required class="mt-1 min-h-11 w-full rounded-lg border-slate-soft text-sm" /></label>
+      <div class="flex items-end justify-end"><button class="min-h-11 rounded-lg bg-brand-600 px-6 text-sm font-black text-white">Update every platform</button></div>
+    </form>
+  </section>
+
   <div class="grid grid-cols-2 gap-3 lg:grid-cols-4">
     <a href="/kt?payment=SUCCESS&fulfilment=ready" class="rounded-xl border border-fuchsia-100 bg-fuchsia-50 p-4 transition hover:-translate-y-0.5 hover:shadow-card"><div class="text-[10px] font-black uppercase tracking-wider text-fuchsia-700">Needs attention</div><div class="mt-1 text-3xl font-black text-fuchsia-950">{{ .Page.Totals.Ready }}</div><div class="mt-1 text-xs font-bold text-fuchsia-700">Paid and ready</div></a>
     <a href="/kt?payment=SUCCESS&fulfilment=scheduled" class="rounded-xl border border-blue-100 bg-blue-50 p-4 transition hover:-translate-y-0.5 hover:shadow-card"><div class="text-[10px] font-black uppercase tracking-wider text-blue-700">Scheduled</div><div class="mt-1 text-3xl font-black text-blue-950">{{ .Page.Totals.Scheduled }}</div><div class="mt-1 text-xs font-bold text-blue-700">On the calendar</div></a>

@@ -92,6 +92,9 @@ func (s *Server) Handler() http.Handler {
 
 	// Public yoInfo feed: exhibitor deals as JSON for the guide app's reader.
 	r.Get("/api/yoinfo/posts", h.YoInfoPosts)
+	r.Get("/api/widget/config", h.WidgetConfig)
+	r.Get("/api/widget/qr.svg", h.WidgetQR)
+	r.Get("/widget", h.WidgetPreview)
 
 	// Public catalogue API for the guide app: live exhibitor profiles, stand
 	// QR codes, and visitor lead capture.
@@ -235,6 +238,7 @@ func (s *Server) Handler() http.Handler {
 		r.Get("/", h.KTDashboard)
 		r.Get("/account", h.KTAccount)
 		r.Post("/account/password", h.MyPasswordChange)
+		r.Post("/widget", h.KTWidgetSave)
 		r.Post("/requests/{id}/status", h.KTRequestStatus)
 	})
 
@@ -301,6 +305,7 @@ func (s *Server) Handler() http.Handler {
 
 	// Analytics
 	r.Post("/a/e", h.AnalyticsIngest)
+	r.Options("/a/e", h.AnalyticsPreflight)
 	r.Get("/a/live", h.AnalyticsSSE)
 
 	// Health

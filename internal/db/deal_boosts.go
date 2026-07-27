@@ -16,6 +16,33 @@ type DealBoostRepo struct{ Pool *pgxpool.Pool }
 
 func NewDealBoostRepo(pool *pgxpool.Pool) *DealBoostRepo { return &DealBoostRepo{Pool: pool} }
 
+// WidgetOfferIDs returns paid widget placements whose scheduled publication
+// time has arrived. Ready/future work stays private to the KT workspace.
+func (r *DealBoostRepo) WidgetOfferIDs(ctx context.Context, expoID string) (map[int]bool, error) {
+	rows, err := r.Pool.Query(ctx, `
+		SELECT DISTINCT offer_id
+		FROM deal_boost_orders
+		WHERE expo_id=$1
+		  AND offer_id IS NOT NULL
+		  AND payment_status='SUCCESS'
+		  AND 'kt_press'=ANY(channels)
+		  AND (fulfilment_status='completed'
+		       OR (fulfilment_status='scheduled' AND scheduled_for <= now()))`, expoID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := make(map[int]bool)
+	for rows.Next() {
+		var id int
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		out[id] = true
+	}
+	return out, rows.Err()
+}
+
 const boostOrderCols = `id, draft_token, expo_id, subscriber_user_id, offer_id, channels,
 	subtotal_rwf, discount_percent, discount_rwf, total_rwf, payment_status,
 	fulfilment_status, created_at, updated_at, paid_at, scheduled_for, internal_note,

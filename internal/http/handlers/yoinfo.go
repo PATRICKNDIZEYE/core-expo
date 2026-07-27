@@ -49,6 +49,7 @@ type yoInfoPost struct {
 	SourceName string       `json:"sourceName,omitempty"`
 	SourceURL  string       `json:"sourceUrl,omitempty"`
 	CreatedAt  time.Time    `json:"createdAt"`
+	Promoted   bool         `json:"promoted,omitempty"`
 }
 
 // YoInfoPosts is GET /api/yoinfo/posts?expo=ritf — public, CORS-open.
@@ -77,6 +78,13 @@ func (d *Deps) YoInfoPosts(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusInternalServerError)
 		_ = json.NewEncoder(w).Encode(map[string]string{"error": "server error"})
 		return
+	}
+	promoted, err := d.DB.DealBoosts.WidgetOfferIDs(r.Context(), expoID)
+	if err != nil {
+		// Promotion metadata must never take the public feed down. The widget
+		// falls back to its fair organic rotation until the query recovers.
+		d.Log.Error("yoinfo widget placements", "err", err)
+		promoted = map[int]bool{}
 	}
 	base := publicBaseURL(r)
 	abs := func(u string) *string {
@@ -111,6 +119,7 @@ func (d *Deps) YoInfoPosts(w http.ResponseWriter, r *http.Request) {
 			Badge:     o.Badge,
 			Accent:    o.Accent,
 			CreatedAt: o.CreatedAt,
+			Promoted:  promoted[o.ID],
 		}
 		if o.ValidUntil != nil {
 			p.ValidUntil = o.ValidUntil.Format("2006-01-02")

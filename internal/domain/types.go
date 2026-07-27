@@ -19,18 +19,24 @@ const (
 // Expo is one fair hosted on the platform (RITF, AgriShow, …). ID doubles as
 // the URL slug: /{expo}/map. Dates are nil until the organiser announces them.
 type Expo struct {
-	ID           string
-	Name         string
-	ShortName    string
-	Tagline      string
-	Venue        string
-	MapsQuery    string
-	StartsOn     *time.Time
-	EndsOn       *time.Time
-	FeeRWF       int64
-	RefPrefix    string
-	Active       bool
-	DisplayOrder int
+	ID              string
+	Name            string
+	ShortName       string
+	Tagline         string
+	Venue           string
+	MapsQuery       string
+	StartsOn        *time.Time
+	EndsOn          *time.Time
+	FeeRWF          int64
+	RefPrefix       string
+	Active          bool
+	DisplayOrder    int
+	WidgetEnabled   bool
+	WidgetIntroMode string
+	WidgetTargetURL string
+	WidgetLabelRW   string
+	WidgetLabelEN   string
+	WidgetLabelFR   string
 }
 
 type User struct {

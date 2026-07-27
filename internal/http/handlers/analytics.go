@@ -10,22 +10,28 @@ import (
 
 	"github.com/google/uuid"
 
+	"github.com/patrickndizeye/expo-hub/internal/auth"
 	"github.com/patrickndizeye/expo-hub/internal/db"
 )
 
 // Allowed event kinds. Anything else is rejected at ingest.
 var allowedEventKinds = map[string]struct{}{
-	"view_home":        {},
-	"view_storefront":  {},
-	"view_stands":      {},
-	"view_map":         {},
-	"view_events":      {},
-	"search":           {},
-	"directions":       {},
-	"journey_step":     {},
-	"live_view":        {},
-	"category_filter":  {},
-	"share_stand":      {},
+	"view_home":         {},
+	"view_storefront":   {},
+	"view_stands":       {},
+	"view_map":          {},
+	"view_events":       {},
+	"search":            {},
+	"directions":        {},
+	"journey_step":      {},
+	"live_view":         {},
+	"category_filter":   {},
+	"share_stand":       {},
+	"widget_impression": {},
+	"widget_open":       {},
+	"widget_item_view":  {},
+	"widget_click":      {},
+	"widget_dismiss":    {},
 }
 
 // ingestPayload is the JSON body the browser can POST to /a/e.
@@ -36,12 +42,21 @@ type ingestPayload struct {
 	ExhibitorID string         `json:"exhibitor,omitempty"` // UUID string
 	CategoryID  int            `json:"category,omitempty"`
 	Meta        map[string]any `json:"meta,omitempty"`
+	SessionID   string         `json:"session,omitempty"`
+}
+
+func (d *Deps) AnalyticsPreflight(w http.ResponseWriter, _ *http.Request) {
+	w.Header().Set("Access-Control-Allow-Origin", "*")
+	w.Header().Set("Access-Control-Allow-Headers", "Content-Type")
+	w.Header().Set("Access-Control-Allow-Methods", "POST, OPTIONS")
+	w.WriteHeader(http.StatusNoContent)
 }
 
 // AnalyticsIngest receives events from the browser via HTMX or a plain fetch().
 // It's designed to be dirt-cheap: parse the body, validate, enqueue, done.
 // Persistence happens asynchronously in the Ingestor.
 func (d *Deps) AnalyticsIngest(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Access-Control-Allow-Origin", "*")
 	// Limit body size to prevent abuse. 4 KiB is plenty for a beacon.
 	body, err := io.ReadAll(io.LimitReader(r.Body, 4096))
 	if err != nil {
@@ -62,6 +77,12 @@ func (d *Deps) AnalyticsIngest(w http.ResponseWriter, r *http.Request) {
 		Kind:        p.Kind,
 		SessionHash: d.VisitorHash(r),
 		OccurredAt:  time.Now().UTC(),
+	}
+	// Third-party cookie blocking is normal on publisher sites. The widget
+	// supplies its own random local identifier so unique-session analytics stay
+	// useful without collecting a phone, email, IP or publisher account.
+	if validWidgetSession(p.SessionID) {
+		e.SessionHash = auth.HMACVisitor(d.Cfg.SessionKey, "widget:"+p.SessionID)
 	}
 	// The expo dimension must pass the FK, so validate against the known set;
 	// bad values are dropped rather than failing the whole ingest batch.
@@ -89,6 +110,18 @@ func (d *Deps) AnalyticsIngest(w http.ResponseWriter, r *http.Request) {
 		d.Ing.Push(e)
 	}
 	w.WriteHeader(http.StatusNoContent)
+}
+
+func validWidgetSession(v string) bool {
+	if len(v) < 12 || len(v) > 80 {
+		return false
+	}
+	for _, r := range v {
+		if (r < 'a' || r > 'z') && (r < 'A' || r > 'Z') && (r < '0' || r > '9') && r != '-' && r != '_' {
+			return false
+		}
+	}
+	return true
 }
 
 // AnalyticsSSE streams live events to any admin subscriber. Uses Server-Sent

@@ -10,6 +10,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/patrickndizeye/expo-hub/internal/db"
+	"github.com/patrickndizeye/expo-hub/internal/domain"
 	"github.com/patrickndizeye/expo-hub/internal/payments"
 )
 
@@ -21,6 +22,10 @@ type ktDashboardPage struct {
 	FulfilmentStatus string
 	Channel          string
 	Query            string
+	Widget           domain.Expo
+	WidgetScriptURL  string
+	WidgetPreviewURL string
+	WidgetSnippet    string
 }
 
 func (d *Deps) KTDashboard(w http.ResponseWriter, r *http.Request) {
@@ -74,7 +79,48 @@ func (d *Deps) KTDashboard(w http.ResponseWriter, r *http.Request) {
 	d.RenderApp(w, r, "kt_dashboard", "KT promotion workspace", ktDashboardPage{
 		Rows: rows, Totals: totals, CollectedFmt: fmtThousands(totals.CollectedRWF),
 		PaymentStatus: paymentStatus, FulfilmentStatus: fulfilment, Channel: channel, Query: query,
+		Widget:           *expo,
+		WidgetScriptURL:  publicBaseURL(r) + "/static/js/yoinfo-widget.js",
+		WidgetPreviewURL: publicBaseURL(r) + "/widget",
+		WidgetSnippet:    `<script async src="` + publicBaseURL(r) + `/static/js/yoinfo-widget.js" data-expo="ritf" data-lang="rw"></script>`,
 	})
+}
+
+func (d *Deps) KTWidgetSave(w http.ResponseWriter, r *http.Request) {
+	expo := *d.Expo(r)
+	mode := strings.ToLower(strings.TrimSpace(r.PostFormValue("intro_mode")))
+	switch mode {
+	case "auto", "product", "qr":
+	default:
+		d.RedirectFlash(w, r, "/kt", "Choose Product of the day, Expo QR, or automatic fallback.")
+		return
+	}
+	target := strings.TrimSpace(r.PostFormValue("target_url"))
+	if target == "" || len(target) > 500 || !validWidgetTarget(target) {
+		d.RedirectFlash(w, r, "/kt", "Enter a complete https:// destination for the widget.")
+		return
+	}
+	labels := []string{
+		strings.TrimSpace(r.PostFormValue("label_rw")),
+		strings.TrimSpace(r.PostFormValue("label_en")),
+		strings.TrimSpace(r.PostFormValue("label_fr")),
+	}
+	for _, label := range labels {
+		if label == "" || len([]rune(label)) > 64 {
+			d.RedirectFlash(w, r, "/kt", "Every launcher label is required and must stay under 64 characters.")
+			return
+		}
+	}
+	expo.WidgetEnabled = r.PostFormValue("enabled") != ""
+	expo.WidgetIntroMode = mode
+	expo.WidgetTargetURL = target
+	expo.WidgetLabelRW, expo.WidgetLabelEN, expo.WidgetLabelFR = labels[0], labels[1], labels[2]
+	if err := d.DB.Expos.UpdateWidget(r.Context(), expo); err != nil {
+		d.Log.Error("kt widget save", "err", err)
+		d.RedirectFlash(w, r, "/kt", "Could not save the widget campaign.")
+		return
+	}
+	d.RedirectFlash(w, r, "/kt", "Widget campaign updated on every connected platform.")
 }
 
 func parseKigaliDateTime(raw string) (*time.Time, error) {
@@ -98,6 +144,11 @@ func validPublicationURL(raw string) bool {
 	}
 	u, err := url.ParseRequestURI(raw)
 	return err == nil && (u.Scheme == "https" || u.Scheme == "http") && u.Host != ""
+}
+
+func validWidgetTarget(raw string) bool {
+	u, err := url.ParseRequestURI(raw)
+	return err == nil && u.Scheme == "https" && u.Host != ""
 }
 
 func (d *Deps) KTRequestStatus(w http.ResponseWriter, r *http.Request) {
