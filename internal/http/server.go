@@ -63,10 +63,10 @@ func (s *Server) Handler() http.Handler {
 		http.Redirect(w, r, "/static/img/favicon/favicon.ico", http.StatusMovedPermanently)
 	})
 
-	// Preserve the printed Edupoto demo QR after that stand was removed.
-	// The QR now opens Inyange Industries at stand G17.
-	r.Get("/edupoto", redirectEdupotoToInyange)
-	r.Head("/edupoto", redirectEdupotoToInyange)
+	// Preserve the printed Edupoto demo QR after that business card was removed.
+	// The QR now opens the Inyange Industries digital business card.
+	r.Get("/edupoto", redirectEdupotoToInyangeCard)
+	r.Head("/edupoto", redirectEdupotoToInyangeCard)
 
 	// Handler groups
 	h := &handlers.Deps{
@@ -310,9 +310,9 @@ func (handlerCtxAdapter) Session(ctx *http.Request) any      { return SessionFro
 func (handlerCtxAdapter) VisitorID(ctx *http.Request) string { return VisitorIDFromCtx(ctx.Context()) }
 func (handlerCtxAdapter) Expo(ctx *http.Request) any         { return ExpoFromCtx(ctx.Context()) }
 
-// redirectEdupotoToInyange keeps the already-printed demo QR useful.
-func redirectEdupotoToInyange(w http.ResponseWriter, r *http.Request) {
-	target := "/ritf/stands/G17"
+// redirectEdupotoToInyangeCard keeps the already-printed demo QR useful.
+func redirectEdupotoToInyangeCard(w http.ResponseWriter, r *http.Request) {
+	target := "/inyange-industries"
 	if r.URL.RawQuery != "" {
 		target += "?" + r.URL.RawQuery
 	}
