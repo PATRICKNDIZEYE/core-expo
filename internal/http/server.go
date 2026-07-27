@@ -63,6 +63,10 @@ func (s *Server) Handler() http.Handler {
 		http.Redirect(w, r, "/static/img/favicon/favicon.ico", http.StatusMovedPermanently)
 	})
 
+	// Preserve the printed Edupoto demo QR after that stand was removed.
+	// The QR now opens Inyange Industries at stand G17.
+	r.Get("/edupoto", redirectEdupotoToInyange)
+
 	// Handler groups
 	h := &handlers.Deps{
 		Cfg:    s.Cfg,
@@ -304,6 +308,15 @@ type handlerCtxAdapter struct{}
 func (handlerCtxAdapter) Session(ctx *http.Request) any      { return SessionFromCtx(ctx.Context()) }
 func (handlerCtxAdapter) VisitorID(ctx *http.Request) string { return VisitorIDFromCtx(ctx.Context()) }
 func (handlerCtxAdapter) Expo(ctx *http.Request) any         { return ExpoFromCtx(ctx.Context()) }
+
+// redirectEdupotoToInyange keeps the already-printed demo QR useful.
+func redirectEdupotoToInyange(w http.ResponseWriter, r *http.Request) {
+	target := "/ritf/stands/G17"
+	if r.URL.RawQuery != "" {
+		target += "?" + r.URL.RawQuery
+	}
+	http.Redirect(w, r, target, http.StatusMovedPermanently)
+}
 
 // redirectToRITF sends pre-multi-expo URLs to their /ritf equivalents.
 func redirectToRITF(w http.ResponseWriter, r *http.Request) {
