@@ -94,7 +94,9 @@ func (s *Server) Handler() http.Handler {
 	r.Get("/api/yoinfo/posts", h.YoInfoPosts)
 	r.Get("/api/widget/config", h.WidgetConfig)
 	r.Get("/api/widget/qr.svg", h.WidgetQR)
+	r.Head("/api/widget/qr.svg", h.WidgetQR)
 	r.Get("/widget", h.WidgetPreview)
+	r.Head("/widget", h.WidgetPreview)
 
 	// Public catalogue API for the guide app: live exhibitor profiles, stand
 	// QR codes, and visitor lead capture.
