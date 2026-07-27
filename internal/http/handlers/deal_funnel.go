@@ -21,6 +21,7 @@ const (
 )
 
 type dealCreatePage struct {
+	Step             int
 	Business         string
 	Body             string
 	Details          string
@@ -92,6 +93,7 @@ func dealPrefillJSON(p dealCreatePage) string {
 		prices[service.Code] = service.PriceRWF
 	}
 	b, _ := json.Marshal(map[string]any{
+		"step":     p.Step,
 		"business": p.Business, "body": p.Body, "details": p.Details,
 		"badge": p.Badge, "accent": p.Accent,
 		"boosts": boosts, "prices": prices, "subscriber": p.IsSubscriber,
@@ -101,7 +103,7 @@ func dealPrefillJSON(p dealCreatePage) string {
 
 func (d *Deps) DealCreateForm(w http.ResponseWriter, r *http.Request) {
 	_, subscriber := d.dealBoostSubscriber(r)
-	p := dealCreatePage{Accent: "sunset", BoostServices: dealBoostServices, IsSubscriber: subscriber}
+	p := dealCreatePage{Step: 1, Accent: "sunset", BoostServices: dealBoostServices, IsSubscriber: subscriber}
 	p.Prefill = dealPrefillJSON(p)
 	d.RenderWith(w, r, "deal_create", "Create your RITF deal", p, "auth", nil)
 }
@@ -113,6 +115,7 @@ func (d *Deps) DealCreateSubmit(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	p := dealCreatePage{
+		Step:          4,
 		Business:      strings.TrimSpace(r.PostFormValue("business")),
 		Body:          strings.TrimSpace(r.PostFormValue("body")),
 		Details:       strings.TrimSpace(r.PostFormValue("details")),
@@ -149,14 +152,20 @@ func (d *Deps) DealCreateSubmit(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if p.Business == "" || p.Body == "" {
+		p.Step = 1
+		p.Prefill = dealPrefillJSON(p)
 		fail("Business name and deal headline are required.")
 		return
 	}
 	if len([]rune(p.Business)) > 120 || len([]rune(p.Body)) > 140 || len([]rune(p.Details)) > 800 {
+		p.Step = 1
+		p.Prefill = dealPrefillJSON(p)
 		fail("Please shorten the business name, headline or details.")
 		return
 	}
 	if len([]rune(p.Badge)) > 24 {
+		p.Step = 2
+		p.Prefill = dealPrefillJSON(p)
 		fail("The badge can contain at most 24 characters.")
 		return
 	}
@@ -167,6 +176,8 @@ func (d *Deps) DealCreateSubmit(w http.ResponseWriter, r *http.Request) {
 		today := time.Now().Format("2006-01-02")
 		max := time.Now().AddDate(1, 0, 0).Format("2006-01-02")
 		if err != nil || p.ValidUntil < today || p.ValidUntil > max {
+			p.Step = 2
+			p.Prefill = dealPrefillJSON(p)
 			fail("Choose an expiry date between today and one year from now.")
 			return
 		}
@@ -175,6 +186,8 @@ func (d *Deps) DealCreateSubmit(w http.ResponseWriter, r *http.Request) {
 
 	imageURL, err := d.saveUpload(r, "deal-drafts", "image")
 	if err != nil {
+		p.Step = 2
+		p.Prefill = dealPrefillJSON(p)
 		fail("Use a JPG, PNG or WebP image within the upload limit.")
 		return
 	}
