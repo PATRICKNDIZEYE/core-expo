@@ -66,6 +66,7 @@ func (s *Server) Handler() http.Handler {
 	// Preserve the printed Edupoto demo QR after that stand was removed.
 	// The QR now opens Inyange Industries at stand G17.
 	r.Get("/edupoto", redirectEdupotoToInyange)
+	r.Head("/edupoto", redirectEdupotoToInyange)
 
 	// Handler groups
 	h := &handlers.Deps{
