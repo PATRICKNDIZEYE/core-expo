@@ -43,7 +43,7 @@
             </span>
             <div class="min-w-0">
               <h3 class="text-lg font-black leading-tight text-slate-ink sm:text-xl">{{ .Name }}</h3>
-              <p class="mt-1 text-sm font-black text-brand-700">RWF {{ .AmountFmt }}</p>
+              <p class="mt-1 text-sm font-black text-brand-700">RWF {{ .PriceFmt }}{{ if gt .VATRate 0 }} + {{ .VATRate }}% VAT{{ end }}</p>
             </div>
           </div>
           {{ if .Featured }}<span class="rounded-full bg-brand-100 px-3 py-1 text-[10px] font-black uppercase tracking-wider text-brand-800">Featured</span>{{ end }}
@@ -71,7 +71,7 @@
         </div>
 
         <button type="button"
-                @click="packageCode='{{ .Code }}';packageName='{{ .Name }}';amount='{{ .AmountFmt }}';{{ if eq .Code "starter" }}ktOpen=false;$refs.ktPackages.open=false;{{ else }}ktOpen=true;$refs.ktPackages.open=true;{{ end }}detailsOpen=false;$nextTick(() => detailsTrigger && detailsTrigger.focus())"
+                @click="packageCode='{{ .Code }}';packageName='{{ .Name }}';price='{{ .PriceFmt }}';vatRate={{ .VATRate }};vat='{{ .VATFmt }}';amount='{{ .AmountFmt }}';{{ if eq .Code "starter" }}ktOpen=false;$refs.ktPackages.open=false;{{ else }}ktOpen=true;$refs.ktPackages.open=true;{{ end }}detailsOpen=false;$nextTick(() => detailsTrigger && detailsTrigger.focus())"
                 class="mt-7 flex min-h-12 w-full items-center justify-center rounded-xl bg-slate-deep px-5 py-3 text-sm font-black text-white transition hover:bg-black focus:outline-none focus:ring-2 focus:ring-brand-500 focus:ring-offset-2">
           {{ t $.Lang "pay.select_package" }}
         </button>

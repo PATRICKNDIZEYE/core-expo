@@ -44,7 +44,7 @@ func TestPaymentRendersStarterBeforeClosedOptionalMediaPackages(t *testing.T) {
 		t.Fatalf("package order = starter:%d optional:%d kt:%d; want Starter before closed optional section", starterAt, optionalAt, ktAt)
 	}
 	if !strings.Contains(html[starterAt:optionalAt], "checked") {
-		t.Fatal("RWF 50,000 Starter radio is not selected by default")
+		t.Fatal("RWF 55,000 + VAT Starter radio is not selected by default")
 	}
 	openingTagEnd := strings.Index(html[optionalAt:], ">")
 	if openingTagEnd < 0 {
@@ -77,6 +77,11 @@ func TestPaymentRendersStarterBeforeClosedOptionalMediaPackages(t *testing.T) {
 	for _, want := range []string{">View details</span>", "role=\"dialog\"", "What is included", "Select this package"} {
 		if !strings.Contains(html, want) {
 			t.Errorf("checkout package details are missing %q", want)
+		}
+	}
+	for _, want := range []string{"RWF 55,000", "+ 18% VAT", "RWF <span x-text=\"vat\"></span>", "RWF <span x-text=\"amount\"></span>", "amount:'64,900'"} {
+		if !strings.Contains(html, want) {
+			t.Errorf("Starter invoice is missing %q", want)
 		}
 	}
 

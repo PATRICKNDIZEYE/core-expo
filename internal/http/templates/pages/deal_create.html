@@ -108,6 +108,10 @@
             <svg class="h-4 w-4 transition group-open:rotate-180" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>
           </summary>
           <div class="border-t border-[#efc6ac] px-4 py-4">
+            <div class="mb-4 flex items-start gap-3 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-3">
+              <span class="shrink-0 rounded-full bg-emerald-700 px-2.5 py-1 text-[9px] font-black uppercase tracking-wide text-white">{{ t .Lang "deal.compose_optional" }}</span>
+              <p class="text-xs font-semibold leading-5 text-emerald-900">{{ t .Lang "deal.compose_optional_help" }}</p>
+            </div>
             <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
               <p class="text-xs leading-5 text-[#7b6752]">{{ t .Lang "deal.boost_sub" }}</p>
               {{ if .Page.IsSubscriber }}
@@ -196,7 +200,7 @@
           <a href="/" class="inline-flex h-11 items-center justify-center rounded-xl px-3 text-xs font-black text-[#7b6752] hover:bg-[#fff6ef]">{{ t .Lang "deal.compose_home" }}</a>
           <button x-show="step > 1" x-cloak type="button" @click="previousStep" class="inline-flex h-11 items-center justify-center rounded-xl border border-[#decdb0] bg-white px-4 text-sm font-black text-[#5f4b38] hover:bg-[#fffaf5]">← {{ t .Lang "deal.compose_back" }}</button>
           <button x-show="step < 4" type="button" @click="nextStep" class="ml-auto flex h-11 min-w-32 items-center justify-center gap-2 rounded-xl bg-[#d96e34] px-5 text-sm font-black text-white shadow-[0_9px_22px_rgba(217,110,52,.18)] hover:bg-[#b9541f]">
-            {{ t .Lang "deal.compose_next" }} <span aria-hidden="true">→</span>
+            <span x-show="step !== 3 || boosts.length">{{ t .Lang "deal.compose_next" }}</span><span x-show="step === 3 && !boosts.length" x-cloak>{{ t .Lang "deal.compose_skip" }}</span> <span aria-hidden="true">→</span>
           </button>
           <button x-show="step === 4" x-cloak type="submit" class="ml-auto flex h-12 min-w-40 items-center justify-center gap-2 rounded-xl bg-[#d96e34] px-5 font-black text-white shadow-[0_9px_22px_rgba(217,110,52,.22)] transition hover:bg-[#b9541f] focus:outline-none focus:ring-4 focus:ring-[#d96e34]/20">
             <span x-text="boosts.length ? '{{ t .Lang "deal.continue_payment" }} · ' + money(boostTotal()) : '{{ t .Lang "deal.continue_cta" }}'"></span>

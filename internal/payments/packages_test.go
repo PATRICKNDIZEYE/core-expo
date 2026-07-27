@@ -10,8 +10,8 @@ func TestVisibilityAndKTStarterPrices(t *testing.T) {
 	if !ok {
 		t.Fatal("visibility Starter package is missing")
 	}
-	if visibility.AmountRWF != 50000 {
-		t.Fatalf("visibility Starter amount = %d, want 50000", visibility.AmountRWF)
+	if visibility.PriceRWF != 55000 || visibility.VATRate != 18 || visibility.VATRWF != 9900 || visibility.AmountRWF != 64900 {
+		t.Fatalf("visibility Starter invoice = base %d, VAT %d%%/%d, total %d; want 55000 + 18%%/9900 = 64900", visibility.PriceRWF, visibility.VATRate, visibility.VATRWF, visibility.AmountRWF)
 	}
 	if strings.Contains(strings.ToLower(visibility.Name), "ritf") || strings.Contains(strings.ToLower(visibility.Name), "registration") {
 		t.Fatalf("visibility Starter name implies official registration: %q", visibility.Name)
@@ -28,10 +28,10 @@ func TestVisibilityAndKTStarterPrices(t *testing.T) {
 
 func TestRITFStarterIsDefaultAndMediaTiersStartAtOneMillion(t *testing.T) {
 	if len(RITFPackages) == 0 || RITFPackages[0].Code != "starter" {
-		t.Fatal("RWF 50,000 visibility Starter must remain the first/default RITF package")
+		t.Fatal("RWF 55,000 + VAT visibility Starter must remain the first/default RITF package")
 	}
-	if RITFPackages[0].AmountRWF != 50000 {
-		t.Fatalf("default Starter amount = %d, want 50000", RITFPackages[0].AmountRWF)
+	if RITFPackages[0].AmountRWF != 64900 {
+		t.Fatalf("default Starter payable total = %d, want 64900", RITFPackages[0].AmountRWF)
 	}
 	for _, pkg := range RITFPackages[1:] {
 		if pkg.AmountRWF < 1000000 {
