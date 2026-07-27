@@ -9,6 +9,7 @@ type ExhibitorPackage struct {
 	AmountFmt string
 	Summary   string
 	Featured  bool
+	Details   map[string]PackageDetails
 }
 
 var RITFPackages = []ExhibitorPackage{

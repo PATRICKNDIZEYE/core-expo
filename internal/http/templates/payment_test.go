@@ -68,4 +68,16 @@ func TestPaymentRendersStarterBeforeClosedOptionalMediaPackages(t *testing.T) {
 	if !strings.Contains(html, `href="/ritf"`) {
 		t.Fatal("checkout is missing a Home link")
 	}
+	if count := strings.Count(html, "data-package-details=\""); count != len(payments.RITFPackages) {
+		t.Fatalf("rendered %d package detail actions; want %d", count, len(payments.RITFPackages))
+	}
+	if count := strings.Count(html, "data-package-details-panel=\""); count != len(payments.RITFPackages) {
+		t.Fatalf("rendered %d package detail panels; want %d", count, len(payments.RITFPackages))
+	}
+	for _, want := range []string{">View details</span>", "role=\"dialog\"", "What is included", "Select this package"} {
+		if !strings.Contains(html, want) {
+			t.Errorf("checkout package details are missing %q", want)
+		}
+	}
+
 }

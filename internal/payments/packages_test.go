@@ -39,3 +39,29 @@ func TestRITFStarterIsDefaultAndMediaTiersStartAtOneMillion(t *testing.T) {
 		}
 	}
 }
+
+func TestEveryRITFPackageHasLocalizedCheckoutDetails(t *testing.T) {
+	for _, pkg := range RITFPackages {
+		for _, lang := range []string{"en", "rw", "fr"} {
+			detail, ok := pkg.Details[lang]
+			if !ok {
+				t.Errorf("package %q is missing %s details", pkg.Code, lang)
+				continue
+			}
+			if strings.TrimSpace(detail.Summary) == "" {
+				t.Errorf("package %q has no %s summary", pkg.Code, lang)
+			}
+			if len(detail.Includes) == 0 {
+				t.Errorf("package %q has no %s inclusions", pkg.Code, lang)
+			}
+			for i, item := range detail.Includes {
+				if strings.TrimSpace(item) == "" {
+					t.Errorf("package %q has an empty %s inclusion at %d", pkg.Code, lang, i)
+				}
+			}
+			if pkg.Code != "starter" && pkg.Code != "kt_starter" && strings.TrimSpace(detail.Foundation) == "" {
+				t.Errorf("tiered package %q has no %s foundation copy", pkg.Code, lang)
+			}
+		}
+	}
+}

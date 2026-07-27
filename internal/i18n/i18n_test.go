@@ -65,6 +65,7 @@ func TestOptionalMediaPackageCopyIsTranslated(t *testing.T) {
 	keys := []string{
 		"pay.starter_default", "pay.starter_help", "pay.kt_optional",
 		"pay.kt_optional_help", "pay.kt_view", "pay.kt_selected", "pay.err_package",
+		"pay.view_details", "pay.details_title", "pay.included", "pay.close_details", "pay.select_package",
 	}
 	for _, lang := range []string{"en", "rw", "fr"} {
 		for _, key := range keys {
