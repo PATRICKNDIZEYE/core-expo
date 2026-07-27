@@ -374,7 +374,11 @@ func withStaticHeaders(h http.Handler) http.Handler {
 		// Fingerprinted assets should live under /static/... with content-hashed
 		// filenames. For now we ship a long browser cache with revalidation to
 		// keep first-paint snappy without stale JS/CSS.
-		if strings.HasSuffix(r.URL.Path, ".css") || strings.HasSuffix(r.URL.Path, ".js") {
+		if strings.HasSuffix(r.URL.Path, "yoinfo-widget.js") {
+			// Partner sites keep one stable embed URL. Revalidate quickly so UX and
+			// measurement fixes reach every publisher without changing their HTML.
+			w.Header().Set("Cache-Control", "public, max-age=60, stale-while-revalidate=300")
+		} else if strings.HasSuffix(r.URL.Path, ".css") || strings.HasSuffix(r.URL.Path, ".js") {
 			w.Header().Set("Cache-Control", "public, max-age=3600, stale-while-revalidate=86400")
 		} else if strings.HasSuffix(r.URL.Path, ".mp4") || strings.HasSuffix(r.URL.Path, ".webm") {
 			// Versioned welcome media is large but immutable. Browsers can retain
