@@ -481,8 +481,9 @@ resolution-independent QR for that exact link is available at
    approval, moderation and expiry rules below.
 
 The funnel is intentionally RITF-only while the organiser console is operating
-in RITF-only mode. Payment is not part of this funnel and is not a visibility
-gate.
+in RITF-only mode. A standard yoInfo offer has no per-offer fee. If the user
+selects Kigali Today boost services, the saved-deal page collects that separate
+payment before the account step.
 
 ### Media boost extension
 
@@ -500,8 +501,8 @@ the offer.
   versions rather than changing the author's original text.
 - Sending the request creates a pending boost request for organiser follow-up.
 
-The current workflow records the request; it does not automatically translate or
-schedule media publication.
+A paid request enters the Kigali Today fulfilment queue for review and scheduling.
+Translation and publication remain controlled by the media team.
 
 1. An exhibitor creates an offer with a title/body and optional details, image,
    badge, accent colour and expiry date.
@@ -512,7 +513,10 @@ schedule media publication.
 5. An administrator can edit, hide, show or delete the offer.
 6. Expired, hidden or deleted offers disappear from the public feed.
 
-Payment is not used as the visibility gate for offers. Approval is the gate.
+The YoExpoGuide visibility payment is handled at account level, not charged per
+offer. Organiser approval is the final public-feed gate. Kigali Today media boosts
+are optional, separately paid placements that are reviewed and scheduled by the
+media team.
 
 ### Editorial news workflow
 

@@ -254,5 +254,5 @@ func (d *Deps) MyDealDraftClaim(w http.ResponseWriter, r *http.Request) {
 		d.RedirectFlash(w, r, "/my/offers", "That deal draft is no longer available.")
 		return
 	}
-	d.RedirectFlash(w, r, "/my/offers", "Deal added. It will appear publicly once your exhibitor profile is approved.")
+	d.redirectAfterOfferSave(w, r, e, "/my/offers")
 }

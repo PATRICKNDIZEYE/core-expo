@@ -9,6 +9,8 @@
     <span class="inline-flex items-center rounded-full border border-slate-soft bg-white px-2.5 py-1 text-xs font-bold text-slate-ink shadow-card">{{ len .Page.Products }} {{ t .Lang "pr.listed" }}</span>
   </div>
 
+  {{ template "publication_status" (dict "Approved" .Page.E.ApprovedAt "Paid" .Page.Paid "Lang" .Lang) }}
+
   <form method="post" action="/my/products" enctype="multipart/form-data"
         x-data="{ more: false, vars: [] }"
         class="rounded-lg bg-white border border-slate-soft shadow-card p-5">

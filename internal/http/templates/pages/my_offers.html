@@ -6,6 +6,8 @@
     <p class="text-sm text-slate-muted mt-0.5">{{ t .Lang "of.sub" }}</p>
   </div>
 
+  {{ template "publication_status" (dict "Approved" .Page.E.ApprovedAt "Paid" .Page.Paid "Lang" .Lang) }}
+
   <!-- Composer with live card preview -->
   <form method="post" action="/my/offers" enctype="multipart/form-data"
         x-data="{ body: '', details: '', badge: '', accent: '', imgUrl: '',
@@ -57,7 +59,7 @@
                class="mt-1 block w-full text-xs text-slate-muted file:mr-3 file:rounded-md file:border-0 file:bg-brand-50 file:px-3 file:py-2 file:text-xs file:font-semibold file:text-brand-700 hover:file:bg-brand-100" />
         <span class="block mt-0.5 text-[11px] text-slate-muted">{{ t .Lang "of.image_hint" }}</span>
       </label>
-      <button class="h-10 rounded-md bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold px-6 shadow-card transition">{{ t .Lang "of.publish" }}</button>
+      <button class="h-10 rounded-md bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold px-6 shadow-card transition">{{ if .Page.E.ApprovedAt }}{{ t .Lang "of.publish" }}{{ else }}{{ t .Lang "pub.save_review" }}{{ end }}</button>
     </div>
 
     <!-- Live preview of the visitor card -->
@@ -102,6 +104,7 @@
             <div class="mt-1 flex flex-wrap items-center gap-2 text-[11px] text-slate-muted">
               {{ if .ValidUntil }}<span>{{ t $.Lang "of.valid" }} {{ .ValidUntil.Format "02 Jan 2006" }}</span>{{ end }}
               {{ if .HiddenAt }}<span class="inline-flex items-center rounded-full bg-amber-50 border border-amber-100 text-amber-700 px-2 py-0.5 font-bold uppercase text-[10px]">{{ t $.Lang "of.hidden" }}</span>{{ end }}
+              {{ if not $.Page.E.ApprovedAt }}<span class="inline-flex items-center rounded-full bg-amber-50 border border-amber-100 text-amber-700 px-2 py-0.5 font-bold uppercase text-[10px]">{{ t $.Lang "pub.awaiting" }}</span>{{ end }}
             </div>
           </div>
         </a>

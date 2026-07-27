@@ -275,6 +275,7 @@ func parseVariants(r *http.Request) []domain.ProductVariant {
 
 type myProfileData struct {
 	E           domain.Exhibitor
+	Paid        bool
 	ContactName string
 	SubcatOpts  []view.Option
 	SubcatSel   string // selected subcategory id as text ("" = none)
@@ -304,7 +305,7 @@ func (d *Deps) MyProfileForm(w http.ResponseWriter, r *http.Request) {
 	if u, userErr := d.DB.Users.ByID(r.Context(), e.UserID); userErr == nil {
 		contactName = u.DisplayName
 	}
-	d.RenderApp(w, r, "my_profile", "Profile", myProfileData{E: e, ContactName: contactName, SubcatOpts: opts, SubcatSel: sel, Images: images})
+	d.RenderApp(w, r, "my_profile", "Profile", myProfileData{E: e, Paid: d.visibilityPaid(r, e), ContactName: contactName, SubcatOpts: opts, SubcatSel: sel, Images: images})
 }
 
 func (d *Deps) MyProfileSubmit(w http.ResponseWriter, r *http.Request) {
@@ -390,6 +391,7 @@ func (d *Deps) MyProfileSubmit(w http.ResponseWriter, r *http.Request) {
 
 type myProductsData struct {
 	E        domain.Exhibitor
+	Paid     bool
 	Products []domain.Product
 }
 
@@ -403,7 +405,7 @@ func (d *Deps) MyProducts(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		d.Log.Error("list products", "err", err)
 	}
-	d.RenderApp(w, r, "my_products", "Products", myProductsData{E: e, Products: products})
+	d.RenderApp(w, r, "my_products", "Products", myProductsData{E: e, Paid: d.visibilityPaid(r, e), Products: products})
 }
 
 func (d *Deps) MyProductCreate(w http.ResponseWriter, r *http.Request) {
@@ -547,6 +549,7 @@ func (d *Deps) MyProductDelete(w http.ResponseWriter, r *http.Request) {
 
 type myOffersData struct {
 	E      domain.Exhibitor
+	Paid   bool
 	Offers []domain.Offer
 }
 
@@ -560,7 +563,25 @@ func (d *Deps) MyOffers(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		d.Log.Error("list offers", "err", err)
 	}
-	d.RenderApp(w, r, "my_offers", "Offers", myOffersData{E: e, Offers: offers})
+	d.RenderApp(w, r, "my_offers", "Offers", myOffersData{E: e, Paid: d.visibilityPaid(r, e), Offers: offers})
+}
+
+func (d *Deps) visibilityPaid(r *http.Request, e domain.Exhibitor) bool {
+	_, err := d.DB.Payments.SuccessByUser(r.Context(), e.UserID, e.ExpoID)
+	return err == nil
+}
+
+func (d *Deps) redirectAfterOfferSave(w http.ResponseWriter, r *http.Request, e domain.Exhibitor, destination string) {
+	message := "Deal is live in yoInfo"
+	if e.ApprovedAt == nil {
+		if d.visibilityPaid(r, e) {
+			message = "Deal saved — awaiting organiser approval"
+		} else {
+			message = "Deal saved — complete visibility payment to publish"
+			destination = "/my/pay?from=offer"
+		}
+	}
+	d.RedirectFlash(w, r, destination, message)
 }
 
 // offerAccents is the fixed palette an exhibitor can pick for their deal
@@ -654,7 +675,7 @@ func (d *Deps) MyOfferCreate(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "server error", 500)
 		return
 	}
-	d.RedirectFlash(w, r, "/my/offers", "Deal published")
+	d.redirectAfterOfferSave(w, r, e, "/my/offers")
 }
 
 func (d *Deps) MyOfferUpdate(w http.ResponseWriter, r *http.Request) {
@@ -677,7 +698,7 @@ func (d *Deps) MyOfferUpdate(w http.ResponseWriter, r *http.Request) {
 	if err := d.DB.Exhibitors.UpdateOffer(r.Context(), id, e.ID, in); err != nil {
 		d.Log.Error("update offer", "err", err)
 	}
-	d.RedirectFlash(w, r, self, "Saved")
+	d.redirectAfterOfferSave(w, r, e, self)
 }
 
 func (d *Deps) MyOfferDelete(w http.ResponseWriter, r *http.Request) {
