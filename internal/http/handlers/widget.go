@@ -89,7 +89,8 @@ func (d *Deps) WidgetQR(w http.ResponseWriter, r *http.Request) {
 		http.NotFound(w, r)
 		return
 	}
-	svg, err := renderQRSVG(expo.WidgetTargetURL, 320)
+	target := widgetQRTarget(expo.WidgetTargetURL, r.URL.Query().Get("post"), r.URL.Query().Get("lang"))
+	svg, err := renderQRSVG(target, 320)
 	if err != nil {
 		http.Error(w, "qr error", http.StatusInternalServerError)
 		return
@@ -98,6 +99,37 @@ func (d *Deps) WidgetQR(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "image/svg+xml; charset=utf-8")
 	w.Header().Set("Cache-Control", "public, max-age=300")
 	_, _ = w.Write([]byte(svg))
+}
+
+func widgetQRTarget(base, postID, lang string) string {
+	target, err := url.Parse(base)
+	if err != nil {
+		return base
+	}
+	query := target.Query()
+	postID = strings.TrimSpace(postID)
+	if validWidgetPostID(postID) {
+		query.Set("view", "yoinfo")
+		query.Set("post", postID)
+	}
+	lang = strings.ToLower(strings.TrimSpace(lang))
+	if lang == "rw" || lang == "en" || lang == "fr" {
+		query.Set("lang", lang)
+	}
+	target.RawQuery = query.Encode()
+	return target.String()
+}
+
+func validWidgetPostID(value string) bool {
+	if value == "" || len(value) > 120 {
+		return false
+	}
+	for _, r := range value {
+		if (r < 'a' || r > 'z') && (r < 'A' || r > 'Z') && (r < '0' || r > '9') && r != '-' && r != '_' {
+			return false
+		}
+	}
+	return true
 }
 
 // WidgetPreview is the single link sent to KT. It demonstrates the live

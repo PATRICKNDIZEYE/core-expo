@@ -6,6 +6,19 @@ import (
 	"testing"
 )
 
+func TestWidgetQRTargetKeepsVisitorsInsideThePlatform(t *testing.T) {
+	t.Parallel()
+	got := widgetQRTarget("https://ritf.yoguide.africa/?view=yoinfo", "news-offer_42", "rw")
+	for _, required := range []string{"ritf.yoguide.africa", "view=yoinfo", "post=news-offer_42", "lang=rw"} {
+		if !strings.Contains(got, required) {
+			t.Fatalf("widgetQRTarget() = %q, missing %q", got, required)
+		}
+	}
+	if unsafe := widgetQRTarget("https://ritf.yoguide.africa/?view=yoinfo", "https://outside.example", "xx"); strings.Contains(unsafe, "outside") || strings.Contains(unsafe, "lang=") {
+		t.Fatalf("unsafe QR parameters leaked into target: %q", unsafe)
+	}
+}
+
 func TestValidWidgetSession(t *testing.T) {
 	t.Parallel()
 	for _, tc := range []struct {
@@ -61,9 +74,16 @@ func TestWidgetShipsVerticalFeedAndOfferMeasurement(t *testing.T) {
 		"widget_click",
 		"payload.exhibitor",
 		"payload.booth",
+		`destination.searchParams.set("post"`,
+		`qrDestination.searchParams.set("post"`,
+		"yi-inline-qr",
+		"visitPlatform",
 	} {
 		if !strings.Contains(source, required) {
 			t.Errorf("widget is missing %q", required)
 		}
+	}
+	if strings.Contains(source, "primaryLink(item)") {
+		t.Error("widget CTA can still bypass the RITF platform")
 	}
 }
