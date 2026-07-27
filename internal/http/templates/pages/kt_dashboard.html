@@ -79,7 +79,13 @@
           <div class="flex flex-wrap items-center gap-2"><span class="text-[10px] font-black uppercase tracking-[.14em] text-brand-700">{{ .BusinessName }}</span>{{ if .OfferID }}<span class="rounded-full bg-emerald-50 px-2 py-0.5 text-[9px] font-black uppercase text-emerald-700">Offer attached</span>{{ else }}<span class="rounded-full bg-amber-50 px-2 py-0.5 text-[9px] font-black uppercase text-amber-700">Account step pending</span>{{ end }}</div>
           <h2 class="mt-2 text-lg font-black leading-snug text-slate-ink">{{ .Body }}</h2>
           {{ if .Details }}<p class="mt-2 whitespace-pre-line text-sm leading-6 text-slate-muted">{{ .Details }}</p>{{ end }}
-          <div class="mt-4 flex flex-wrap gap-2">{{ range .Channels }}<span class="rounded-lg border border-fuchsia-100 bg-fuchsia-50 px-2.5 py-1.5 text-[10px] font-black text-fuchsia-800">{{ if eq . "kt_press" }}KT Press article{{ else if eq . "kt_radio" }}KT Radio mention{{ else if eq . "kigali_today" }}KigaliToday.com{{ else }}All social channels{{ end }}</span>{{ end }}</div>
+          <div class="mt-4 flex flex-wrap gap-2">{{ range .Channels }}<span class="rounded-lg border border-fuchsia-100 bg-fuchsia-50 px-2.5 py-1.5 text-[10px] font-black text-fuchsia-800">{{ if eq . "kt_press" }}Widget placement{{ else if eq . "kt_radio" }}KT Radio mention{{ else if eq . "kigali_today" }}KigaliToday.com{{ else }}All social channels{{ end }}</span>{{ end }}</div>
+          {{ if .OfferID }}<div class="mt-4 grid grid-cols-4 gap-2 rounded-xl border border-fuchsia-100 bg-fuchsia-50/60 p-3">
+            <div><div class="text-[9px] font-black uppercase tracking-wide text-fuchsia-600">Unique viewers</div><div class="mt-0.5 text-lg font-black text-fuchsia-950">{{ .WidgetUniques }}</div></div>
+            <div><div class="text-[9px] font-black uppercase tracking-wide text-fuchsia-600">Views</div><div class="mt-0.5 text-lg font-black text-fuchsia-950">{{ .WidgetViews }}</div></div>
+            <div><div class="text-[9px] font-black uppercase tracking-wide text-fuchsia-600">Clicks</div><div class="mt-0.5 text-lg font-black text-fuchsia-950">{{ .WidgetClicks }}</div></div>
+            <div><div class="text-[9px] font-black uppercase tracking-wide text-fuchsia-600">Avg. attention</div><div class="mt-0.5 text-lg font-black text-fuchsia-950">{{ .WidgetAvgDwellS }}s</div></div>
+          </div>{{ end }}
           {{ if .PublicationURL }}<a href="{{ .PublicationURL }}" target="_blank" rel="noopener" class="mt-4 inline-flex items-center gap-2 rounded-lg bg-emerald-50 px-3 py-2 text-xs font-black text-emerald-800">View published proof ↗</a>{{ end }}
         </div>
         <aside class="border-t border-slate-soft bg-slate-bg/60 p-5 lg:border-l lg:border-t-0">

@@ -245,6 +245,11 @@ type AdminBoostOrderRow struct {
 	InternalNote     string
 	PublicationURL   string
 	LastHandledBy    *uuid.UUID
+	WidgetViews      int64
+	WidgetUniques    int64
+	WidgetClicks     int64
+	WidgetEngaged    int64
+	WidgetAvgDwellS  int64
 }
 
 type AdminBoostTotals struct {
@@ -282,7 +287,9 @@ func (r *DealBoostRepo) AdminList(ctx context.Context, expoID, paymentStatus, fu
 		       COALESCE(p.payer_name,''), COALESCE(p.payer_email,''), COALESCE(p.msisdn,''),
 		       COALESCE(p.method,''), COALESCE(p.refid,''), COALESCE(p.customer_ref,''),
 		       o.created_at, o.paid_at, o.scheduled_for, o.internal_note,
-		       o.publication_url, o.last_handled_by
+		       o.publication_url, o.last_handled_by,
+		       COALESCE(wm.views,0), COALESCE(wm.uniques,0), COALESCE(wm.clicks,0),
+		       COALESCE(wm.engaged,0), COALESCE(wm.avg_dwell_s,0)
 		FROM deal_boost_orders o
 		JOIN deal_drafts d ON d.token=o.draft_token
 		LEFT JOIN LATERAL (
@@ -292,6 +299,20 @@ func (r *DealBoostRepo) AdminList(ctx context.Context, expoID, paymentStatus, fu
 			ORDER BY (status='SUCCESS') DESC, created_at DESC
 			LIMIT 1
 		) p ON true
+		LEFT JOIN LATERAL (
+			SELECT COUNT(*) FILTER (WHERE ev.kind='widget_item_view')::bigint AS views,
+			       COUNT(DISTINCT ev.session_hash) FILTER (WHERE ev.kind='widget_item_view')::bigint AS uniques,
+			       COUNT(*) FILTER (WHERE ev.kind='widget_click')::bigint AS clicks,
+			       COUNT(*) FILTER (WHERE ev.kind='widget_item_engage')::bigint AS engaged,
+			       COALESCE(ROUND(AVG(CASE WHEN ev.kind='widget_item_engage'
+			         AND ev.meta->>'dwellMs' ~ '^[0-9]+$'
+			         THEN (ev.meta->>'dwellMs')::numeric / 1000 END)),0)::bigint,0) AS avg_dwell_s
+			FROM events ev
+			WHERE o.offer_id IS NOT NULL
+			  AND ev.expo_id=o.expo_id
+			  AND ev.meta->>'id'='offer-'||o.expo_id||'-'||o.offer_id::text
+			  AND ev.occurred_at >= COALESCE(o.scheduled_for,o.paid_at,o.created_at)
+		) wm ON true
 		WHERE o.expo_id=$1
 		  AND ($2='' OR o.payment_status=$2)
 		  AND ($3='' OR o.fulfilment_status=$3)
@@ -313,7 +334,8 @@ func (r *DealBoostRepo) AdminList(ctx context.Context, expoID, paymentStatus, fu
 			&row.TotalRWF, &row.PaymentStatus, &row.FulfilmentStatus, &row.OfferID,
 			&row.PayerName, &row.PayerEmail, &row.MSISDN, &row.Method, &row.RefID,
 			&row.CustomerRef, &row.CreatedAt, &row.PaidAt, &row.ScheduledFor, &row.InternalNote,
-			&row.PublicationURL, &row.LastHandledBy); err != nil {
+			&row.PublicationURL, &row.LastHandledBy, &row.WidgetViews, &row.WidgetUniques,
+			&row.WidgetClicks, &row.WidgetEngaged, &row.WidgetAvgDwellS); err != nil {
 			return nil, err
 		}
 		out = append(out, row)

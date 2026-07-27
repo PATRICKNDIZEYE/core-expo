@@ -1,6 +1,10 @@
 package handlers
 
-import "testing"
+import (
+	"os"
+	"strings"
+	"testing"
+)
 
 func TestValidWidgetSession(t *testing.T) {
 	t.Parallel()
@@ -36,6 +40,30 @@ func TestValidWidgetTargetRequiresHTTPS(t *testing.T) {
 	} {
 		if got := validWidgetTarget(tc.in); got != tc.want {
 			t.Errorf("validWidgetTarget(%q) = %v, want %v", tc.in, got, tc.want)
+		}
+	}
+}
+
+func TestWidgetShipsVerticalFeedAndOfferMeasurement(t *testing.T) {
+	t.Parallel()
+	b, err := os.ReadFile("../../../web/static/js/yoinfo-widget.js")
+	if err != nil {
+		t.Fatal(err)
+	}
+	source := string(b)
+	for _, required := range []string{
+		"scroll-snap-type:y mandatory",
+		"IntersectionObserver",
+		"scrollHint",
+		"widget_item_view",
+		"widget_item_engage",
+		"widget_scroll",
+		"widget_click",
+		"payload.exhibitor",
+		"payload.booth",
+	} {
+		if !strings.Contains(source, required) {
+			t.Errorf("widget is missing %q", required)
 		}
 	}
 }
