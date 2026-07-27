@@ -75,9 +75,10 @@ func TestWidgetShipsVerticalFeedAndOfferMeasurement(t *testing.T) {
 		"payload.exhibitor",
 		"payload.booth",
 		`destination.searchParams.set("post"`,
-		`qrDestination.searchParams.set("post"`,
-		"yi-inline-qr",
 		"visitPlatform",
+		"EXPO RWANDA 2026",
+		"yi-ritf-logo",
+		"Soma amakuru yose",
 	} {
 		if !strings.Contains(source, required) {
 			t.Errorf("widget is missing %q", required)
@@ -85,5 +86,10 @@ func TestWidgetShipsVerticalFeedAndOfferMeasurement(t *testing.T) {
 	}
 	if strings.Contains(source, "primaryLink(item)") {
 		t.Error("widget CTA can still bypass the RITF platform")
+	}
+	for _, unwanted := range []string{"inlineQR(", "yi-inline-qr", "Sikana ufungure Expo", "Scan to open Expo"} {
+		if strings.Contains(source, unwanted) {
+			t.Errorf("widget still exposes removed scan treatment %q", unwanted)
+		}
 	}
 }

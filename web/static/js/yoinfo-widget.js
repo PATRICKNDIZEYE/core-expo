@@ -8,42 +8,22 @@
   var scriptURL = new URL(script.src, document.baseURI);
   var origin = scriptURL.origin;
   var expo = script.dataset.expo || "ritf";
-  var requestedLang = (script.dataset.lang || document.documentElement.lang || "rw").slice(0, 2).toLowerCase();
-  var lang = ["rw", "en", "fr"].indexOf(requestedLang) >= 0 ? requestedLang : "rw";
+  // The publisher experience is intentionally Kinyarwanda-first for RITF.
+  // Content retains the wording supplied by its author, while all navigation,
+  // guidance and campaign language stays consistent in Kinyarwanda.
+  var lang = "rw";
   var key = "yoinfo-widget:" + expo;
 
   var copy = {
-    rw: {
-      eyebrow: "EXPO RWANDA 2026", product: "Igicuruzwa cy'umunsi", qr: "Injira muri Expo",
-      qrBody: "Sikana ubone amaporomosiyo, amakuru n'aho buri sitandi iherereye.",
-      visit: "Reba poromosiyo", scan: "Sikana cyangwa ukande", feed: "Poromosiyo zatoranyijwe",
-      next: "Ibikurikira", previous: "Ibyabanje", close: "Funga", open: "Fungura poromosiyo",
-      promoted: "Yamamajwe", deal: "Poromosiyo", news: "Amakuru", atStand: "Reba kuri sitandi",
-      read: "Soma inkuru", empty: "Izindi poromosiyo ziraza vuba.", powered: "Powered by yoInfo",
-      scrollHint: "Zamura ujye ku yindi poromosiyo", readPlatform: "Soma amakuru kuri Expo",
-      visitPlatform: "Sura Expo kuri telefone", qrSmall: "Sikana ufungure Expo"
-    },
-    en: {
-      eyebrow: "EXPO RWANDA 2026", product: "Product of the day", qr: "Open the Expo guide",
-      qrBody: "Scan for Expo deals, updates and directions to every stand.",
-      visit: "View this offer", scan: "Scan or tap to open", feed: "Featured Expo offers",
-      next: "Next", previous: "Previous", close: "Close", open: "Open Expo offers",
-      promoted: "Promoted", deal: "Deal", news: "News", atStand: "Visit the stand",
-      read: "Read story", empty: "More Expo offers are coming soon.", powered: "Powered by yoInfo",
-      scrollHint: "Swipe up for the next offer", readPlatform: "Read on the Expo guide",
-      visitPlatform: "Visit the digital Expo", qrSmall: "Scan to open Expo"
-    },
-    fr: {
-      eyebrow: "EXPO RWANDA 2026", product: "Produit du jour", qr: "Ouvrir le guide Expo",
-      qrBody: "Scannez pour découvrir les offres, les actualités et les itinéraires vers chaque stand.",
-      visit: "Voir cette offre", scan: "Scannez ou appuyez", feed: "Offres Expo à découvrir",
-      next: "Suivant", previous: "Précédent", close: "Fermer", open: "Ouvrir les offres Expo",
-      promoted: "Sponsorisé", deal: "Offre", news: "Actualité", atStand: "Voir le stand",
-      read: "Lire l'article", empty: "D'autres offres Expo arrivent bientôt.", powered: "Propulsé par yoInfo",
-      scrollHint: "Glissez vers le haut pour l'offre suivante", readPlatform: "Lire dans le guide Expo",
-      visitPlatform: "Visiter l'Expo numérique", qrSmall: "Scanner pour ouvrir l'Expo"
-    }
-  }[lang];
+    eyebrow: "EXPO RWANDA 2026", product: "Igicuruzwa cy'umunsi", feed: "Amakuru na poromosiyo",
+    close: "Funga", open: "Fungura amakuru na poromosiyo bya Expo",
+    promoted: "Byamamajwe", deal: "Poromosiyo", news: "Amakuru",
+    empty: "Andi makuru na poromosiyo bya Expo biraza vuba.",
+    scrollHint: "Zamura urebe ibikurikira", readPlatform: "Soma amakuru yose",
+    visitPlatform: "Reba kuri Expo", welcome: "Amakuru, poromosiyo n'ibidasanzwe muri Expo",
+    productBody: "Menya byinshi kuri iki gicuruzwa cyatoranyijwe uyu munsi.",
+    openExpo: "Fungura Expo"
+  };
 
   function storage(area, action, name, value) {
     try {
@@ -175,6 +155,13 @@
       img.alt = "yoInfo";
       return img;
     }
+    function ritfLogo() {
+      var img = el("img", "yi-ritf-logo");
+      try { img.src = new URL("/icons/ritf/android-chrome-512x512.png", config.targetUrl).href; }
+      catch (_) { img.src = origin + "/static/img/ritf-2026-share-v1.png"; }
+      img.alt = "Rwanda International Trade Fair";
+      return img;
+    }
     function closeButton() {
       var b = button("×", "yi-close", collapse);
       b.setAttribute("aria-label", copy.close);
@@ -192,10 +179,14 @@
       root.appendChild(panel);
       return panel;
     }
-    function header(panel, title) {
+    function header(panel) {
       var h = el("header", "yi-header");
+      h.appendChild(ritfLogo());
+      var identity = el("div", "yi-identity");
+      identity.appendChild(el("strong", "yi-expo-name", copy.eyebrow));
+      identity.appendChild(el("span", "yi-headline", copy.feed));
+      h.appendChild(identity);
       h.appendChild(logo());
-      h.appendChild(el("span", "yi-headline", title));
       h.appendChild(closeButton());
       panel.appendChild(h);
     }
@@ -210,15 +201,17 @@
     function renderLauncher() {
       root.textContent = "";
       root.className = "yi-root yi-launcher";
-      var label = config.labels[lang] || config.labels.rw || copy.feed;
       var launch = button("", "yi-launch", function () {
         state.mode = "feed";
         track("widget_open", {publisher: location.hostname});
         renderFeed();
       });
       launch.setAttribute("aria-label", copy.open);
-      launch.appendChild(logo());
-      launch.appendChild(el("span", "yi-launch-text", label));
+      launch.appendChild(ritfLogo());
+      var launchCopy = el("span", "yi-launch-copy");
+      launchCopy.appendChild(el("strong", "yi-launch-title", copy.eyebrow));
+      launchCopy.appendChild(el("span", "yi-launch-text", copy.feed));
+      launch.appendChild(launchCopy);
       launch.appendChild(el("span", "yi-launch-arrow", "↑"));
       root.appendChild(launch);
     }
@@ -244,28 +237,9 @@
       else destination.searchParams.delete("post");
       return destination.href;
     }
-    function inlineQR(item) {
-      var qrLink = el("a", "yi-inline-qr");
-      qrLink.href = platformURL(item);
-      qrLink.target = "_blank";
-      qrLink.rel = "noopener sponsored";
-      var qr = el("img", "");
-      var qrDestination = new URL(config.qrUrl);
-      qrDestination.searchParams.set("lang", lang);
-      if (item && item.id && item.kind !== "qr" && item.kind !== "expo") qrDestination.searchParams.set("post", item.id);
-      qr.src = qrDestination.href;
-      qr.alt = "Expo Rwanda 2026 QR code";
-      qr.loading = "lazy";
-      qrLink.appendChild(qr);
-      qrLink.appendChild(el("span", "", copy.qrSmall));
-      qrLink.addEventListener("click", function () {
-        track("widget_click", {id: item && item.id || "expo-qr", kind: "qr", destination: qrLink.href}, item);
-      });
-      return qrLink;
-    }
     function renderIntro() {
       var panel = shell("intro");
-      header(panel, copy.eyebrow);
+      header(panel);
       var product = config.product;
       var useProduct = config.introMode !== "qr" && product && product.product;
       var media = el("div", "yi-media");
@@ -275,21 +249,22 @@
         pimg.alt = product.product.name || "";
         pimg.decoding = "async";
         media.appendChild(pimg);
-      } else if (!useProduct) {
-        var qr = el("img", "yi-qr");
-        qr.src = config.qrUrl;
-        qr.alt = "Expo Rwanda 2026 QR code";
-        media.appendChild(qr);
+      } else {
+        var expoImage = el("img", "yi-image");
+        expoImage.src = origin + "/static/img/hero/ritf-experience-v1.jpg";
+        expoImage.alt = "Expo Rwanda 2026";
+        expoImage.decoding = "async";
+        media.appendChild(expoImage);
       }
+      media.appendChild(el("strong", "yi-event-ribbon", copy.eyebrow));
       panel.appendChild(media);
       var body = el("div", "yi-body");
-      body.appendChild(el("span", "yi-kicker", useProduct ? (product.eyebrow || copy.product) : copy.qr));
+      body.appendChild(el("span", "yi-kicker", useProduct ? copy.product : copy.feed));
       body.appendChild(el("h2", "yi-title", useProduct ? product.product.name : "Expo Rwanda 2026"));
-      body.appendChild(el("p", "yi-copy", useProduct ? (product.note || product.product.description || product.exhibitor.name) : copy.qrBody));
+      body.appendChild(el("p", "yi-copy", useProduct ? copy.productBody : copy.welcome));
       if (useProduct && product.product.price) body.appendChild(el("strong", "yi-price", product.product.price));
-      var introItem = {id: useProduct ? "product-" + product.id : "expo-qr", kind: useProduct ? "product" : "qr"};
-      body.appendChild(linkButton(platformURL(introItem), useProduct ? copy.visitPlatform : copy.scan, introItem));
-      if (useProduct) body.appendChild(inlineQR(introItem));
+      var introItem = {id: useProduct ? "product-" + product.id : "expo-home", kind: useProduct ? "product" : "expo"};
+      body.appendChild(linkButton(platformURL(introItem), useProduct ? copy.visitPlatform : copy.openExpo, introItem));
       panel.appendChild(body);
     }
     function remember(item, index) {
@@ -342,6 +317,7 @@
       }
       var badge = el("span", "yi-badge", item.promoted ? copy.promoted : (item.kind === "news" ? copy.news : copy.deal));
       media.appendChild(badge);
+      media.appendChild(el("strong", "yi-event-ribbon", copy.eyebrow));
       media.appendChild(el("span", "yi-position", (index + 1) + " / " + state.items.length));
       slide.appendChild(media);
       var body = el("div", "yi-body");
@@ -349,7 +325,6 @@
       body.appendChild(el("h2", "yi-title", item.title || item.content || copy.feed));
       if (item.content && item.content !== item.title) body.appendChild(el("p", "yi-copy yi-clamp", item.content));
       body.appendChild(linkButton(platformURL(item), item.kind === "news" ? copy.readPlatform : copy.visitPlatform, item));
-      body.appendChild(inlineQR(item));
       if (index < state.items.length - 1) body.appendChild(el("div", "yi-more", "⌄"));
       slide.appendChild(body);
       return slide;
@@ -360,7 +335,7 @@
     }
     function renderFeed() {
       var panel = shell("feed");
-      header(panel, copy.feed);
+      header(panel);
       panel.tabIndex = 0;
       if (!state.pageBound) {
         state.pageBound = true;
@@ -432,13 +407,13 @@
     return `
       :host{all:initial;color-scheme:light;--magenta:#c1027d;--ink:#201521;--muted:#6f626f;--line:#eadfe8;font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
       *{box-sizing:border-box}.yi-root{position:fixed;z-index:2147483000;right:18px;bottom:18px;color:var(--ink);font-family:inherit}.yi-panel{position:relative;width:min(390px,calc(100vw - 28px));max-height:min(720px,calc(100vh - 36px));overflow:hidden;border:1px solid rgba(71,24,62,.12);border-radius:24px;background:#fff;box-shadow:0 22px 70px rgba(38,12,34,.24);animation:yi-in .35s cubic-bezier(.2,.8,.2,1)}
-      .yi-backdrop{display:none}.yi-header{height:58px;display:flex;align-items:center;gap:10px;padding:10px 12px 10px 16px;background:linear-gradient(115deg,#4b103d,#170f19);color:#fff}.yi-logo{display:block;width:auto;height:26px;max-width:92px;object-fit:contain}.yi-headline{min-width:0;flex:1;font-size:10px;font-weight:900;letter-spacing:.13em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.yi-close{display:grid;place-items:center;width:36px;height:36px;border:0;border-radius:50%;background:rgba(255,255,255,.12);color:#fff;font:300 27px/1 system-ui;cursor:pointer}.yi-close:hover{background:rgba(255,255,255,.22)}
-      .yi-media,.yi-feed-media{position:relative;overflow:hidden;background:linear-gradient(135deg,#fbe8f5,#fff4d8)}.yi-media{height:210px;display:grid;place-items:center}.yi-image{display:block;width:100%;height:100%;object-fit:cover}.yi-qr{width:174px;height:174px;padding:7px;border-radius:16px;background:#fff;box-shadow:0 10px 35px rgba(39,14,34,.16)}.yi-body{padding:18px}.yi-kicker,.yi-meta{display:block;color:var(--magenta);font-size:10px;font-weight:900;letter-spacing:.09em;text-transform:uppercase}.yi-title{margin:7px 0 0;font:900 22px/1.12 inherit;letter-spacing:-.025em;color:var(--ink)}.yi-copy{margin:9px 0 0;color:var(--muted);font-size:13px;line-height:1.55}.yi-clamp{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}.yi-price{display:block;margin-top:9px;font-size:15px}.yi-cta{display:flex;min-height:46px;margin-top:15px;align-items:center;justify-content:center;border-radius:13px;background:var(--magenta);padding:10px 16px;color:#fff;text-decoration:none;font-size:13px;font-weight:900;box-shadow:0 8px 20px rgba(193,2,125,.22)}.yi-cta:hover{background:#a9006d;transform:translateY(-1px)}.yi-inline-qr{display:flex;min-height:42px;margin-top:8px;align-items:center;justify-content:center;gap:9px;border:1px solid var(--line);border-radius:11px;background:#fff;color:#5f5360;text-decoration:none;font-size:10px;font-weight:900}.yi-inline-qr img{width:34px;height:34px;border-radius:4px}.yi-inline-qr:hover{border-color:#d9a8cb;color:var(--magenta)}
-      .yi-feed .yi-panel{height:min(720px,calc(100vh - 36px));display:flex;flex-direction:column}.yi-feed .yi-header{flex:0 0 58px}.yi-stream{min-height:0;flex:1;overflow-y:auto;overflow-x:hidden;scroll-snap-type:y mandatory;scroll-behavior:smooth;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:none}.yi-stream::-webkit-scrollbar{display:none}.yi-slide{position:relative;display:flex;height:100%;min-height:100%;flex-direction:column;overflow:hidden;scroll-snap-align:start;scroll-snap-stop:always;background:#fff}.yi-feed-media{height:42%;min-height:190px;flex:0 0 42%}.yi-slide .yi-body{display:flex;min-height:0;flex:1;flex-direction:column}.yi-slide .yi-title{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}.yi-slide .yi-cta{margin-top:auto}.yi-badge{position:absolute;top:12px;left:12px;border-radius:999px;background:#fff;padding:7px 10px;color:var(--magenta);font-size:9px;font-weight:900;letter-spacing:.08em;text-transform:uppercase;box-shadow:0 4px 15px rgba(31,13,27,.18)}.yi-position{position:absolute;right:12px;top:12px;border-radius:999px;background:rgba(23,15,25,.72);padding:6px 9px;color:#fff;font-size:9px;font-weight:900;backdrop-filter:blur(5px)}.yi-placeholder{display:grid;width:100%;height:100%;place-items:center;background:linear-gradient(135deg,#f7d9ed,#fef2c8);color:#9d086c;font-size:72px;font-weight:900}.yi-more{height:16px;margin-top:5px;text-align:center;color:var(--magenta);font-size:23px;font-weight:900;line-height:16px;animation:yi-nudge 1.5s ease-in-out infinite}.yi-empty{display:grid;height:100%;place-content:center;padding:28px;text-align:center;color:var(--muted)}.yi-scroll-hint{position:absolute;z-index:4;left:50%;bottom:28px;display:flex;max-width:calc(100% - 40px);transform:translateX(-50%);align-items:center;gap:10px;border:1px solid rgba(255,255,255,.2);border-radius:999px;background:rgba(24,12,22,.9);padding:10px 15px;color:#fff;box-shadow:0 10px 35px rgba(24,12,22,.28);font-size:11px;white-space:nowrap;pointer-events:none;transition:opacity .25s,transform .25s}.yi-scroll-hint.yi-hidden{opacity:0;transform:translate(-50%,12px)}.yi-hand{font-size:19px;animation:yi-swipe 1.1s ease-in-out infinite}
-      .yi-launch{display:flex;max-width:min(360px,calc(100vw - 28px));min-height:58px;align-items:center;gap:11px;border:0;border-radius:18px;background:linear-gradient(115deg,#4b103d,#c1027d);padding:10px 12px 10px 14px;color:#fff;box-shadow:0 14px 40px rgba(53,13,46,.28);cursor:pointer;animation:yi-in .3s ease}.yi-launch .yi-logo{height:24px}.yi-launch-text{min-width:0;max-width:235px;font-size:12px;font-weight:900;text-align:left;line-height:1.25}.yi-launch-arrow{display:grid;width:30px;height:30px;place-items:center;border-radius:50%;background:rgba(255,255,255,.16);font-weight:900}.yi-launch:hover{transform:translateY(-2px)}
+      .yi-backdrop{display:none}.yi-header{height:68px;display:flex;align-items:center;gap:9px;padding:8px 10px;background:linear-gradient(115deg,#24111f,#54123f 58%,#7a164f);color:#fff}.yi-ritf-logo{display:block;width:48px;height:48px;flex:0 0 48px;border-radius:50%;background:#fff;object-fit:cover;box-shadow:0 4px 18px rgba(0,0,0,.2)}.yi-identity{display:flex;min-width:0;flex:1;flex-direction:column;gap:3px}.yi-expo-name{color:#ffc66d;font-size:12px;font-weight:950;letter-spacing:.09em;line-height:1;white-space:nowrap}.yi-headline{min-width:0;color:#fff;font-size:10px;font-weight:800;letter-spacing:.04em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.yi-logo{display:block;width:auto;height:18px;max-width:58px;object-fit:contain;opacity:.92}.yi-close{display:grid;place-items:center;width:32px;height:32px;flex:0 0 32px;border:0;border-radius:50%;background:rgba(255,255,255,.12);color:#fff;font:300 25px/1 system-ui;cursor:pointer}.yi-close:hover{background:rgba(255,255,255,.22)}
+      .yi-media,.yi-feed-media{position:relative;overflow:hidden;background:linear-gradient(135deg,#fbe8f5,#fff4d8)}.yi-media{height:220px;display:grid;place-items:center}.yi-image{display:block;width:100%;height:100%;object-fit:cover}.yi-event-ribbon{position:absolute;left:12px;bottom:12px;border:1px solid rgba(255,198,109,.55);border-radius:999px;background:rgba(31,13,27,.88);padding:8px 11px;color:#ffc66d;font-size:10px;font-weight:950;letter-spacing:.09em;box-shadow:0 5px 18px rgba(0,0,0,.2);backdrop-filter:blur(7px)}.yi-body{padding:18px}.yi-kicker,.yi-meta{display:block;color:var(--magenta);font-size:10px;font-weight:900;letter-spacing:.09em;text-transform:uppercase}.yi-title{margin:7px 0 0;font:900 22px/1.12 inherit;letter-spacing:-.025em;color:var(--ink)}.yi-copy{margin:9px 0 0;color:var(--muted);font-size:13px;line-height:1.55}.yi-clamp{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}.yi-price{display:block;margin-top:9px;font-size:15px}.yi-cta{display:flex;min-height:48px;margin-top:15px;align-items:center;justify-content:center;border-radius:14px;background:linear-gradient(105deg,#a60069,#d00587);padding:10px 16px;color:#fff;text-decoration:none;font-size:13px;font-weight:950;box-shadow:0 9px 22px rgba(193,2,125,.24)}.yi-cta:hover{background:#a9006d;transform:translateY(-1px)}
+      .yi-feed .yi-panel{height:min(720px,calc(100vh - 36px));display:flex;flex-direction:column}.yi-feed .yi-header{flex:0 0 68px}.yi-stream{min-height:0;flex:1;overflow-y:auto;overflow-x:hidden;scroll-snap-type:y mandatory;scroll-behavior:smooth;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:none}.yi-stream::-webkit-scrollbar{display:none}.yi-slide{position:relative;display:flex;height:100%;min-height:100%;flex-direction:column;overflow:hidden;scroll-snap-align:start;scroll-snap-stop:always;background:#fff}.yi-feed-media{height:46%;min-height:210px;flex:0 0 46%}.yi-slide .yi-body{display:flex;min-height:0;flex:1;flex-direction:column}.yi-slide .yi-title{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}.yi-slide .yi-cta{margin-top:auto}.yi-badge{position:absolute;top:12px;left:12px;border-radius:999px;background:#fff;padding:7px 10px;color:var(--magenta);font-size:9px;font-weight:900;letter-spacing:.08em;text-transform:uppercase;box-shadow:0 4px 15px rgba(31,13,27,.18)}.yi-position{position:absolute;right:12px;top:12px;border-radius:999px;background:rgba(23,15,25,.72);padding:6px 9px;color:#fff;font-size:9px;font-weight:900;backdrop-filter:blur(5px)}.yi-placeholder{display:grid;width:100%;height:100%;place-items:center;background:linear-gradient(135deg,#f7d9ed,#fef2c8);color:#9d086c;font-size:72px;font-weight:900}.yi-more{height:16px;margin-top:5px;text-align:center;color:var(--magenta);font-size:23px;font-weight:900;line-height:16px;animation:yi-nudge 1.5s ease-in-out infinite}.yi-empty{display:grid;height:100%;place-content:center;padding:28px;text-align:center;color:var(--muted)}.yi-scroll-hint{position:absolute;z-index:4;left:50%;bottom:28px;display:flex;max-width:calc(100% - 40px);transform:translateX(-50%);align-items:center;gap:10px;border:1px solid rgba(255,255,255,.2);border-radius:999px;background:rgba(24,12,22,.9);padding:10px 15px;color:#fff;box-shadow:0 10px 35px rgba(24,12,22,.28);font-size:11px;white-space:nowrap;pointer-events:none;transition:opacity .25s,transform .25s}.yi-scroll-hint.yi-hidden{opacity:0;transform:translate(-50%,12px)}.yi-hand{font-size:19px;animation:yi-swipe 1.1s ease-in-out infinite}
+      .yi-launch{display:flex;max-width:min(360px,calc(100vw - 28px));min-height:68px;align-items:center;gap:11px;border:0;border-radius:20px;background:linear-gradient(110deg,#261120,#641346 70%,#a11a65);padding:8px 12px 8px 9px;color:#fff;box-shadow:0 15px 42px rgba(53,13,46,.3);cursor:pointer;animation:yi-in .3s ease}.yi-launch .yi-ritf-logo{width:50px;height:50px;flex-basis:50px}.yi-launch-copy{display:flex;min-width:0;flex:1;flex-direction:column;gap:4px;text-align:left}.yi-launch-title{color:#ffc66d;font-size:12px;font-weight:950;letter-spacing:.08em;white-space:nowrap}.yi-launch-text{min-width:0;max-width:235px;font-size:11px;font-weight:800;line-height:1.2}.yi-launch-arrow{display:grid;width:32px;height:32px;flex:0 0 32px;place-items:center;border-radius:50%;background:rgba(255,255,255,.16);font-weight:900}.yi-launch:hover{transform:translateY(-2px)}
       @keyframes yi-in{from{opacity:0;transform:translateY(16px) scale(.98)}to{opacity:1;transform:none}}
       @keyframes yi-nudge{0%,100%{transform:translateY(-2px);opacity:.45}50%{transform:translateY(3px);opacity:1}}@keyframes yi-swipe{0%,100%{transform:translateY(4px)}50%{transform:translateY(-4px)}}
-      @media(max-width:640px){.yi-root{inset:0;right:0;bottom:0;display:flex;align-items:flex-end;justify-content:center;pointer-events:none}.yi-backdrop{display:block;position:absolute;inset:0;background:rgba(24,12,22,.48);backdrop-filter:blur(2px);pointer-events:auto}.yi-panel{width:100%;max-height:min(84vh,740px);border:0;border-radius:24px 24px 0 0;pointer-events:auto;animation:yi-sheet .4s cubic-bezier(.2,.8,.2,1)}.yi-feed .yi-panel{height:min(84vh,740px)}.yi-launcher{inset:auto 10px 10px auto;display:block}.yi-launch{pointer-events:auto}.yi-media{height:min(34vh,260px)}.yi-feed-media{height:40%;min-height:165px;flex-basis:40%}.yi-scroll-hint{bottom:22px}.yi-slide .yi-body{padding:14px 18px}.yi-slide .yi-clamp{-webkit-line-clamp:2}.yi-inline-qr{min-height:38px}.yi-inline-qr img{width:30px;height:30px}@keyframes yi-sheet{from{transform:translateY(100%)}to{transform:none}}}
+      @media(max-width:640px){.yi-root{inset:0;right:0;bottom:0;display:flex;align-items:flex-end;justify-content:center;pointer-events:none}.yi-backdrop{display:block;position:absolute;inset:0;background:rgba(24,12,22,.48);backdrop-filter:blur(2px);pointer-events:auto}.yi-panel{width:100%;max-height:min(84vh,740px);border:0;border-radius:24px 24px 0 0;pointer-events:auto;animation:yi-sheet .4s cubic-bezier(.2,.8,.2,1)}.yi-feed .yi-panel{height:min(84vh,740px)}.yi-launcher{inset:auto 10px 10px auto;display:block}.yi-launch{pointer-events:auto}.yi-header{padding-left:8px}.yi-header .yi-ritf-logo{width:46px;height:46px;flex-basis:46px}.yi-expo-name{font-size:11px}.yi-header .yi-logo{height:16px;max-width:50px}.yi-media{height:min(34vh,260px)}.yi-feed-media{height:44%;min-height:185px;flex-basis:44%}.yi-scroll-hint{bottom:22px}.yi-slide .yi-body{padding:14px 18px}.yi-slide .yi-clamp{-webkit-line-clamp:2}@keyframes yi-sheet{from{transform:translateY(100%)}to{transform:none}}}
       @media(prefers-reduced-motion:reduce){.yi-panel,.yi-launch{animation:none;transition:none}}
     `;
   }
