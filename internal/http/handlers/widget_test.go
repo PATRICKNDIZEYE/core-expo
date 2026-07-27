@@ -78,7 +78,11 @@ func TestWidgetShipsVerticalFeedAndOfferMeasurement(t *testing.T) {
 		"visitPlatform",
 		"EXPO RWANDA 2026",
 		"yi-ritf-logo",
-		"Soma amakuru yose",
+		"PROMOSIYO ZA EXPO",
+		"PROMOSIYO YIHARIYE",
+		"promotionItems",
+		"promotionFeed",
+		`id: "product-" + featured.id`,
 	} {
 		if !strings.Contains(source, required) {
 			t.Errorf("widget is missing %q", required)
@@ -91,5 +95,8 @@ func TestWidgetShipsVerticalFeedAndOfferMeasurement(t *testing.T) {
 		if strings.Contains(source, unwanted) {
 			t.Errorf("widget still exposes removed scan treatment %q", unwanted)
 		}
+	}
+	if !strings.Contains(source, `item.kind === "deal"`) || strings.Contains(source, `item.kind === "news"`) {
+		t.Error("widget feed is not strictly limited to promotions and deals")
 	}
 }

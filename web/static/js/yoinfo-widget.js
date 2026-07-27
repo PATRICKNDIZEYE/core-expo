@@ -15,14 +15,15 @@
   var key = "yoinfo-widget:" + expo;
 
   var copy = {
-    eyebrow: "EXPO RWANDA 2026", product: "Igicuruzwa cy'umunsi", feed: "Amakuru na poromosiyo",
-    close: "Funga", open: "Fungura amakuru na poromosiyo bya Expo",
-    promoted: "Byamamajwe", deal: "Poromosiyo", news: "Amakuru",
-    empty: "Andi makuru na poromosiyo bya Expo biraza vuba.",
-    scrollHint: "Zamura urebe ibikurikira", readPlatform: "Soma amakuru yose",
-    visitPlatform: "Reba kuri Expo", welcome: "Amakuru, poromosiyo n'ibidasanzwe muri Expo",
-    productBody: "Menya byinshi kuri iki gicuruzwa cyatoranyijwe uyu munsi.",
-    openExpo: "Fungura Expo"
+    eyebrow: "EXPO RWANDA 2026", product: "Igicuruzwa cy'umunsi", feed: "PROMOSIYO ZA EXPO",
+    close: "Funga", open: "Fungura poromosiyo za Expo",
+    promoted: "PROMOSIYO YIHARIYE", deal: "PROMOSIYO",
+    empty: "Izindi poromosiyo zidasanzwe za Expo ziraza vuba.",
+    scrollHint: "Zamura ubone indi poromosiyo", visitPlatform: "REBA IYI POROMOSIYO",
+    welcome: "Menya poromosiyo n'ibiciro byihariye biboneka muri Expo.",
+    productBody: "Igicuruzwa cyatoranyijwe uyu munsi. Kirebe kuri Expo utagucikwa.",
+    offerLine: "IBICIRO BYIHARIYE · MURI EXPO", featuredLine: "NTUCIKWE N'IYI POROMOSIYO",
+    openExpo: "REBA PROMOSIYO"
   };
 
   function storage(area, action, name, value) {
@@ -80,7 +81,7 @@
     var scored = items.map(function (item) {
       var ageDays = Math.max(0, (now - new Date(item.createdAt).getTime()) / 86400000);
       var score = (item.promoted ? 1200 : 0) + (item.imageUrl ? 90 : 0) +
-        (item.kind === "deal" ? 35 : 0) + Math.max(0, 150 - ageDays * 8) +
+        Math.max(0, 150 - ageDays * 8) +
         (hash(sessionID + ":" + item.id) % 41);
       return {item: item, score: score, seen: !!seenSet[item.id]};
     });
@@ -102,6 +103,27 @@
     return result;
   }
 
+  function promotionItems(items) {
+    return items.filter(function (item) { return item && item.kind === "deal"; });
+  }
+
+  function promotionFeed(config, items) {
+    var deals = ranked(promotionItems(items));
+    var featured = config.product;
+    if (!featured || !featured.product) return deals;
+    deals.unshift({
+      id: "product-" + featured.id,
+      kind: "deal",
+      promoted: true,
+      title: featured.product.name,
+      content: copy.productBody,
+      imageUrl: featured.product.imageUrl,
+      standCode: featured.booth,
+      author: {name: featured.exhibitor && featured.exhibitor.name || "Expo Rwanda"}
+    });
+    return deals;
+  }
+
   Promise.all([
     fetch(origin + "/api/widget/config?expo=" + encodeURIComponent(expo), {mode: "cors", credentials: "omit"}).then(function (r) {
       if (!r.ok) throw new Error("config " + r.status);
@@ -113,7 +135,7 @@
   ]).then(function (values) {
     var config = values[0];
     if (!config.enabled) return;
-    mount(config, ranked(Array.isArray(values[1]) ? values[1] : []));
+    mount(config, promotionFeed(config, Array.isArray(values[1]) ? values[1] : []));
   }).catch(function () {
     window.__yoInfoExpoWidget = false;
   });
@@ -304,6 +326,7 @@
     }
     function createSlide(item, index) {
       var slide = el("article", "yi-slide");
+      if (item.promoted) slide.classList.add("yi-promoted");
       slide.dataset.index = String(index);
       slide.dataset.id = item.id;
       slide.setAttribute("aria-label", (index + 1) + " / " + state.items.length);
@@ -315,16 +338,17 @@
       } else {
         media.appendChild(el("div", "yi-placeholder", (item.author && item.author.name || "Expo").slice(0, 1)));
       }
-      var badge = el("span", "yi-badge", item.promoted ? copy.promoted : (item.kind === "news" ? copy.news : copy.deal));
+      var badge = el("span", item.promoted ? "yi-badge yi-badge-featured" : "yi-badge", item.promoted ? copy.promoted : copy.deal);
       media.appendChild(badge);
       media.appendChild(el("strong", "yi-event-ribbon", copy.eyebrow));
       media.appendChild(el("span", "yi-position", (index + 1) + " / " + state.items.length));
       slide.appendChild(media);
       var body = el("div", "yi-body");
+      body.appendChild(el("strong", "yi-offer-line", item.promoted ? copy.featuredLine : copy.offerLine));
       body.appendChild(el("div", "yi-meta", (item.author && item.author.name || "Expo Rwanda") + (item.standCode ? " · " + item.standCode : "")));
       body.appendChild(el("h2", "yi-title", item.title || item.content || copy.feed));
       if (item.content && item.content !== item.title) body.appendChild(el("p", "yi-copy yi-clamp", item.content));
-      body.appendChild(linkButton(platformURL(item), item.kind === "news" ? copy.readPlatform : copy.visitPlatform, item));
+      body.appendChild(linkButton(platformURL(item), copy.visitPlatform + "  →", item));
       if (index < state.items.length - 1) body.appendChild(el("div", "yi-more", "⌄"));
       slide.appendChild(body);
       return slide;
@@ -408,10 +432,10 @@
       :host{all:initial;color-scheme:light;--magenta:#c1027d;--ink:#201521;--muted:#6f626f;--line:#eadfe8;font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
       *{box-sizing:border-box}.yi-root{position:fixed;z-index:2147483000;right:18px;bottom:18px;color:var(--ink);font-family:inherit}.yi-panel{position:relative;width:min(390px,calc(100vw - 28px));max-height:min(720px,calc(100vh - 36px));overflow:hidden;border:1px solid rgba(71,24,62,.12);border-radius:24px;background:#fff;box-shadow:0 22px 70px rgba(38,12,34,.24);animation:yi-in .35s cubic-bezier(.2,.8,.2,1)}
       .yi-backdrop{display:none}.yi-header{height:68px;display:flex;align-items:center;gap:9px;padding:8px 10px;background:linear-gradient(115deg,#24111f,#54123f 58%,#7a164f);color:#fff}.yi-ritf-logo{display:block;width:48px;height:48px;flex:0 0 48px;border-radius:50%;background:#fff;object-fit:cover;box-shadow:0 4px 18px rgba(0,0,0,.2)}.yi-identity{display:flex;min-width:0;flex:1;flex-direction:column;gap:3px}.yi-expo-name{color:#ffc66d;font-size:12px;font-weight:950;letter-spacing:.09em;line-height:1;white-space:nowrap}.yi-headline{min-width:0;color:#fff;font-size:10px;font-weight:800;letter-spacing:.04em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.yi-logo{display:block;width:auto;height:18px;max-width:58px;object-fit:contain;opacity:.92}.yi-close{display:grid;place-items:center;width:32px;height:32px;flex:0 0 32px;border:0;border-radius:50%;background:rgba(255,255,255,.12);color:#fff;font:300 25px/1 system-ui;cursor:pointer}.yi-close:hover{background:rgba(255,255,255,.22)}
-      .yi-media,.yi-feed-media{position:relative;overflow:hidden;background:linear-gradient(135deg,#fbe8f5,#fff4d8)}.yi-media{height:220px;display:grid;place-items:center}.yi-image{display:block;width:100%;height:100%;object-fit:cover}.yi-event-ribbon{position:absolute;left:12px;bottom:12px;border:1px solid rgba(255,198,109,.55);border-radius:999px;background:rgba(31,13,27,.88);padding:8px 11px;color:#ffc66d;font-size:10px;font-weight:950;letter-spacing:.09em;box-shadow:0 5px 18px rgba(0,0,0,.2);backdrop-filter:blur(7px)}.yi-body{padding:18px}.yi-kicker,.yi-meta{display:block;color:var(--magenta);font-size:10px;font-weight:900;letter-spacing:.09em;text-transform:uppercase}.yi-title{margin:7px 0 0;font:900 22px/1.12 inherit;letter-spacing:-.025em;color:var(--ink)}.yi-copy{margin:9px 0 0;color:var(--muted);font-size:13px;line-height:1.55}.yi-clamp{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}.yi-price{display:block;margin-top:9px;font-size:15px}.yi-cta{display:flex;min-height:48px;margin-top:15px;align-items:center;justify-content:center;border-radius:14px;background:linear-gradient(105deg,#a60069,#d00587);padding:10px 16px;color:#fff;text-decoration:none;font-size:13px;font-weight:950;box-shadow:0 9px 22px rgba(193,2,125,.24)}.yi-cta:hover{background:#a9006d;transform:translateY(-1px)}
-      .yi-feed .yi-panel{height:min(720px,calc(100vh - 36px));display:flex;flex-direction:column}.yi-feed .yi-header{flex:0 0 68px}.yi-stream{min-height:0;flex:1;overflow-y:auto;overflow-x:hidden;scroll-snap-type:y mandatory;scroll-behavior:smooth;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:none}.yi-stream::-webkit-scrollbar{display:none}.yi-slide{position:relative;display:flex;height:100%;min-height:100%;flex-direction:column;overflow:hidden;scroll-snap-align:start;scroll-snap-stop:always;background:#fff}.yi-feed-media{height:46%;min-height:210px;flex:0 0 46%}.yi-slide .yi-body{display:flex;min-height:0;flex:1;flex-direction:column}.yi-slide .yi-title{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}.yi-slide .yi-cta{margin-top:auto}.yi-badge{position:absolute;top:12px;left:12px;border-radius:999px;background:#fff;padding:7px 10px;color:var(--magenta);font-size:9px;font-weight:900;letter-spacing:.08em;text-transform:uppercase;box-shadow:0 4px 15px rgba(31,13,27,.18)}.yi-position{position:absolute;right:12px;top:12px;border-radius:999px;background:rgba(23,15,25,.72);padding:6px 9px;color:#fff;font-size:9px;font-weight:900;backdrop-filter:blur(5px)}.yi-placeholder{display:grid;width:100%;height:100%;place-items:center;background:linear-gradient(135deg,#f7d9ed,#fef2c8);color:#9d086c;font-size:72px;font-weight:900}.yi-more{height:16px;margin-top:5px;text-align:center;color:var(--magenta);font-size:23px;font-weight:900;line-height:16px;animation:yi-nudge 1.5s ease-in-out infinite}.yi-empty{display:grid;height:100%;place-content:center;padding:28px;text-align:center;color:var(--muted)}.yi-scroll-hint{position:absolute;z-index:4;left:50%;bottom:28px;display:flex;max-width:calc(100% - 40px);transform:translateX(-50%);align-items:center;gap:10px;border:1px solid rgba(255,255,255,.2);border-radius:999px;background:rgba(24,12,22,.9);padding:10px 15px;color:#fff;box-shadow:0 10px 35px rgba(24,12,22,.28);font-size:11px;white-space:nowrap;pointer-events:none;transition:opacity .25s,transform .25s}.yi-scroll-hint.yi-hidden{opacity:0;transform:translate(-50%,12px)}.yi-hand{font-size:19px;animation:yi-swipe 1.1s ease-in-out infinite}
+      .yi-media,.yi-feed-media{position:relative;overflow:hidden;background:linear-gradient(135deg,#fbe8f5,#fff4d8)}.yi-media{height:220px;display:grid;place-items:center}.yi-image{display:block;width:100%;height:100%;object-fit:cover;transition:transform .6s cubic-bezier(.2,.8,.2,1)}.yi-feed-media::after{position:absolute;z-index:1;inset:38% 0 0;content:"";background:linear-gradient(to bottom,transparent,rgba(24,8,20,.68));pointer-events:none}.yi-slide:hover .yi-image{transform:scale(1.025)}.yi-event-ribbon{position:absolute;z-index:2;left:12px;bottom:12px;border:1px solid rgba(255,198,109,.55);border-radius:999px;background:rgba(31,13,27,.88);padding:8px 11px;color:#ffc66d;font-size:10px;font-weight:950;letter-spacing:.09em;box-shadow:0 5px 18px rgba(0,0,0,.2);backdrop-filter:blur(7px)}.yi-body{padding:18px}.yi-offer-line{display:block;margin-bottom:7px;color:#b00070;font-size:9px;font-weight:950;letter-spacing:.12em}.yi-kicker,.yi-meta{display:block;color:var(--magenta);font-size:10px;font-weight:900;letter-spacing:.09em;text-transform:uppercase}.yi-title{margin:7px 0 0;font:900 22px/1.12 inherit;letter-spacing:-.025em;color:var(--ink)}.yi-copy{margin:9px 0 0;color:var(--muted);font-size:13px;line-height:1.55}.yi-clamp{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}.yi-price{display:block;margin-top:9px;font-size:15px}.yi-cta{display:flex;min-height:48px;margin-top:15px;align-items:center;justify-content:center;border-radius:14px;background:linear-gradient(105deg,#a60069,#d00587);padding:10px 16px;color:#fff;text-decoration:none;font-size:13px;font-weight:950;letter-spacing:.02em;box-shadow:0 9px 22px rgba(193,2,125,.24)}.yi-cta:hover{background:#a9006d;transform:translateY(-1px)}.yi-promoted .yi-cta{background:linear-gradient(105deg,#72104f,#d20585 58%,#ee7b27);box-shadow:0 10px 26px rgba(193,2,125,.32);animation:yi-offer-glow 2.6s ease-in-out infinite}.yi-promoted .yi-offer-line{color:#d26119}
+      .yi-feed .yi-panel{height:min(720px,calc(100vh - 36px));display:flex;flex-direction:column}.yi-feed .yi-header{flex:0 0 68px}.yi-stream{min-height:0;flex:1;overflow-y:auto;overflow-x:hidden;scroll-snap-type:y mandatory;scroll-behavior:smooth;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:none}.yi-stream::-webkit-scrollbar{display:none}.yi-slide{position:relative;display:flex;height:100%;min-height:100%;flex-direction:column;overflow:hidden;scroll-snap-align:start;scroll-snap-stop:always;background:#fff}.yi-feed-media{height:46%;min-height:210px;flex:0 0 46%}.yi-slide .yi-body{display:flex;min-height:0;flex:1;flex-direction:column}.yi-slide .yi-title{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}.yi-slide .yi-cta{margin-top:auto}.yi-badge{position:absolute;z-index:2;top:12px;left:12px;border-radius:999px;background:#fff;padding:7px 10px;color:var(--magenta);font-size:9px;font-weight:950;letter-spacing:.08em;text-transform:uppercase;box-shadow:0 4px 15px rgba(31,13,27,.18)}.yi-badge-featured{border:1px solid rgba(255,214,144,.75);background:linear-gradient(105deg,#45102f,#a81268);color:#ffd690}.yi-position{position:absolute;z-index:2;right:12px;top:12px;border-radius:999px;background:rgba(23,15,25,.72);padding:6px 9px;color:#fff;font-size:9px;font-weight:900;backdrop-filter:blur(5px)}.yi-placeholder{display:grid;width:100%;height:100%;place-items:center;background:linear-gradient(135deg,#f7d9ed,#fef2c8);color:#9d086c;font-size:72px;font-weight:900}.yi-more{height:16px;margin-top:5px;text-align:center;color:var(--magenta);font-size:23px;font-weight:900;line-height:16px;animation:yi-nudge 1.5s ease-in-out infinite}.yi-empty{display:grid;height:100%;place-content:center;padding:28px;text-align:center;color:var(--muted)}.yi-scroll-hint{position:absolute;z-index:4;left:50%;bottom:28px;display:flex;max-width:calc(100% - 40px);transform:translateX(-50%);align-items:center;gap:10px;border:1px solid rgba(255,255,255,.2);border-radius:999px;background:rgba(24,12,22,.9);padding:10px 15px;color:#fff;box-shadow:0 10px 35px rgba(24,12,22,.28);font-size:11px;white-space:nowrap;pointer-events:none;transition:opacity .25s,transform .25s}.yi-scroll-hint.yi-hidden{opacity:0;transform:translate(-50%,12px)}.yi-hand{font-size:19px;animation:yi-swipe 1.1s ease-in-out infinite}
       .yi-launch{display:flex;max-width:min(360px,calc(100vw - 28px));min-height:68px;align-items:center;gap:11px;border:0;border-radius:20px;background:linear-gradient(110deg,#261120,#641346 70%,#a11a65);padding:8px 12px 8px 9px;color:#fff;box-shadow:0 15px 42px rgba(53,13,46,.3);cursor:pointer;animation:yi-in .3s ease}.yi-launch .yi-ritf-logo{width:50px;height:50px;flex-basis:50px}.yi-launch-copy{display:flex;min-width:0;flex:1;flex-direction:column;gap:4px;text-align:left}.yi-launch-title{color:#ffc66d;font-size:12px;font-weight:950;letter-spacing:.08em;white-space:nowrap}.yi-launch-text{min-width:0;max-width:235px;font-size:11px;font-weight:800;line-height:1.2}.yi-launch-arrow{display:grid;width:32px;height:32px;flex:0 0 32px;place-items:center;border-radius:50%;background:rgba(255,255,255,.16);font-weight:900}.yi-launch:hover{transform:translateY(-2px)}
-      @keyframes yi-in{from{opacity:0;transform:translateY(16px) scale(.98)}to{opacity:1;transform:none}}
+      @keyframes yi-in{from{opacity:0;transform:translateY(16px) scale(.98)}to{opacity:1;transform:none}}@keyframes yi-offer-glow{0%,100%{box-shadow:0 10px 24px rgba(193,2,125,.25)}50%{box-shadow:0 11px 30px rgba(231,100,36,.42)}}
       @keyframes yi-nudge{0%,100%{transform:translateY(-2px);opacity:.45}50%{transform:translateY(3px);opacity:1}}@keyframes yi-swipe{0%,100%{transform:translateY(4px)}50%{transform:translateY(-4px)}}
       @media(max-width:640px){.yi-root{inset:0;right:0;bottom:0;display:flex;align-items:flex-end;justify-content:center;pointer-events:none}.yi-backdrop{display:block;position:absolute;inset:0;background:rgba(24,12,22,.48);backdrop-filter:blur(2px);pointer-events:auto}.yi-panel{width:100%;max-height:min(84vh,740px);border:0;border-radius:24px 24px 0 0;pointer-events:auto;animation:yi-sheet .4s cubic-bezier(.2,.8,.2,1)}.yi-feed .yi-panel{height:min(84vh,740px)}.yi-launcher{inset:auto 10px 10px auto;display:block}.yi-launch{pointer-events:auto}.yi-header{padding-left:8px}.yi-header .yi-ritf-logo{width:46px;height:46px;flex-basis:46px}.yi-expo-name{font-size:11px}.yi-header .yi-logo{height:16px;max-width:50px}.yi-media{height:min(34vh,260px)}.yi-feed-media{height:44%;min-height:185px;flex-basis:44%}.yi-scroll-hint{bottom:22px}.yi-slide .yi-body{padding:14px 18px}.yi-slide .yi-clamp{-webkit-line-clamp:2}@keyframes yi-sheet{from{transform:translateY(100%)}to{transform:none}}}
       @media(prefers-reduced-motion:reduce){.yi-panel,.yi-launch{animation:none;transition:none}}
