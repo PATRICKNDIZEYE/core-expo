@@ -306,7 +306,7 @@ func (r *DealBoostRepo) AdminList(ctx context.Context, expoID, paymentStatus, fu
 			       COUNT(*) FILTER (WHERE ev.kind='widget_item_engage')::bigint AS engaged,
 			       COALESCE(ROUND(AVG(CASE WHEN ev.kind='widget_item_engage'
 			         AND ev.meta->>'dwellMs' ~ '^[0-9]+$'
-			         THEN (ev.meta->>'dwellMs')::numeric / 1000 END)),0)::bigint,0) AS avg_dwell_s
+			         THEN (ev.meta->>'dwellMs')::numeric / 1000 END)),0)::bigint AS avg_dwell_s
 			FROM events ev
 			WHERE o.offer_id IS NOT NULL
 			  AND ev.expo_id=o.expo_id
