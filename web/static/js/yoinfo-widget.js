@@ -46,6 +46,8 @@
 
   function track(kind, meta, item) {
     meta = meta || {};
+    if (!meta.publisher) meta.publisher = location.hostname || "embedded";
+    if (!meta.source) meta.source = "widget-" + (location.hostname || "embedded");
     if (item && item.title) meta.title = String(item.title).slice(0, 160);
     var payload = {kind: kind, expo: expo, session: sessionID, meta: meta || {}};
     var authorID = item && item.author && item.author.id || "";
