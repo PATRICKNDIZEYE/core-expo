@@ -31,7 +31,7 @@
     {{ if not .Page.Enabled }}
       <div class="max-w-2xl rounded-2xl border border-amber-200 bg-amber-50 p-5 text-sm font-semibold text-amber-900">{{ t .Lang "pay.not_configured" }}</div>
     {{ else }}
-    <form method="post" action="/my/pay" x-data="{method:'momo',packageCode:'{{ if .Page.VisibilityActive }}boost_only{{ else }}starter{{ end }}',packageName:'{{ if .Page.VisibilityActive }}Deal promotion{{ else }}YoExpoGuide Visibility Starter{{ end }}',price:'55,000',vatRate:{{ if .Page.VisibilityActive }}0{{ else }}18{{ end }},vat:'9,900',baseAmount:{{ if .Page.VisibilityActive }}0{{ else }}64900{{ end }},boostAmount:{{ if .Page.Boost }}{{ .Page.Boost.TotalRWF }}{{ else }}0{{ end }},ktOpen:false,busy:false,detailsOpen:false,detailsCode:'',detailsTrigger:null,money(value){return Number(value).toLocaleString('en-US')}}" x-effect="document.body.classList.toggle('overflow-hidden', detailsOpen)" @submit="detailsOpen=false;busy=true" class="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_320px]">
+    <form method="post" action="/my/pay" x-data="{method:'momo',packageCode:'{{ if .Page.VisibilityActive }}boost_only{{ else }}{{ .Page.SelectedPackage.Code }}{{ end }}',packageName:'{{ if .Page.VisibilityActive }}Deal promotion{{ else }}{{ .Page.SelectedPackage.Name }}{{ end }}',price:'{{ if .Page.VisibilityActive }}0{{ else }}{{ .Page.SelectedPackage.PriceFmt }}{{ end }}',vatRate:{{ if .Page.VisibilityActive }}0{{ else }}{{ .Page.SelectedPackage.VATRate }}{{ end }},vat:'{{ if .Page.VisibilityActive }}0{{ else }}{{ .Page.SelectedPackage.VATFmt }}{{ end }}',baseAmount:{{ if .Page.VisibilityActive }}0{{ else }}{{ .Page.SelectedPackage.AmountRWF }}{{ end }},boostAmount:{{ if .Page.Boost }}{{ .Page.Boost.TotalRWF }}{{ else }}0{{ end }},ktOpen:{{ if and (not .Page.VisibilityActive) (ne .Page.SelectedPackage.Code "starter") }}true{{ else }}false{{ end }},busy:false,detailsOpen:false,detailsCode:'',detailsTrigger:null,money(value){return Number(value).toLocaleString('en-US')}}" x-effect="document.body.classList.toggle('overflow-hidden', detailsOpen)" @submit="detailsOpen=false;busy=true" class="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_320px]">
       <input type="hidden" name="csrf" value="{{ .CSRF }}" />
       <div class="space-y-4">
         {{ if .Page.VisibilityActive }}
@@ -48,7 +48,7 @@
             {{ range .Page.Packages }}{{ if eq .Code "starter" }}
             <div class="rounded-xl border p-3 transition" :class="packageCode==='{{ .Code }}'?'border-brand-600 bg-brand-50 ring-1 ring-brand-600':'border-slate-soft'">
               <div class="grid grid-cols-[auto,3.5rem,minmax(0,1fr)] items-center gap-3">
-                <input id="package-{{ .Code }}" type="radio" name="package" value="{{ .Code }}" x-model="packageCode" @change="price='{{ .PriceFmt }}';vatRate={{ .VATRate }};vat='{{ .VATFmt }}';baseAmount={{ .AmountRWF }};packageName='{{ .Name }}';ktOpen=false;$refs.ktPackages.open=false" checked class="text-brand-600 focus:ring-brand-500" />
+                <input id="package-{{ .Code }}" type="radio" name="package" value="{{ .Code }}" x-model="packageCode" @change="price='{{ .PriceFmt }}';vatRate={{ .VATRate }};vat='{{ .VATFmt }}';baseAmount={{ .AmountRWF }};packageName='{{ .Name }}';ktOpen=false;$refs.ktPackages.open=false" {{ if eq .Code $.Page.SelectedPackage.Code }}checked{{ end }} class="text-brand-600 focus:ring-brand-500" />
                 <label for="package-{{ .Code }}" class="flex h-10 cursor-pointer items-center justify-center rounded-lg bg-white px-1.5"><img src="/static/img/brand/yoexpo-guide.png" alt="YoExpoGuide" class="max-h-7 w-auto object-contain" /></label>
                 <div class="min-w-0">
                   <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
@@ -64,7 +64,7 @@
             </div>
             {{ end }}{{ end }}
 
-            <details x-ref="ktPackages" @toggle="ktOpen=$el.open" class="mt-3 overflow-hidden rounded-xl border border-slate-soft bg-slate-bg/40">
+            <details x-ref="ktPackages" @toggle="ktOpen=$el.open" {{ if ne .Page.SelectedPackage.Code "starter" }}open{{ end }} class="mt-3 overflow-hidden rounded-xl border border-slate-soft bg-slate-bg/40">
               <summary class="flex cursor-pointer list-none items-center justify-between gap-3 p-3 marker:hidden">
                 <span class="flex min-w-0 items-center gap-3">
                   <span class="flex h-10 w-14 shrink-0 items-center justify-center rounded-lg bg-white px-1.5"><img src="/static/img/kigali-today.webp" alt="Kigali Today" class="max-h-7 w-auto object-contain" /></span>
@@ -76,7 +76,7 @@
                 {{ range .Page.Packages }}{{ if ne .Code "starter" }}
                 <div class="rounded-xl border p-3 transition" :class="packageCode==='{{ .Code }}'?'border-brand-600 bg-brand-50 ring-1 ring-brand-600':'border-slate-soft'">
                   <div class="grid grid-cols-[auto,3.5rem,minmax(0,1fr)] items-center gap-3">
-                    <input id="package-{{ .Code }}" type="radio" name="package" value="{{ .Code }}" x-model="packageCode" @change="price='{{ .PriceFmt }}';vatRate={{ .VATRate }};vat='{{ .VATFmt }}';baseAmount={{ .AmountRWF }};packageName='{{ .Name }}'" class="text-brand-600 focus:ring-brand-500" />
+                    <input id="package-{{ .Code }}" type="radio" name="package" value="{{ .Code }}" x-model="packageCode" @change="price='{{ .PriceFmt }}';vatRate={{ .VATRate }};vat='{{ .VATFmt }}';baseAmount={{ .AmountRWF }};packageName='{{ .Name }}'" {{ if eq .Code $.Page.SelectedPackage.Code }}checked{{ end }} class="text-brand-600 focus:ring-brand-500" />
                     <label for="package-{{ .Code }}" class="flex h-10 cursor-pointer items-center justify-center rounded-lg bg-white px-1.5"><img src="/static/img/kigali-today.webp" alt="Kigali Today" class="max-h-7 w-auto object-contain" /></label>
                     <div class="min-w-0">
                       <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">

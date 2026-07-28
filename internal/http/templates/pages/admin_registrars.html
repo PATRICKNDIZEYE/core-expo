@@ -1,0 +1,40 @@
+{{ define "content" }}
+<section class="space-y-6">
+  <header class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+    <div><p class="text-xs font-black uppercase tracking-[.18em] text-brand-700">Field registrations</p><h1 class="mt-1 text-2xl font-black text-slate-ink">Registration team</h1><p class="mt-1 text-sm text-slate-muted">Issue sequential codes and see which registrations became paid exhibitors.</p></div>
+  </header>
+
+  <div class="grid gap-3 sm:grid-cols-3">
+    <div class="rounded-xl border border-slate-soft bg-white p-5 shadow-card"><p class="text-xs font-bold uppercase tracking-wider text-slate-muted">Registered</p><p class="mt-2 text-3xl font-black">{{ .Page.Registrations }}</p></div>
+    <div class="rounded-xl border border-slate-soft bg-white p-5 shadow-card"><p class="text-xs font-bold uppercase tracking-wider text-slate-muted">Paid</p><p class="mt-2 text-3xl font-black text-emerald-700">{{ .Page.Paid }}</p></div>
+    <div class="rounded-xl border border-slate-soft bg-white p-5 shadow-card"><p class="text-xs font-bold uppercase tracking-wider text-slate-muted">Collected</p><p class="mt-2 text-3xl font-black">RWF {{ .Page.CollectedFmt }}</p></div>
+  </div>
+
+  <form method="post" action="/admin/registrars" class="grid gap-3 rounded-xl border border-slate-soft bg-white p-5 shadow-card sm:grid-cols-[1fr_1fr_auto] sm:items-end">
+    <input type="hidden" name="csrf" value="{{ .CSRF }}" />
+    <label><span class="mb-1.5 block text-xs font-bold text-slate-muted">Team member name</span><input name="name" required maxlength="120" class="min-h-11 w-full rounded-md border-slate-soft" placeholder="Jean Uwimana" /></label>
+    <label><span class="mb-1.5 block text-xs font-bold text-slate-muted">Phone (optional)</span><input name="phone" inputmode="tel" maxlength="30" class="min-h-11 w-full rounded-md border-slate-soft" placeholder="0788 123 456" /></label>
+    <button class="min-h-11 rounded-md bg-brand-600 px-5 text-sm font-black text-white hover:bg-brand-700">Generate code</button>
+  </form>
+
+  <div class="overflow-hidden rounded-xl border border-slate-soft bg-white shadow-card">
+    <div class="overflow-x-auto">
+      <table class="min-w-full text-left text-sm">
+        <thead class="bg-slate-bg text-[10px] font-black uppercase tracking-wider text-slate-muted"><tr><th class="px-4 py-3">Code</th><th class="px-4 py-3">Team member</th><th class="px-4 py-3 text-right">Registered</th><th class="px-4 py-3 text-right">Paid</th><th class="px-4 py-3 text-right">Collected</th><th class="px-4 py-3 text-right">Status</th></tr></thead>
+        <tbody class="divide-y divide-slate-soft">
+          {{ range .Page.Rows }}
+          <tr>
+            <td class="px-4 py-4"><button type="button" onclick="navigator.clipboard && navigator.clipboard.writeText('{{ .Code }}')" title="Copy code" class="rounded-lg bg-slate-deep px-3 py-2 font-mono text-lg font-black tracking-[.18em] text-white">{{ .Code }}</button></td>
+            <td class="px-4 py-4"><strong class="block">{{ .Name }}</strong>{{ if .Phone }}<span class="mt-0.5 block text-xs text-slate-muted">{{ .Phone }}</span>{{ end }}</td>
+            <td class="px-4 py-4 text-right text-lg font-black">{{ .Registrations }}</td>
+            <td class="px-4 py-4 text-right text-lg font-black text-emerald-700">{{ .Paid }}</td>
+            <td class="px-4 py-4 text-right font-bold">RWF {{ .CollectedFmt }}</td>
+            <td class="px-4 py-4 text-right"><form method="post" action="/admin/registrars/{{ .ID }}/status"><input type="hidden" name="csrf" value="{{ $.CSRF }}" /><input type="hidden" name="active" value="{{ if .Active }}0{{ else }}1{{ end }}" /><button class="rounded-full px-3 py-1.5 text-xs font-black {{ if .Active }}bg-emerald-100 text-emerald-800{{ else }}bg-slate-bg text-slate-muted{{ end }}">{{ if .Active }}Active{{ else }}Inactive{{ end }}</button></form></td>
+          </tr>
+          {{ else }}<tr><td colspan="6" class="px-5 py-10 text-center text-slate-muted">No registration codes yet. The first code generated will be 001.</td></tr>{{ end }}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+{{ end }}

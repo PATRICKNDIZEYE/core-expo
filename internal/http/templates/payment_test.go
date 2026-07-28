@@ -16,14 +16,15 @@ func TestPaymentRendersStarterBeforeClosedOptionalMediaPackages(t *testing.T) {
 		t.Fatalf("Load: %v", err)
 	}
 	data := view.New("Payment", map[string]any{
-		"Paid":     nil,
-		"Latest":   nil,
-		"ShowForm": true,
-		"Enabled":  true,
-		"IsRITF":   true,
-		"Packages": payments.RITFPackages,
-		"Phone":    "0788000000",
-		"Email":    "",
+		"Paid":            nil,
+		"Latest":          nil,
+		"ShowForm":        true,
+		"Enabled":         true,
+		"IsRITF":          true,
+		"Packages":        payments.RITFPackages,
+		"SelectedPackage": payments.RITFPackages[0],
+		"Phone":           "0788000000",
+		"Email":           "",
 	})
 	data.Layout = "checkout"
 	data.Lang = "en"
@@ -115,5 +116,43 @@ func TestPaymentRendersBoostOnlyForActiveExhibitor(t *testing.T) {
 	}
 	if strings.Contains(html, "value=\"starter\"") {
 		t.Fatal("active exhibitor boost checkout must not offer another visibility package")
+	}
+}
+
+func TestPaymentOpensAndSelectsCarriedKTPackage(t *testing.T) {
+	registry, err := Load()
+	if err != nil {
+		t.Fatalf("Load: %v", err)
+	}
+	selected := payments.RITFPackages[4] // Gold
+	data := view.New("Payment", map[string]any{
+		"Paid": nil, "Latest": nil, "ShowForm": true, "Enabled": true,
+		"IsRITF": true, "Packages": payments.RITFPackages,
+		"SelectedPackage": selected, "Phone": "0788000000", "Email": "",
+	})
+	data.Layout = "checkout"
+	data.Lang = "en"
+	data.CSRF = "test-csrf"
+	data.LangURL = map[string]string{"rw": "?lang=rw", "en": "?lang=en", "fr": "?lang=fr"}
+
+	var rendered bytes.Buffer
+	if err := registry.Render(&rendered, "my_pay", data); err != nil {
+		t.Fatalf("Render: %v", err)
+	}
+	html := rendered.String()
+	for _, want := range []string{
+		"packageCode:'gold'",
+		"packageName:'Gold'",
+		"baseAmount:3500000",
+		`<details x-ref="ktPackages" @toggle="ktOpen=$el.open" open`,
+		`value="gold"`,
+	} {
+		if !strings.Contains(html, want) {
+			t.Errorf("carried Gold package render is missing %q", want)
+		}
+	}
+	goldAt := strings.Index(html, `value="gold"`)
+	if goldAt < 0 || !strings.Contains(html[goldAt:goldAt+500], "checked") {
+		t.Fatal("carried Gold package radio is not selected")
 	}
 }

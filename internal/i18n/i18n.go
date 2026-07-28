@@ -461,6 +461,23 @@ var messages = map[string]map[string]string{
 	"reg.optional":        {"en": "optional", "rw": "si itegeko", "fr": "facultatif"},
 	"reg.country":         {"en": "Country", "rw": "Igihugu", "fr": "Pays"},
 	"reg.pw_show":         {"en": "Show password", "rw": "Erekana ijambo ry'ibanga", "fr": "Afficher le mot de passe"},
+	"reg.stand":           {"en": "Your RITF stand", "rw": "Sitandi yawe muri RITF", "fr": "Votre stand RITF"},
+	"reg.stand_ph":        {"en": "Search by stand code or zone", "rw": "Shakisha kode ya sitandi cyangwa agace", "fr": "Rechercher par code ou zone"},
+	"reg.stand_none":      {"en": "I will add my stand later", "rw": "Nzashyiraho sitandi nyuma", "fr": "J’ajouterai mon stand plus tard"},
+	"reg.stand_help":      {"en": "Choose the physical stand already assigned to your business.", "rw": "Hitamo sitandi yahawe ubucuruzi bwawe.", "fr": "Choisissez le stand physique déjà attribué à votre entreprise."},
+
+	// ---- public audience gateway ----
+	"audience.language":      {"en": "Choose language", "rw": "Hitamo ururimi", "fr": "Choisir la langue"},
+	"audience.eyebrow":       {"en": "Welcome to Expo Rwanda 2026", "rw": "Murakaza neza muri Expo Rwanda 2026", "fr": "Bienvenue à Expo Rwanda 2026"},
+	"audience.h":             {"en": "Are you an exhibitor or a visitor?", "rw": "Uri umumurikabikorwa cyangwa umushyitsi?", "fr": "Êtes-vous exposant ou visiteur ?"},
+	"audience.sub":           {"en": "Choose what brings you here and we will take you straight to the right experience.", "rw": "Hitamo icyakuzanye, duhite tukujyana aho ushaka.", "fr": "Choisissez votre parcours et accédez directement à l’espace qui vous convient."},
+	"audience.exhibitor_h":   {"en": "I am an exhibitor", "rw": "Ndi umumurikabikorwa", "fr": "Je suis exposant"},
+	"audience.exhibitor_sub": {"en": "Create or manage your YoExpoGuide visibility, products and Expo offers.", "rw": "Fungura cyangwa ucunge urutonde rwawe kuri YoExpoGuide, ibicuruzwa na promosiyo.", "fr": "Créez ou gérez votre visibilité YoExpoGuide, vos produits et vos offres Expo."},
+	"audience.exhibitor_cta": {"en": "Continue as exhibitor", "rw": "Komeza nk’umumurikabikorwa", "fr": "Continuer comme exposant"},
+	"audience.visitor_h":     {"en": "I am a visitor", "rw": "Ndi umushyitsi", "fr": "Je suis visiteur"},
+	"audience.visitor_sub":   {"en": "Open the interactive RITF guide to find stands, directions, promotions and services.", "rw": "Fungura ikarita ya RITF ushakishe sitandi, inzira, promosiyo na serivisi.", "fr": "Ouvrez le guide interactif RITF pour trouver les stands, itinéraires, promotions et services."},
+	"audience.visitor_cta":   {"en": "Open the visitor guide", "rw": "Fungura porogaramu y’abashyitsi", "fr": "Ouvrir le guide visiteur"},
+	"audience.continue":      {"en": "Continue browsing this page", "rw": "Komeza urebe iyi paji", "fr": "Continuer sur cette page"},
 
 	// ---- OTP verification ----
 	"otp.kicker":      {"en": "Verification", "rw": "Kwemeza", "fr": "Vérification"},
@@ -743,6 +760,9 @@ var messages = map[string]map[string]string{
 	"ob.kt_starter":           {"en": "Kigali Today Starter", "rw": "Kigali Today Starter", "fr": "Kigali Today Starter"},
 	"ob.pay_cta":              {"en": "Continue to secure payment", "rw": "Komeza ku kwishyura kwizewe", "fr": "Continuer vers le paiement sécurisé"},
 	"ob.payment_note":         {"en": "You will see the exact package and amount before confirming payment.", "rw": "Urabona paketi n'amafaranga nyayo mbere yo kwemeza ubwishyu.", "fr": "Vous verrez la formule et le montant exacts avant de confirmer le paiement."},
+	"ob.agent_label":          {"en": "Registration team code", "rw": "Kode y’uwagufashije kwiyandikisha", "fr": "Code de l’agent d’inscription"},
+	"ob.agent_help":           {"en": "Optional — enter the three-digit code if a team member registered you.", "rw": "Si itegeko — andika kode y’imibare itatu niba hari uwagufashije kwiyandikisha.", "fr": "Facultatif — saisissez le code à trois chiffres si un agent vous a inscrit."},
+	"ob.agent_invalid":        {"en": "That registration team code is not active. Check the three digits or leave it empty.", "rw": "Iyo kode ntikora. Ongera urebe imibare itatu cyangwa ubireke.", "fr": "Ce code d’agent n’est pas actif. Vérifiez les trois chiffres ou laissez le champ vide."},
 	"ob.continue":             {"en": "Save and continue", "rw": "Bika ukomeze", "fr": "Enregistrer et continuer"},
 	"ob.back":                 {"en": "Back", "rw": "Subira inyuma", "fr": "Retour"},
 	"ob.flow_navigation":      {"en": "Registration navigation", "rw": "Kuyobora mu kwiyandikisha", "fr": "Navigation d'inscription"},

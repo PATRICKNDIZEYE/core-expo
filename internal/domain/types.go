@@ -162,13 +162,33 @@ type Exhibitor struct {
 
 // OnboardingState persists the exhibitor's guided first-login progress.
 type OnboardingState struct {
-	ExhibitorID    uuid.UUID
-	CurrentStep    int
-	LogoSkipped    bool
-	ProductSkipped bool
-	CompletedAt    *time.Time
-	CreatedAt      time.Time
-	UpdatedAt      time.Time
+	ExhibitorID         uuid.UUID
+	CurrentStep         int
+	LogoSkipped         bool
+	ProductSkipped      bool
+	SelectedPackageCode string
+	CompletedAt         *time.Time
+	CreatedAt           time.Time
+	UpdatedAt           time.Time
+}
+
+// RegistrationAgent is a field representative who helped an exhibitor
+// register. Code is the public zero-padded form of ID (001, 002, …).
+type RegistrationAgent struct {
+	ID        int64
+	Code      string
+	ExpoID    string
+	Name      string
+	Phone     string
+	Active    bool
+	CreatedAt time.Time
+}
+
+type RegistrationAgentReport struct {
+	RegistrationAgent
+	Registrations int64
+	Paid          int64
+	CollectedRWF  int64
 }
 
 // PublicExhibitor is the joined shape returned to visitors.

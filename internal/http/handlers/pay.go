@@ -38,6 +38,7 @@ type myPayData struct {
 	VisibilityActive bool
 	Boost            *domain.DealBoostOrder
 	BoostFmt         string
+	SelectedPackage  payments.ExhibitorPackage
 }
 
 func (d *Deps) visibilityCheckout(ctx context.Context, e domain.Exhibitor) (bool, *domain.DealBoostOrder) {
@@ -76,6 +77,12 @@ func (d *Deps) MyPay(w http.ResponseWriter, r *http.Request) {
 	}
 	if data.IsRITF {
 		data.Packages = payments.RITFPackages
+		data.SelectedPackage, _ = payments.RITFPackage("starter")
+		if state, err := d.DB.Onboarding.State(r.Context(), e.ID); err == nil {
+			if selected, ok := payments.RITFPackage(state.SelectedPackageCode); ok {
+				data.SelectedPackage = selected
+			}
+		}
 	}
 	if p, err := d.DB.Payments.LatestByUser(r.Context(), sess.UserID, expo.ID); err == nil {
 		data.Latest = &p
@@ -136,6 +143,9 @@ func (d *Deps) MyPaySubmit(w http.ResponseWriter, r *http.Request) {
 		amount = pkg.AmountRWF
 		packageCode = pkg.Code
 		packageName = pkg.Name
+		if err := d.DB.Onboarding.SetSelectedPackage(r.Context(), e.ID, pkg.Code); err != nil {
+			d.Log.Error("save checkout package", "exhibitor", e.ID, "package", pkg.Code, "err", err)
+		}
 	}
 	if boost != nil {
 		amount += boost.TotalRWF

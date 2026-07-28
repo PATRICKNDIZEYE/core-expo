@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"sort"
 	"strconv"
@@ -9,6 +10,8 @@ import (
 	"time"
 
 	"github.com/patrickndizeye/expo-hub/internal/domain"
+	"github.com/patrickndizeye/expo-hub/internal/i18n"
+	"github.com/patrickndizeye/expo-hub/internal/payments"
 )
 
 // The yoInfo feed: exhibitor offers exposed as read-only JSON in the same
@@ -75,6 +78,52 @@ func offerContactURL(o domain.PublicOffer) string {
 	return ""
 }
 
+func ktPackagePosts(base, lang string) []yoInfoPost {
+	posts := make([]yoInfoPost, 0, len(payments.RITFPackages)-1)
+	now := time.Now()
+	for i, pkg := range payments.RITFPackages {
+		if pkg.Code == "starter" {
+			continue
+		}
+		copy := pkg.Details[lang]
+		if copy.Summary == "" {
+			copy = pkg.Details["en"]
+		}
+		content := fmt.Sprintf("RWF %s · %s", pkg.PriceFmt, copy.Summary)
+		body := copy.Summary
+		if copy.Foundation != "" {
+			body += "\n\n" + copy.Foundation
+		}
+		if len(copy.Includes) > 0 {
+			body += "\n\n• " + strings.Join(copy.Includes, "\n• ")
+		}
+		title := pkg.Name
+		imageURL := base + "/static/img/kigali-today.webp"
+		registerURL := fmt.Sprintf("%s/register?expo=ritf&package=%s&lang=%s", base, pkg.Code, lang)
+		p := yoInfoPost{
+			ID:         "kt-package-" + pkg.Code,
+			Kind:       "deal",
+			CTAType:    "register",
+			Title:      &title,
+			Content:    content,
+			Body:       body,
+			ImageURL:   &imageURL,
+			Author:     yoInfoAuthor{ID: "kigali-today", Name: "Kigali Today · YoExpoGuide"},
+			Tags:       []yoInfoTag{{}},
+			Links:      []yoInfoLink{},
+			ContactURL: registerURL,
+			Badge:      "RITF 2026",
+			Accent:     "gold",
+			CreatedAt:  now.Add(-time.Duration(i) * time.Minute),
+			Promoted:   true,
+		}
+		p.Tags[0].Tag.Name = "deal"
+		p.Tags[0].Tag.Label = "KT Package"
+		posts = append(posts, p)
+	}
+	return posts
+}
+
 // YoInfoPosts is GET /api/yoinfo/posts?expo=ritf — public, CORS-open.
 func (d *Deps) YoInfoPosts(w http.ResponseWriter, r *http.Request) {
 	expoID := r.URL.Query().Get("expo")
@@ -110,6 +159,7 @@ func (d *Deps) YoInfoPosts(w http.ResponseWriter, r *http.Request) {
 		promoted = map[int]bool{}
 	}
 	base := publicBaseURL(r)
+	lang := i18n.Resolve(r)
 	abs := func(u string) *string {
 		if u == "" {
 			return nil
@@ -203,6 +253,9 @@ func (d *Deps) YoInfoPosts(w http.ResponseWriter, r *http.Request) {
 		posts = append(posts, p)
 	}
 	sort.SliceStable(posts, func(i, j int) bool { return posts[i].CreatedAt.After(posts[j].CreatedAt) })
+	if expoID == "ritf" {
+		posts = append(ktPackagePosts(base, lang), posts...)
+	}
 	w.Header().Set("Cache-Control", "public, max-age=120")
 	_ = json.NewEncoder(w).Encode(posts)
 }

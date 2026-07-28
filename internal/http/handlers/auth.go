@@ -20,7 +20,9 @@ import (
 	"github.com/patrickndizeye/expo-hub/internal/auth"
 	"github.com/patrickndizeye/expo-hub/internal/db"
 	"github.com/patrickndizeye/expo-hub/internal/domain"
+	"github.com/patrickndizeye/expo-hub/internal/http/view"
 	"github.com/patrickndizeye/expo-hub/internal/notify"
+	"github.com/patrickndizeye/expo-hub/internal/payments"
 )
 
 // --- forms shape ---
@@ -46,6 +48,9 @@ type registerPage struct {
 	Countries   []domain.Country
 	DealToken   string
 	Deal        *domain.DealDraft
+	StandCode   string
+	BoothOpts   []view.Option
+	PackageCode string
 }
 
 type verifyPage struct {
@@ -303,10 +308,35 @@ func (d *Deps) RegisterForm(w http.ResponseWriter, r *http.Request) {
 	if deal != nil {
 		business = deal.BusinessName
 	}
+	packageCode := registrationPackage(r.URL.Query().Get("package"))
 	d.RenderWith(w, r, "register", "Register", registerPage{
 		Expo: sel, Expos: expos, Locked: true, Country: "RW", Countries: domain.Countries, Business: business,
 		Deal: deal, DealToken: dealToken,
+		BoothOpts: d.registrationBoothOptions(r.Context(), sel), PackageCode: packageCode,
 	}, "auth", nil)
+}
+
+func registrationPackage(raw string) string {
+	raw = strings.TrimSpace(raw)
+	if _, ok := payments.RITFPackage(raw); ok {
+		return raw
+	}
+	return "starter"
+}
+
+func (d *Deps) registrationBoothOptions(ctx context.Context, expoID string) []view.Option {
+	booths, err := d.DB.Venue.ListAvailableBooths(ctx, expoID)
+	if err != nil {
+		return nil
+	}
+	opts := make([]view.Option, 0, len(booths))
+	for _, booth := range booths {
+		opts = append(opts, view.Option{
+			Value: booth.Code,
+			Label: fmt.Sprintf("%s · Stand %s", booth.ZoneID, booth.Code),
+		})
+	}
+	return opts
 }
 
 func (d *Deps) dealDraftForRegistration(ctx context.Context, raw string) (*domain.DealDraft, string) {
@@ -337,6 +367,8 @@ func (d *Deps) RegisterSubmit(w http.ResponseWriter, r *http.Request) {
 	locked := true
 	rawDealToken := strings.TrimSpace(r.PostFormValue("deal"))
 	deal, dealToken := d.dealDraftForRegistration(r.Context(), rawDealToken)
+	standCode := strings.TrimSpace(r.PostFormValue("stand_code"))
+	packageCode := registrationPackage(r.PostFormValue("package"))
 	if !domain.ValidCountry(country) {
 		country = "RW"
 	}
@@ -351,6 +383,8 @@ func (d *Deps) RegisterSubmit(w http.ResponseWriter, r *http.Request) {
 			Expo: expoID, Expos: expos, Locked: locked,
 			Countries: domain.Countries,
 			Deal:      deal, DealToken: dealToken,
+			StandCode: standCode, BoothOpts: d.registrationBoothOptions(r.Context(), expoID),
+			PackageCode: packageCode,
 		}, "auth", nil)
 	}
 	if rawDealToken != "" && deal == nil {
@@ -444,6 +478,16 @@ func (d *Deps) RegisterSubmit(w http.ResponseWriter, r *http.Request) {
 			ex.WhatsApp = upd.WhatsApp
 		}
 	}
+	if standCode != "" {
+		if err := d.DB.Exhibitors.ClaimAvailableBooth(r.Context(), ex.ID, expoID, standCode); err != nil {
+			d.Log.Info("registration stand unavailable", "stand", standCode, "err", err)
+			if cleanupErr := d.DB.Users.Delete(r.Context(), u.ID); cleanupErr != nil {
+				d.Log.Error("rollback registration after stand conflict", "user", u.ID, "err", cleanupErr)
+			}
+			fail("That stand was just selected by another exhibitor. Choose another available stand.")
+			return
+		}
+	}
 	if deal != nil {
 		if derr := d.DB.DealDrafts.Claim(r.Context(), deal.Token, ex.ID); derr != nil {
 			d.Log.Error("claim registration deal draft", "draft", deal.Token, "exhibitor", ex.ID, "err", derr)
@@ -453,6 +497,11 @@ func (d *Deps) RegisterSubmit(w http.ResponseWriter, r *http.Request) {
 			fail("We could not attach your saved offer. Your offer is still safe; please submit registration again.")
 			return
 		}
+	}
+	if _, err := d.DB.Onboarding.State(r.Context(), ex.ID); err != nil {
+		d.Log.Error("create onboarding state", "exhibitor", ex.ID, "err", err)
+	} else if err := d.DB.Onboarding.SetSelectedPackage(r.Context(), ex.ID, packageCode); err != nil {
+		d.Log.Error("save selected package", "exhibitor", ex.ID, "package", packageCode, "err", err)
 	}
 	// Phone-only accounts can't receive an email code — they're verified on
 	// the spot and go straight to their dashboard.

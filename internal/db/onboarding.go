@@ -29,17 +29,26 @@ func (r *OnboardingRepo) State(ctx context.Context, exhibitorID uuid.UUID) (doma
 	}
 	err = r.Pool.QueryRow(ctx, `
 		SELECT exhibitor_id, current_step, logo_skipped, product_skipped,
-		       completed_at, created_at, updated_at
+		       selected_package_code, completed_at, created_at, updated_at
 		FROM exhibitor_onboarding
 		WHERE exhibitor_id = $1`, exhibitorID,
 	).Scan(
 		&state.ExhibitorID, &state.CurrentStep, &state.LogoSkipped,
-		&state.ProductSkipped, &state.CompletedAt, &state.CreatedAt, &state.UpdatedAt,
+		&state.ProductSkipped, &state.SelectedPackageCode, &state.CompletedAt,
+		&state.CreatedAt, &state.UpdatedAt,
 	)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return state, ErrNotFound
 	}
 	return state, err
+}
+
+func (r *OnboardingRepo) SetSelectedPackage(ctx context.Context, exhibitorID uuid.UUID, code string) error {
+	_, err := r.Pool.Exec(ctx, `
+		UPDATE exhibitor_onboarding
+		SET selected_package_code = $2, updated_at = now()
+		WHERE exhibitor_id = $1`, exhibitorID, code)
+	return err
 }
 
 // Advance only moves forwards, so duplicate submissions and back-button posts

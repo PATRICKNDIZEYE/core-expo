@@ -279,6 +279,41 @@ func (r *ExhibitorRepo) AssignBooth(ctx context.Context, exhibitorID uuid.UUID, 
 	return err
 }
 
+// ClaimAvailableBooth atomically connects a newly registered exhibitor to the
+// physical stand they already occupy. It never reserves or sells a stand; it
+// only succeeds while that stand is still unassigned in this expo.
+func (r *ExhibitorRepo) ClaimAvailableBooth(ctx context.Context, exhibitorID uuid.UUID, expoID, code string) error {
+	tx, err := r.Pool.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback(ctx)
+
+	var boothID int
+	err = tx.QueryRow(ctx, `
+		SELECT b.id
+		FROM booths b
+		WHERE b.expo_id=$1 AND lower(b.code)=lower($2)
+		  AND b.status='available'
+		  AND NOT EXISTS (
+		    SELECT 1 FROM exhibitor_booths eb WHERE eb.booth_id=b.id
+		  )
+		FOR UPDATE`, expoID, code).Scan(&boothID)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return ErrConflict
+	}
+	if err != nil {
+		return err
+	}
+
+	if _, err := tx.Exec(ctx, `
+		INSERT INTO exhibitor_booths (booth_id, exhibitor_id)
+		VALUES ($1,$2)`, boothID, exhibitorID); err != nil {
+		return ErrConflict
+	}
+	return tx.Commit(ctx)
+}
+
 func (r *ExhibitorRepo) UnassignBooth(ctx context.Context, exhibitorID uuid.UUID) error {
 	_, err := r.Pool.Exec(ctx, `DELETE FROM exhibitor_booths WHERE exhibitor_id = $1`, exhibitorID)
 	return err

@@ -31,6 +31,7 @@
           {{ template "sidebar_link" (dict "path" "/admin"                "label" (t .Lang "nav.overview")   "current" .Path "icon" "grid") }}
           {{ template "sidebar_link" (dict "path" "/admin/exhibitors"     "label" (t .Lang "nav.exhibitors") "current" .Path "icon" "users") }}
           {{ template "sidebar_link" (dict "path" "/admin/payments"       "label" (t .Lang "nav.payments")   "current" .Path "icon" "card") }}
+          {{ template "sidebar_link" (dict "path" "/admin/registrars"     "label" "Registration team"        "current" .Path "icon" "users") }}
           {{ template "sidebar_link" (dict "path" "/admin/boosts"         "label" "Deal boosts"               "current" .Path "icon" "zap") }}
           {{ template "sidebar_link" (dict "path" "/admin/booths"         "label" (t .Lang "nav.booths")     "current" .Path "icon" "layout") }}
           {{ template "sidebar_link" (dict "path" "/admin/booths/plan"    "label" (t .Lang "nav.floorplan")  "current" .Path "icon" "map") }}

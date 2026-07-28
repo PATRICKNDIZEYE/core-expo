@@ -13,6 +13,7 @@ import (
 	"github.com/patrickndizeye/expo-hub/internal/db"
 	"github.com/patrickndizeye/expo-hub/internal/domain"
 	"github.com/patrickndizeye/expo-hub/internal/http/view"
+	"github.com/patrickndizeye/expo-hub/internal/payments"
 )
 
 const onboardingFinalStep = 5
@@ -34,6 +35,8 @@ type onboardingData struct {
 	SubcatSel    string
 	ProductCount int
 	Paid         bool
+	ReferralCode string
+	Package      payments.ExhibitorPackage
 }
 
 func onboardingDisplayStep(raw string, furthest int) int {
@@ -188,10 +191,16 @@ func (d *Deps) MyOnboarding(w http.ResponseWriter, r *http.Request) {
 	if paid {
 		progress = 100
 	}
+	referralCode, _ := d.DB.Referrals.CodeForExhibitor(r.Context(), e.ID)
+	pkg, ok := payments.RITFPackage(state.SelectedPackageCode)
+	if !ok {
+		pkg, _ = payments.RITFPackage("starter")
+	}
 	d.RenderWith(w, r, "my_onboarding", "ob.title", onboardingData{
 		E: e, ContactName: u.DisplayName, State: state,
 		Step: displayStep, FurthestStep: state.CurrentStep, Progress: progress, Steps: onboardingSteps(),
 		SubcatOpts: opts, SubcatSel: sel, ProductCount: len(products), Paid: paid,
+		ReferralCode: referralCode, Package: pkg,
 	}, "onboarding", nil)
 }
 
@@ -364,4 +373,30 @@ func (d *Deps) MyOnboardingProductSkip(w http.ResponseWriter, r *http.Request) {
 		_ = d.DB.Onboarding.SkipProduct(r.Context(), e.ID)
 	}
 	d.RedirectFlash(w, r, "/my/onboarding?step=5", "ob.skipped")
+}
+
+func (d *Deps) MyOnboardingReferral(w http.ResponseWriter, r *http.Request) {
+	e, err := d.currentExhibitor(r)
+	if err != nil {
+		http.Error(w, "profile not found", http.StatusInternalServerError)
+		return
+	}
+	if err := r.ParseForm(); err != nil {
+		http.Error(w, "bad form", http.StatusBadRequest)
+		return
+	}
+	code := strings.TrimSpace(r.PostFormValue("registration_code"))
+	if code != "" {
+		agent, err := d.DB.Referrals.ActiveByCode(r.Context(), e.ExpoID, code)
+		if err != nil {
+			d.RedirectFlash(w, r, "/my/onboarding?step=5", "ob.agent_invalid")
+			return
+		}
+		if err := d.DB.Referrals.SetExhibitorAgent(r.Context(), e.ID, agent.ID); err != nil {
+			d.Log.Error("save registration referral", "exhibitor", e.ID, "err", err)
+			http.Error(w, "server error", http.StatusInternalServerError)
+			return
+		}
+	}
+	http.Redirect(w, r, "/my/pay?onboarding=1", http.StatusSeeOther)
 }

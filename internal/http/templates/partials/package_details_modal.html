@@ -71,7 +71,7 @@
         </div>
 
         <button type="button"
-                @click="packageCode='{{ .Code }}';packageName='{{ .Name }}';price='{{ .PriceFmt }}';vatRate={{ .VATRate }};vat='{{ .VATFmt }}';amount='{{ .AmountFmt }}';{{ if eq .Code "starter" }}ktOpen=false;$refs.ktPackages.open=false;{{ else }}ktOpen=true;$refs.ktPackages.open=true;{{ end }}detailsOpen=false;$nextTick(() => detailsTrigger && detailsTrigger.focus())"
+                @click="packageCode='{{ .Code }}';packageName='{{ .Name }}';price='{{ .PriceFmt }}';vatRate={{ .VATRate }};vat='{{ .VATFmt }}';baseAmount={{ .AmountRWF }};{{ if eq .Code "starter" }}ktOpen=false;$refs.ktPackages.open=false;{{ else }}ktOpen=true;$refs.ktPackages.open=true;{{ end }}detailsOpen=false;$nextTick(() => detailsTrigger && detailsTrigger.focus())"
                 class="mt-7 flex min-h-12 w-full items-center justify-center rounded-xl bg-slate-deep px-5 py-3 text-sm font-black text-white transition hover:bg-black focus:outline-none focus:ring-2 focus:ring-brand-500 focus:ring-offset-2">
           {{ t $.Lang "pay.select_package" }}
         </button>
