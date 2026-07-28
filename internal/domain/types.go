@@ -223,8 +223,9 @@ type Offer struct {
 	CreatedAt   time.Time
 }
 
-// DealDraft is a short-lived offer composed before a YoExpoGuide visibility
-// account exists. It is never public; account creation attaches it to offers.
+// DealDraft is an offer composed before a YoExpoGuide visibility account
+// exists. Unpaid drafts remain private; a paid distribution order makes its
+// deal public immediately, and account creation later attaches it to offers.
 type DealDraft struct {
 	Token              uuid.UUID
 	ExpoID             string
@@ -240,6 +241,22 @@ type DealDraft struct {
 	CreatedAt          time.Time
 	ExpiresAt          time.Time
 	BoostChannels      []string
+}
+
+// PublicDealDraft is the visitor-safe portion of a paid, unclaimed draft.
+// It deliberately contains no purchaser contact or payment data. Once the
+// customer claims it through an account it leaves this shape and is exposed as
+// their normal PublicOffer instead.
+type PublicDealDraft struct {
+	Token        uuid.UUID
+	BusinessName string
+	Body         string
+	Details      string
+	ImageURL     string
+	Badge        string
+	Accent       string
+	ValidUntil   *time.Time
+	PublishedAt  time.Time
 }
 
 // DealBoostOrder is a frozen quote for paid distribution of one QR-funnel

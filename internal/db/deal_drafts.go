@@ -89,6 +89,44 @@ func (r *DealDraftRepo) OpenByToken(ctx context.Context, token uuid.UUID) (domai
 	return d, err
 }
 
+// ListPaidUnclaimed returns the public content of drafts whose distribution
+// was paid for but whose author has not yet completed account registration.
+// Payment is the publication decision for this public funnel: a later claim
+// converts the draft into an offer, at which point this query stops returning
+// it and the normal published-offer query takes over.
+//
+// Draft expiry only limits how long a token can be claimed. It must not make a
+// paid promotion disappear from the visitor feed; the selected valid-until
+// date is the visitor-facing expiry instead.
+func (r *DealDraftRepo) ListPaidUnclaimed(ctx context.Context, expoID string, limit int) ([]domain.PublicDealDraft, error) {
+	rows, err := r.Pool.Query(ctx, `
+		SELECT d.token, d.business_name, d.body, d.details, d.image_url, d.badge,
+		       d.accent, d.valid_until, COALESCE(o.paid_at, o.created_at)
+		FROM deal_drafts d
+		JOIN deal_boost_orders o ON o.draft_token = d.token
+		WHERE d.expo_id = $1
+		  AND d.claimed_at IS NULL
+		  AND o.payment_status = 'SUCCESS'
+		  AND (d.valid_until IS NULL OR d.valid_until >= CURRENT_DATE)
+		ORDER BY COALESCE(o.paid_at, o.created_at) DESC, d.token DESC
+		LIMIT $2`, expoID, limit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	out := make([]domain.PublicDealDraft, 0)
+	for rows.Next() {
+		var d domain.PublicDealDraft
+		if err := rows.Scan(&d.Token, &d.BusinessName, &d.Body, &d.Details, &d.ImageURL,
+			&d.Badge, &d.Accent, &d.ValidUntil, &d.PublishedAt); err != nil {
+			return nil, err
+		}
+		out = append(out, d)
+	}
+	return out, rows.Err()
+}
+
 // Claim converts a live draft into an offer for exhibitorID in one
 // transaction. SELECT FOR UPDATE makes scanning the same QR/token twice safe:
 // exactly one account can receive the offer.
