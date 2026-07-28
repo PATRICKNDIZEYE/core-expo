@@ -102,6 +102,7 @@ func (s *Server) Handler() http.Handler {
 	// QR codes, and visitor lead capture.
 	r.Get("/api/exhibitors", h.ApiExhibitors)
 	r.Get("/api/product-of-day", h.ApiProductOfDay)
+	r.Get("/api/packages", h.ApiPackages)
 	r.Post("/api/assistant", h.ApiAssistant)
 	r.Options("/api/assistant", h.ApiAssistantPreflight)
 	r.Get("/api/qr.svg", h.ApiStandQR)
