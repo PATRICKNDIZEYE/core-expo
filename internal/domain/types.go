@@ -322,8 +322,7 @@ type Lead struct {
 }
 
 // PublicOffer is an offer joined with the publishing exhibitor, as exposed on
-// the public yoInfo feed. Publication is not gated on approval; moderators
-// take offers down by hiding them.
+// the public yoInfo feed: only approved exhibitors appear.
 type PublicOffer struct {
 	ID          int
 	Body        string

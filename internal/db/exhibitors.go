@@ -669,16 +669,10 @@ func (r *ExhibitorRepo) DeleteOffer(ctx context.Context, id int, exhibitorID uui
 	return err
 }
 
-// ListPublishedOffers returns the expo's public deal feed, newest first:
-// every offer in the expo except those hidden by a moderator or already
-// expired. The image is the offer's own photo, falling back to the
-// exhibitor's first gallery photo, then the logo.
-//
-// Deliberately NOT gated on approval or payment. Deals reach visitors as soon
-// as they are posted, so moderation here is after the fact: an organiser takes
-// a bad offer down by hiding it (hidden_at), which this query still honours.
-// This differs from the exhibitor catalogue, where approval still gates a
-// business's public profile.
+// ListPublishedOffers returns the expo's public deal feed: offers by approved
+// exhibitors, regardless of payment status, newest first. Hidden (moderated)
+// and expired offers are excluded. The image is the offer's own photo,
+// falling back to the exhibitor's first gallery photo, then the logo.
 //
 // The booth join is a LEFT join on purpose: an exhibitor with no stand still
 // gets their deals published, just without a stand code to navigate to.
@@ -695,6 +689,7 @@ func (r *ExhibitorRepo) ListPublishedOffers(ctx context.Context, expoID string, 
 		LEFT JOIN exhibitor_booths eb ON eb.exhibitor_id = e.id
 		LEFT JOIN booths b ON b.id = eb.booth_id
 		WHERE e.expo_id = $1
+		  AND e.approved_at IS NOT NULL
 		  AND o.hidden_at IS NULL
 		  AND (o.valid_until IS NULL OR o.valid_until >= CURRENT_DATE)
 		ORDER BY o.created_at DESC, o.id DESC
