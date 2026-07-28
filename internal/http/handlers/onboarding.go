@@ -95,10 +95,15 @@ func nextOnboardingStep(e domain.Exhibitor, u domain.User, productCount int, sta
 }
 
 // exhibitorNeedsOnboarding is the single redirect decision used after login
-// and on the dashboard. Payment is the final completion gate.
+// and on the dashboard. A successful payment or an explicit organiser
+// approval both complete the access gate — an approved exhibitor must never
+// be bounced back into checkout just to reach their dashboard.
 func (d *Deps) exhibitorNeedsOnboarding(ctx context.Context, userID uuid.UUID) bool {
 	e, err := d.DB.Exhibitors.ByUserAndExpo(ctx, userID, consoleExpoID)
 	if err != nil {
+		return false
+	}
+	if e.ApprovedAt != nil {
 		return false
 	}
 	if _, err := d.DB.Payments.SuccessByUser(ctx, userID, e.ExpoID); err == nil {

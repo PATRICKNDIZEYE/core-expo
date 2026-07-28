@@ -50,10 +50,12 @@ func (d *Deps) MyPay(w http.ResponseWriter, r *http.Request) {
 	if data.IsRITF {
 		data.Packages = payments.RITFPackages
 	}
-	if p, err := d.DB.Payments.SuccessByUser(r.Context(), sess.UserID, expo.ID); err == nil {
-		data.Paid = &p
-		data.PaidFmt = fmtThousands(p.Amount)
-		data.PaidPackage = payments.PackageName(p.PackageCode)
+	if _, err := d.DB.Payments.SuccessByUser(r.Context(), sess.UserID, expo.ID); err == nil {
+		// Payment publishes the account, so the useful next screen is the
+		// exhibitor dashboard, not a receipt-shaped checkout page. Receipts
+		// remain available from the dashboard's payment area.
+		http.Redirect(w, r, "/my", http.StatusSeeOther)
+		return
 	} else if p, err := d.DB.Payments.LatestByUser(r.Context(), sess.UserID, expo.ID); err == nil {
 		data.Latest = &p
 	}
@@ -173,6 +175,11 @@ func (d *Deps) MyPayStatus(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	d.refreshPayment(r, &p)
+	if p.Status == payments.StatusSuccess {
+		w.Header().Set("HX-Redirect", "/my")
+		w.WriteHeader(http.StatusNoContent)
+		return
+	}
 	d.Render(w, r, "my_pay_status", "Payment", map[string]any{"P": p})
 }
 
@@ -181,6 +188,10 @@ func (d *Deps) MyPayReturn(w http.ResponseWriter, r *http.Request) {
 	sess := d.Session(r)
 	if p, err := d.DB.Payments.LatestByUser(r.Context(), sess.UserID, d.Expo(r).ID); err == nil {
 		d.refreshPayment(r, &p)
+		if p.Status == payments.StatusSuccess {
+			http.Redirect(w, r, "/my", http.StatusSeeOther)
+			return
+		}
 	}
 	http.Redirect(w, r, "/my/pay", http.StatusSeeOther)
 }
