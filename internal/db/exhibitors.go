@@ -392,7 +392,7 @@ func (r *ExhibitorRepo) AdminOne(ctx context.Context, id uuid.UUID) (AdminListRo
 		`SELECT e.id, e.user_id, e.name, e.slug,
 		        e.approved_at IS NOT NULL AS approved,
 		        to_char(e.submitted_at, 'YYYY-MM-DD HH24:MI') AS submitted,
-		        u.email, u.display_name, e.contact_role,
+		        COALESCE(u.email, ''), u.display_name, e.contact_role,
 		        b.code
 		 FROM exhibitors e
 		 JOIN users u ON u.id = e.user_id
@@ -411,7 +411,7 @@ func (r *ExhibitorRepo) ListAdmin(ctx context.Context, expoID string, limit, off
 		`SELECT e.id, e.user_id, e.name, e.slug,
 		        e.approved_at IS NOT NULL AS approved,
 		        to_char(e.submitted_at, 'YYYY-MM-DD HH24:MI') AS submitted,
-		        u.email, u.display_name, e.contact_role,
+		        COALESCE(u.email, ''), u.display_name, e.contact_role,
 		        b.code
 		 FROM exhibitors e
 		 JOIN users u ON u.id = e.user_id
