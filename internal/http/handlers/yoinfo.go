@@ -7,6 +7,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/patrickndizeye/expo-hub/internal/domain"
 )
 
 // The yoInfo feed: exhibitor offers exposed as read-only JSON in the same
@@ -43,6 +45,7 @@ type yoInfoPost struct {
 	Tags       []yoInfoTag  `json:"tags"`
 	Links      []yoInfoLink `json:"links"`
 	StandCode  string       `json:"standCode,omitempty"`
+	ContactURL string       `json:"contactUrl,omitempty"`
 	Badge      string       `json:"badge,omitempty"`
 	Accent     string       `json:"accent,omitempty"`
 	ValidUntil string       `json:"validUntil,omitempty"`
@@ -50,6 +53,26 @@ type yoInfoPost struct {
 	SourceURL  string       `json:"sourceUrl,omitempty"`
 	CreatedAt  time.Time    `json:"createdAt"`
 	Promoted   bool         `json:"promoted,omitempty"`
+}
+
+// offerContactURL picks the best way for a visitor to reach an exhibitor who
+// has no stand, preferring the channel most likely to get a reply. Only fields
+// the exhibitor published on their own public profile are used — never the
+// account email, which is a login credential rather than a contact address.
+func offerContactURL(o domain.PublicOffer) string {
+	if d := waDigits(o.WhatsApp); d != "" {
+		return "https://wa.me/" + d
+	}
+	if d := waDigits(o.Phone); d != "" {
+		return "tel:+" + d
+	}
+	if w := strings.TrimSpace(o.Website); w != "" {
+		if !strings.HasPrefix(w, "http://") && !strings.HasPrefix(w, "https://") {
+			w = "https://" + w
+		}
+		return w
+	}
+	return ""
 }
 
 // YoInfoPosts is GET /api/yoinfo/posts?expo=ritf — public, CORS-open.
@@ -104,22 +127,34 @@ func (d *Deps) YoInfoPosts(w http.ResponseWriter, r *http.Request) {
 		if content == "" {
 			content = o.Body
 		}
+		// Only promise a stand when there is one. Exhibitors listed without a
+		// booth still publish deals; the reader offers a way to reach them
+		// instead, and nothing at all when they left no public channel.
+		ctaType, contactURL := "stand", ""
+		if o.BoothCode == "" {
+			if contactURL = offerContactURL(o); contactURL != "" {
+				ctaType = "contact"
+			} else {
+				ctaType = "none"
+			}
+		}
 		p := yoInfoPost{
-			ID:        "offer-" + expoID + "-" + strconv.Itoa(o.ID),
-			Kind:      "deal",
-			CTAType:   "stand",
-			Title:     &title,
-			Content:   content,
-			Body:      content,
-			ImageURL:  abs(o.ImageURL),
-			Author:    yoInfoAuthor{ID: o.ExhibitorID.String(), Name: o.Exhibitor},
-			Tags:      []yoInfoTag{{}},
-			Links:     []yoInfoLink{},
-			StandCode: o.BoothCode,
-			Badge:     o.Badge,
-			Accent:    o.Accent,
-			CreatedAt: o.CreatedAt,
-			Promoted:  promoted[o.ID],
+			ID:         "offer-" + expoID + "-" + strconv.Itoa(o.ID),
+			Kind:       "deal",
+			CTAType:    ctaType,
+			ContactURL: contactURL,
+			Title:      &title,
+			Content:    content,
+			Body:       content,
+			ImageURL:   abs(o.ImageURL),
+			Author:     yoInfoAuthor{ID: o.ExhibitorID.String(), Name: o.Exhibitor},
+			Tags:       []yoInfoTag{{}},
+			Links:      []yoInfoLink{},
+			StandCode:  o.BoothCode,
+			Badge:      o.Badge,
+			Accent:     o.Accent,
+			CreatedAt:  o.CreatedAt,
+			Promoted:   promoted[o.ID],
 		}
 		if o.ValidUntil != nil {
 			p.ValidUntil = o.ValidUntil.Format("2006-01-02")

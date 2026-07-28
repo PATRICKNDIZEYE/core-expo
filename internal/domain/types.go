@@ -338,6 +338,11 @@ type PublicOffer struct {
 	LogoURL     string
 	ImageURL    string
 	BoothCode   string
+	// Public contact channels, used to reach exhibitors who have no stand to
+	// send a visitor to. Empty for exhibitors who published none.
+	WhatsApp string
+	Phone    string
+	Website  string
 }
 
 // YoInfoNews is organiser-published editorial content in the visitor feed.

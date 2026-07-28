@@ -673,6 +673,9 @@ func (r *ExhibitorRepo) DeleteOffer(ctx context.Context, id int, exhibitorID uui
 // exhibitors, regardless of payment status, newest first. Hidden (moderated)
 // and expired offers are excluded. The image is the offer's own photo,
 // falling back to the exhibitor's first gallery photo, then the logo.
+//
+// The booth join is a LEFT join on purpose: an exhibitor with no stand still
+// gets their deals published, just without a stand code to navigate to.
 func (r *ExhibitorRepo) ListPublishedOffers(ctx context.Context, expoID string, limit int) ([]domain.PublicOffer, error) {
 	rows, err := r.Pool.Query(ctx, `
 		SELECT o.id, o.body, o.details, o.badge, o.accent, o.valid_until, o.created_at,
@@ -680,7 +683,7 @@ func (r *ExhibitorRepo) ListPublishedOffers(ctx context.Context, expoID string, 
 		       COALESCE(NULLIF(o.image_url, ''),
 		                (SELECT i.url FROM exhibitor_images i
 		                 WHERE i.exhibitor_id = e.id ORDER BY i.sort_order, i.id LIMIT 1), e.logo_url),
-		       COALESCE(b.code, '')
+		       COALESCE(b.code, ''), e.whatsapp, e.phone, e.website
 		FROM offers o
 		JOIN exhibitors e ON e.id = o.exhibitor_id
 		LEFT JOIN exhibitor_booths eb ON eb.exhibitor_id = e.id
@@ -700,7 +703,7 @@ func (r *ExhibitorRepo) ListPublishedOffers(ctx context.Context, expoID string, 
 		var o domain.PublicOffer
 		if err := rows.Scan(&o.ID, &o.Body, &o.Details, &o.Badge, &o.Accent, &o.ValidUntil, &o.CreatedAt,
 			&o.ExhibitorID, &o.Exhibitor, &o.Slug, &o.Tagline, &o.LogoURL,
-			&o.ImageURL, &o.BoothCode); err != nil {
+			&o.ImageURL, &o.BoothCode, &o.WhatsApp, &o.Phone, &o.Website); err != nil {
 			return nil, err
 		}
 		out = append(out, o)
