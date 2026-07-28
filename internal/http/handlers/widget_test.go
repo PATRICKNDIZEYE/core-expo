@@ -86,6 +86,8 @@ func TestWidgetShipsVerticalFeedAndOfferMeasurement(t *testing.T) {
 		"promotionItems",
 		"promotionFeed",
 		`id: "product-" + featured.id`,
+		`item.presentation === "kt_package"`,
+		"yi-kt-package",
 	} {
 		if !strings.Contains(source, required) {
 			t.Errorf("widget is missing %q", required)

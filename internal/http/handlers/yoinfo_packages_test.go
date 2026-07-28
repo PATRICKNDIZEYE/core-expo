@@ -24,6 +24,12 @@ func TestKTPackagePostsLinkToCarriedRegistrationChoice(t *testing.T) {
 		if post.ImageURL == nil || *post.ImageURL == "" {
 			t.Fatalf("%s is missing its package artwork", post.ID)
 		}
+		if !strings.HasSuffix(*post.ImageURL, "/static/img/kt-exhibit-beyond.jpeg") {
+			t.Fatalf("%s artwork = %q, want the supplied KT campaign banner", post.ID, *post.ImageURL)
+		}
+		if post.Presentation != "kt_package" {
+			t.Fatalf("%s presentation = %q, want kt_package", post.ID, post.Presentation)
+		}
 	}
 }
 

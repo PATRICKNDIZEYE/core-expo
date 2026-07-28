@@ -54,8 +54,11 @@ type yoInfoPost struct {
 	ValidUntil string       `json:"validUntil,omitempty"`
 	SourceName string       `json:"sourceName,omitempty"`
 	SourceURL  string       `json:"sourceUrl,omitempty"`
-	CreatedAt  time.Time    `json:"createdAt"`
-	Promoted   bool         `json:"promoted,omitempty"`
+	// Presentation lets first-party readers give purpose-built campaign
+	// artwork the correct composition without guessing from its URL.
+	Presentation string    `json:"presentation,omitempty"`
+	CreatedAt    time.Time `json:"createdAt"`
+	Promoted     bool      `json:"promoted,omitempty"`
 }
 
 // offerContactURL picks the best way for a visitor to reach an exhibitor who
@@ -98,24 +101,25 @@ func ktPackagePosts(base, lang string) []yoInfoPost {
 			body += "\n\n• " + strings.Join(copy.Includes, "\n• ")
 		}
 		title := pkg.Name
-		imageURL := base + "/static/img/kigali-today.webp"
+		imageURL := base + "/static/img/kt-exhibit-beyond.jpeg"
 		registerURL := fmt.Sprintf("%s/register?expo=ritf&package=%s&lang=%s", base, pkg.Code, lang)
 		p := yoInfoPost{
-			ID:         "kt-package-" + pkg.Code,
-			Kind:       "deal",
-			CTAType:    "register",
-			Title:      &title,
-			Content:    content,
-			Body:       body,
-			ImageURL:   &imageURL,
-			Author:     yoInfoAuthor{ID: "kigali-today", Name: "Kigali Today · YoExpoGuide"},
-			Tags:       []yoInfoTag{{}},
-			Links:      []yoInfoLink{},
-			ContactURL: registerURL,
-			Badge:      "RITF 2026",
-			Accent:     "gold",
-			CreatedAt:  now.Add(-time.Duration(i) * time.Minute),
-			Promoted:   true,
+			ID:           "kt-package-" + pkg.Code,
+			Kind:         "deal",
+			CTAType:      "register",
+			Title:        &title,
+			Content:      content,
+			Body:         body,
+			ImageURL:     &imageURL,
+			Author:       yoInfoAuthor{ID: "kigali-today", Name: "Kigali Today · YoExpoGuide"},
+			Tags:         []yoInfoTag{{}},
+			Links:        []yoInfoLink{},
+			ContactURL:   registerURL,
+			Badge:        "RITF 2026",
+			Accent:       "gold",
+			Presentation: "kt_package",
+			CreatedAt:    now.Add(-time.Duration(i) * time.Minute),
+			Promoted:     true,
 		}
 		p.Tags[0].Tag.Name = "deal"
 		p.Tags[0].Tag.Label = "KT Package"
