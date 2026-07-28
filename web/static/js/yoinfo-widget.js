@@ -45,6 +45,8 @@
   storage(localStorage, "set", key + ":session", sessionID);
 
   function track(kind, meta, item) {
+    meta = meta || {};
+    if (item && item.title) meta.title = String(item.title).slice(0, 160);
     var payload = {kind: kind, expo: expo, session: sessionID, meta: meta || {}};
     var authorID = item && item.author && item.author.id || "";
     if (/^[0-9a-f]{8}-[0-9a-f-]{27}$/i.test(authorID)) payload.exhibitor = authorID;

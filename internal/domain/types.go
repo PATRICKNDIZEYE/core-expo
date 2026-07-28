@@ -501,4 +501,9 @@ type Event struct {
 	CategoryID  *int
 	Meta        map[string]any
 	OccurredAt  time.Time
+	NetworkHash []byte
+	DeviceType  string
+	OSFamily    string
+	Browser     string
+	Source      string
 }

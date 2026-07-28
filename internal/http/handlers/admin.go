@@ -241,6 +241,11 @@ type adminAnalyticsData struct {
 	TopCats   []db.CategoryRank
 	Terms     []db.SearchTerm
 	Hourly    []db.HourBucket
+	Devices   []db.DeviceRank
+	Sources   []db.SourceRank
+	First     []db.ActionRank
+	Widget    []db.WidgetRank
+	Recent    []db.RecentVisitor
 }
 
 func (d *Deps) AdminAnalytics(w http.ResponseWriter, r *http.Request) {
@@ -250,7 +255,13 @@ func (d *Deps) AdminAnalytics(w http.ResponseWriter, r *http.Request) {
 	cats, _ := d.DB.Analytics.TopCategories24h(r.Context(), expoID, 12)
 	terms, _ := d.DB.Analytics.TopSearchTerms24h(r.Context(), expoID, 25)
 	hourly, _ := d.DB.Analytics.TrafficByHour(r.Context(), expoID)
+	devices, _ := d.DB.Analytics.Devices24h(r.Context(), expoID)
+	sources, _ := d.DB.Analytics.Sources24h(r.Context(), expoID)
+	first, _ := d.DB.Analytics.FirstActions24h(r.Context(), expoID)
+	widget, _ := d.DB.Analytics.WidgetPerformance24h(r.Context(), expoID, 25)
+	recent, _ := d.DB.Analytics.RecentVisitors(r.Context(), expoID, 40)
 	d.RenderApp(w, r, "admin_analytics", "Analytics", adminAnalyticsData{
 		KPIs: kpis, TopBooths: top, TopCats: cats, Terms: terms, Hourly: hourly,
+		Devices: devices, Sources: sources, First: first, Widget: widget, Recent: recent,
 	})
 }

@@ -1,91 +1,216 @@
 {{ define "content" }}
 <section class="space-y-5">
-  <div>
-    <div class="text-[11px] uppercase tracking-widest text-slate-muted font-bold">Rolling 24 hours</div>
-    <h1 class="mt-1 text-xl font-black tracking-tight text-slate-ink">Analytics</h1>
-    <p class="text-sm text-slate-muted mt-0.5">Visitor demand across every stand, live from the event stream.</p>
-  </div>
-
-  <div class="grid gap-3 grid-cols-2 md:grid-cols-5">
-    {{ template "kpi_serious" (dict "label" "Sessions"         "val" .Page.KPIs.Sessions24h        "sub" "unique visitors") }}
-    {{ template "kpi_serious" (dict "label" "Events"           "val" .Page.KPIs.Events24h          "sub" "all interactions") }}
-    {{ template "kpi_serious" (dict "label" "Storefront views" "val" .Page.KPIs.StorefrontViews24h "sub" "stand pages opened") }}
-    {{ template "kpi_serious" (dict "label" "Directions"       "val" .Page.KPIs.Directions24h      "sub" "wayfinding requests") }}
-    {{ template "kpi_serious" (dict "label" "Searches"         "val" .Page.KPIs.Searches24h        "sub" "directory queries") }}
-  </div>
-
-  <div class="rounded-lg bg-white border border-slate-soft shadow-card">
-    <div class="px-5 py-4 border-b border-slate-soft">
-      <div class="text-xs uppercase tracking-widest text-slate-muted font-bold">Traffic by hour</div>
+  <div class="flex flex-wrap items-end justify-between gap-3">
+    <div>
+      <div class="text-[11px] uppercase tracking-widest text-slate-muted font-bold">Rolling 24 hours</div>
+      <h1 class="mt-1 text-xl font-black tracking-tight text-slate-ink">Visitor intelligence</h1>
+      <p class="text-sm text-slate-muted mt-0.5">QR traffic, visitor intent, map use and yoInfo widget performance.</p>
     </div>
-    {{ if .Page.Hourly }}
-    <table class="w-full text-sm">
-      <thead>
-        <tr class="text-[11px] uppercase tracking-widest text-slate-muted">
-          <th class="text-left px-5 py-2 font-bold">Hour</th>
-          <th class="text-right px-5 py-2 font-bold">Events</th>
-          <th class="text-right px-5 py-2 font-bold">Sessions</th>
-        </tr>
-      </thead>
-      <tbody class="divide-y divide-slate-soft">
-        {{ range .Page.Hourly }}
-        <tr class="hover:bg-slate-bg/60">
-          <td class="px-5 py-2 font-mono text-xs text-slate-ink">{{ .Bucket.Format "15:04" }}</td>
-          <td class="text-right px-5 py-2 font-semibold">{{ .Events }}</td>
-          <td class="text-right px-5 py-2 text-slate-muted">{{ .Sessions }}</td>
-        </tr>
+    <div class="flex items-center gap-2">
+      <span class="inline-flex items-center gap-1.5 rounded-full bg-state-success/10 px-3 py-1.5 text-xs font-bold text-state-success">
+        <span class="h-1.5 w-1.5 rounded-full bg-state-success animate-pulse"></span>
+        Live stream
+      </span>
+      <a href="/admin/analytics" class="rounded-md border border-slate-soft bg-white px-3 py-1.5 text-xs font-bold text-slate-ink hover:bg-slate-bg">Refresh totals</a>
+    </div>
+  </div>
+
+  <div class="grid gap-3 grid-cols-2 md:grid-cols-4 xl:grid-cols-8">
+    {{ template "kpi_serious" (dict "label" "Live now"         "val" .Page.KPIs.LiveSessions5m     "sub" "active in 5 min") }}
+    {{ template "kpi_serious" (dict "label" "Visitors"         "val" .Page.KPIs.Sessions24h        "sub" "unique sessions") }}
+    {{ template "kpi_serious" (dict "label" "QR visitors"      "val" .Page.KPIs.QRVisitors24h      "sub" "tagged QR links") }}
+    {{ template "kpi_serious" (dict "label" "Searches"         "val" .Page.KPIs.Searches24h        "sub" "product intent") }}
+    {{ template "kpi_serious" (dict "label" "Stand views"      "val" .Page.KPIs.StorefrontViews24h "sub" "storefront opens") }}
+    {{ template "kpi_serious" (dict "label" "Directions"       "val" .Page.KPIs.Directions24h      "sub" "routes requested") }}
+    {{ template "kpi_serious" (dict "label" "Widget views"     "val" .Page.KPIs.WidgetViews24h     "sub" "cards viewed") }}
+    {{ template "kpi_serious" (dict "label" "Widget clicks"    "val" .Page.KPIs.WidgetClicks24h    "sub" "visits to platform") }}
+  </div>
+
+  <div class="grid gap-4 xl:grid-cols-5">
+    <div class="xl:col-span-3 rounded-lg bg-white border border-slate-soft shadow-card"
+         x-data="analyticsLiveFeed()" x-init="start()">
+      <div class="px-5 py-4 border-b border-slate-soft flex items-center justify-between">
+        <div>
+          <div class="text-xs uppercase tracking-widest text-slate-muted font-bold">Live visitor activity</div>
+          <div class="text-sm font-semibold text-slate-ink mt-0.5">Every consented map and widget interaction</div>
+        </div>
+        <span class="text-xs font-bold" :class="connected ? 'text-state-success' : 'text-slate-muted'"
+              x-text="connected ? 'Connected' : 'Connecting…'"></span>
+      </div>
+      <div class="max-h-96 overflow-auto divide-y divide-slate-soft">
+        <template x-for="ev in events" :key="ev.row">
+          <div class="px-5 py-3 grid grid-cols-[72px_minmax(0,1fr)] gap-3 text-sm">
+            <div>
+              <div class="font-mono text-[11px] text-slate-muted" x-text="ev.at"></div>
+              <div class="mt-1 font-mono text-[10px] font-bold text-brand-700" x-text="'#' + ev.visitor"></div>
+            </div>
+            <div class="min-w-0">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span class="rounded bg-brand-50 px-2 py-0.5 text-[10px] font-black uppercase tracking-wide text-brand-700" x-text="label(ev.kind)"></span>
+                <strong class="truncate text-xs text-slate-ink" x-text="target(ev)"></strong>
+              </div>
+              <div class="mt-1 truncate text-[11px] text-slate-muted"
+                   x-text="[ev.device, ev.os, ev.browser, ev.source].filter(Boolean).join(' · ')"></div>
+            </div>
+          </div>
+        </template>
+        <div class="px-5 py-10 text-center text-sm text-slate-muted" x-show="!events.length">
+          Waiting for the next visitor interaction…
+        </div>
+      </div>
+      <script>
+        function analyticsLiveFeed(){
+          return {
+            events: [], connected: false, i: 0,
+            start(){
+              const es = new EventSource('/a/live');
+              es.addEventListener('hello', () => { this.connected = true; });
+              es.addEventListener('e', (event) => {
+                const item = JSON.parse(event.data);
+                item.row = ++this.i;
+                item.at = new Date(item.at).toLocaleTimeString([], {hour:'2-digit', minute:'2-digit', second:'2-digit'});
+                this.events.unshift(item);
+                if(this.events.length > 80) this.events.pop();
+              });
+              es.onerror = () => { this.connected = false; };
+            },
+            label(kind){ return String(kind || '').replaceAll('_', ' '); },
+            target(ev){
+              const meta = ev.meta || {};
+              return ev.booth || meta.product || meta.q || meta.destination || meta.title || '';
+            }
+          }
+        }
+      </script>
+    </div>
+
+    <div class="xl:col-span-2 rounded-lg bg-white border border-slate-soft shadow-card">
+      <div class="px-5 py-4 border-b border-slate-soft">
+        <div class="text-xs uppercase tracking-widest text-slate-muted font-bold">Recent visitor sessions</div>
+        <div class="mt-1 text-xs text-slate-muted">Anonymous visitor and network codes — raw IP and GPS are not stored.</div>
+      </div>
+      <div class="max-h-96 overflow-auto divide-y divide-slate-soft">
+        {{ range .Page.Recent }}
+        <div class="px-5 py-3">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              {{ if .Live }}<span class="h-1.5 w-1.5 rounded-full bg-state-success animate-pulse"></span>{{ else }}<span class="h-1.5 w-1.5 rounded-full bg-slate-ring"></span>{{ end }}
+              <strong class="font-mono text-xs text-slate-ink">#{{ .VisitorID }}</strong>
+              <span class="font-mono text-[10px] text-slate-muted">NET {{ .NetworkID }}</span>
+            </div>
+            <time class="text-[10px] text-slate-muted">{{ .LastSeen.Format "15:04:05" }}</time>
+          </div>
+          <div class="mt-1.5 text-[11px] text-slate-muted">{{ .Device }} · {{ .OS }} · {{ .Browser }} · {{ .Source }}</div>
+          <div class="mt-1 text-[11px]"><span class="text-slate-muted">{{ .FirstAction }}</span> <span class="mx-1 text-slate-ring">→</span> <strong class="text-slate-ink">{{ .LastAction }}</strong> <span class="ml-1 text-slate-muted">({{ .Events }})</span></div>
+        </div>
+        {{ else }}
+        <div class="px-5 py-10 text-center text-sm text-slate-muted">No visitor sessions yet.</div>
         {{ end }}
-      </tbody>
-    </table>
-    {{ else }}
-    <div class="px-5 py-8 text-center text-sm text-slate-muted">No traffic recorded yet.</div>
-    {{ end }}
+      </div>
+    </div>
+  </div>
+
+  <div class="grid gap-4 lg:grid-cols-3">
+    <div class="rounded-lg bg-white border border-slate-soft shadow-card">
+      <div class="px-5 py-4 border-b border-slate-soft text-xs uppercase tracking-widest text-slate-muted font-bold">Entry sources</div>
+      <div class="divide-y divide-slate-soft">
+        {{ range .Page.Sources }}
+        <div class="flex items-center justify-between px-5 py-2.5 text-sm">
+          <span class="min-w-0 truncate font-medium text-slate-ink">{{ .Source }}</span>
+          <span class="ml-3 font-bold">{{ .Sessions }} <small class="font-normal text-slate-muted">visitors</small></span>
+        </div>
+        {{ else }}<div class="p-5 text-sm text-slate-muted">No source data yet.</div>{{ end }}
+      </div>
+    </div>
+    <div class="rounded-lg bg-white border border-slate-soft shadow-card">
+      <div class="px-5 py-4 border-b border-slate-soft text-xs uppercase tracking-widest text-slate-muted font-bold">Devices</div>
+      <div class="divide-y divide-slate-soft">
+        {{ range .Page.Devices }}
+        <div class="flex items-center justify-between px-5 py-2.5 text-sm">
+          <span class="font-medium capitalize text-slate-ink">{{ .Device }} <small class="font-normal text-slate-muted">· {{ .OS }}</small></span>
+          <span class="font-bold">{{ .Sessions }}</span>
+        </div>
+        {{ else }}<div class="p-5 text-sm text-slate-muted">No device data yet.</div>{{ end }}
+      </div>
+    </div>
+    <div class="rounded-lg bg-white border border-slate-soft shadow-card">
+      <div class="px-5 py-4 border-b border-slate-soft text-xs uppercase tracking-widest text-slate-muted font-bold">First meaningful action</div>
+      <div class="divide-y divide-slate-soft">
+        {{ range .Page.First }}
+        <div class="flex items-center justify-between px-5 py-2.5 text-sm">
+          <span class="font-medium text-slate-ink">{{ .Action }}</span>
+          <span class="font-bold">{{ .Sessions }} <small class="font-normal text-slate-muted">visitors</small></span>
+        </div>
+        {{ else }}<div class="p-5 text-sm text-slate-muted">No action data yet.</div>{{ end }}
+      </div>
+    </div>
+  </div>
+
+  <div class="rounded-lg bg-white border border-slate-soft shadow-card overflow-hidden">
+    <div class="px-5 py-4 border-b border-slate-soft">
+      <div class="text-xs uppercase tracking-widest text-slate-muted font-bold">yoInfo widget offer performance</div>
+      <div class="mt-1 text-xs text-slate-muted">Card views, unique viewers, clicks and meaningful dwell.</div>
+    </div>
+    {{ if .Page.Widget }}
+    <div class="overflow-x-auto">
+      <table class="w-full text-sm">
+        <thead><tr class="text-[11px] uppercase tracking-widest text-slate-muted">
+          <th class="text-left px-5 py-2 font-bold">Offer</th>
+          <th class="text-right px-3 py-2 font-bold">Views</th>
+          <th class="text-right px-3 py-2 font-bold">Unique</th>
+          <th class="text-right px-3 py-2 font-bold">Engaged</th>
+          <th class="text-right px-3 py-2 font-bold">Avg dwell</th>
+          <th class="text-right px-5 py-2 font-bold">Clicks</th>
+        </tr></thead>
+        <tbody class="divide-y divide-slate-soft">
+          {{ range .Page.Widget }}
+          <tr class="hover:bg-slate-bg/60">
+            <td class="px-5 py-2.5"><strong class="block max-w-md truncate text-slate-ink">{{ if .Title }}{{ .Title }}{{ else }}{{ .ItemID }}{{ end }}</strong><span class="font-mono text-[10px] text-slate-muted">{{ .ItemID }}</span></td>
+            <td class="px-3 py-2.5 text-right font-semibold">{{ .Views }}</td>
+            <td class="px-3 py-2.5 text-right">{{ .Uniques }}</td>
+            <td class="px-3 py-2.5 text-right">{{ .Engaged }}</td>
+            <td class="px-3 py-2.5 text-right">{{ .AvgDwellS }}s</td>
+            <td class="px-5 py-2.5 text-right font-bold text-brand-700">{{ .Clicks }}</td>
+          </tr>
+          {{ end }}
+        </tbody>
+      </table>
+    </div>
+    {{ else }}<div class="px-5 py-8 text-center text-sm text-slate-muted">No widget offer activity yet.</div>{{ end }}
   </div>
 
   <div class="grid gap-4 lg:grid-cols-2">
-    <div class="rounded-lg bg-white border border-slate-soft shadow-card">
-      <div class="px-5 py-4 border-b border-slate-soft">
-        <div class="text-xs uppercase tracking-widest text-slate-muted font-bold">Top stands</div>
+    <div class="rounded-lg bg-white border border-slate-soft shadow-card p-5">
+      <div class="text-xs uppercase tracking-widest text-slate-muted font-bold">Most searched products and terms</div>
+      <div class="mt-3 flex flex-wrap gap-1.5">
+        {{ if .Page.Terms }}
+          {{ range .Page.Terms }}<span class="inline-flex items-center gap-1 rounded-md bg-slate-bg border border-slate-soft text-slate-ink text-xs font-semibold px-2 py-1">{{ .Term }} <span class="text-slate-muted">· {{ .Count }}</span></span>{{ end }}
+        {{ else }}<span class="text-sm text-slate-muted">No searches yet.</span>{{ end }}
       </div>
-      {{ if .Page.TopBooths }}
-      <table class="w-full text-sm">
-        <tbody class="divide-y divide-slate-soft">
-          {{ range .Page.TopBooths }}
-          <tr class="hover:bg-slate-bg/60">
-            <td class="px-5 py-2"><a class="font-mono font-semibold text-brand-700 hover:text-brand-800" href="{{ $.Base }}/stands/{{ .BoothCode }}">{{ .BoothCode }}</a></td>
-            <td class="text-right px-5 py-2 font-semibold">{{ .Views }}</td>
-          </tr>
-          {{ end }}
-        </tbody>
-      </table>
-      {{ else }}<div class="px-5 py-8 text-center text-sm text-slate-muted">No data yet.</div>{{ end }}
     </div>
     <div class="rounded-lg bg-white border border-slate-soft shadow-card">
-      <div class="px-5 py-4 border-b border-slate-soft">
-        <div class="text-xs uppercase tracking-widest text-slate-muted font-bold">Top categories</div>
+      <div class="px-5 py-4 border-b border-slate-soft text-xs uppercase tracking-widest text-slate-muted font-bold">Top stands</div>
+      <div class="max-h-64 overflow-auto divide-y divide-slate-soft">
+        {{ range .Page.TopBooths }}
+        <div class="flex items-center justify-between px-5 py-2.5 text-sm">
+          <a class="font-mono font-semibold text-brand-700" href="{{ $.Base }}/stands/{{ .BoothCode }}">{{ .BoothCode }}</a>
+          <span><strong>{{ .Views }}</strong> <small class="text-slate-muted">views · {{ .Uniques }} unique</small></span>
+        </div>
+        {{ else }}<div class="p-5 text-sm text-slate-muted">No stand views yet.</div>{{ end }}
       </div>
-      {{ if .Page.TopCats }}
-      <table class="w-full text-sm">
-        <tbody class="divide-y divide-slate-soft">
-          {{ range .Page.TopCats }}
-          <tr class="hover:bg-slate-bg/60">
-            <td class="px-5 py-2 font-medium text-slate-ink">{{ .CategoryName }}</td>
-            <td class="text-right px-5 py-2 font-semibold">{{ .Views }}</td>
-          </tr>
-          {{ end }}
-        </tbody>
-      </table>
-      {{ else }}<div class="px-5 py-8 text-center text-sm text-slate-muted">No data yet.</div>{{ end }}
     </div>
   </div>
 
-  <div class="rounded-lg bg-white border border-slate-soft shadow-card p-5">
-    <div class="text-xs uppercase tracking-widest text-slate-muted font-bold">Top search terms</div>
-    <div class="mt-3 flex flex-wrap gap-1.5">
-      {{ if .Page.Terms }}
-        {{ range .Page.Terms }}<span class="inline-flex items-center gap-1 rounded-md bg-slate-bg border border-slate-soft text-slate-ink text-xs font-semibold px-2 py-1">{{ .Term }} <span class="text-slate-muted">· {{ .Count }}</span></span>{{ end }}
-      {{ else }}<span class="text-sm text-slate-muted">No searches yet.</span>{{ end }}
+  <div class="rounded-lg bg-white border border-slate-soft shadow-card overflow-hidden">
+    <div class="px-5 py-4 border-b border-slate-soft text-xs uppercase tracking-widest text-slate-muted font-bold">Traffic by hour</div>
+    {{ if .Page.Hourly }}
+    <div class="overflow-x-auto">
+      <table class="w-full text-sm">
+        <thead><tr class="text-[11px] uppercase tracking-widest text-slate-muted"><th class="text-left px-5 py-2">Hour</th><th class="text-right px-5 py-2">Events</th><th class="text-right px-5 py-2">Visitors</th></tr></thead>
+        <tbody class="divide-y divide-slate-soft">{{ range .Page.Hourly }}<tr><td class="px-5 py-2 font-mono text-xs">{{ .Bucket.Format "15:04" }}</td><td class="px-5 py-2 text-right font-semibold">{{ .Events }}</td><td class="px-5 py-2 text-right">{{ .Sessions }}</td></tr>{{ end }}</tbody>
+      </table>
     </div>
+    {{ else }}<div class="p-5 text-sm text-slate-muted">No traffic recorded yet.</div>{{ end }}
   </div>
 </section>
 {{ end }}
