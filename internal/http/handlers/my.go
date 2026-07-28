@@ -572,16 +572,20 @@ func (d *Deps) visibilityPaid(r *http.Request, e domain.Exhibitor) bool {
 }
 
 func (d *Deps) redirectAfterOfferSave(w http.ResponseWriter, r *http.Request, e domain.Exhibitor, destination string) {
-	message := "Deal is live in yoInfo"
-	if e.ApprovedAt == nil {
-		if d.visibilityPaid(r, e) {
-			message = "Deal saved — awaiting organiser approval"
-		} else {
-			message = "Deal saved — complete visibility payment to publish"
-			destination = "/my/pay?from=offer"
-		}
+	active, boost := d.visibilityCheckout(r.Context(), e)
+	if !active && d.exhibitorNeedsOnboarding(r.Context(), e.UserID) {
+		d.RedirectFlash(w, r, "/my/onboarding", "Deal saved — complete your account setup")
+		return
 	}
-	d.RedirectFlash(w, r, destination, message)
+	if !active || boost != nil {
+		message := "Deal saved — complete visibility payment to publish"
+		if active {
+			message = "Deal saved — complete your selected promotion payment"
+		}
+		d.RedirectFlash(w, r, "/my/pay?from=deal", message)
+		return
+	}
+	d.RedirectFlash(w, r, destination, "Deal is live in yoInfo")
 }
 
 // offerAccents is the fixed palette an exhibitor can pick for their deal

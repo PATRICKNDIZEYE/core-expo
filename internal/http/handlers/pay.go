@@ -1,11 +1,14 @@
 package handlers
 
 import (
+	"context"
 	"crypto/rand"
 	"encoding/hex"
 	"net/http"
 	"strconv"
 	"strings"
+
+	"github.com/google/uuid"
 
 	"github.com/patrickndizeye/expo-hub/internal/db"
 	"github.com/patrickndizeye/expo-hub/internal/domain"
@@ -18,20 +21,36 @@ import (
 // expos.ref_prefix), editable in /admin/settings.
 
 type myPayData struct {
-	E           domain.Exhibitor
-	FeeFmt      string
-	Enabled     bool
-	Packages    []payments.ExhibitorPackage
-	Paid        *domain.Payment // successful payment, if any
-	PaidFmt     string
-	PaidPackage string
-	Latest      *domain.Payment // most recent attempt (any status)
-	ShowForm    bool
-	Phone       string
-	Email       string
-	IsRITF      bool
-	BackURL     string
-	HomeURL     string
+	E                domain.Exhibitor
+	FeeFmt           string
+	Enabled          bool
+	Packages         []payments.ExhibitorPackage
+	Paid             *domain.Payment // successful payment, if any
+	PaidFmt          string
+	PaidPackage      string
+	Latest           *domain.Payment // most recent attempt (any status)
+	ShowForm         bool
+	Phone            string
+	Email            string
+	IsRITF           bool
+	BackURL          string
+	HomeURL          string
+	VisibilityActive bool
+	Boost            *domain.DealBoostOrder
+	BoostFmt         string
+}
+
+func (d *Deps) visibilityCheckout(ctx context.Context, e domain.Exhibitor) (bool, *domain.DealBoostOrder) {
+	active := e.ApprovedAt != nil
+	if !active {
+		_, err := d.DB.Payments.SuccessByUser(ctx, e.UserID, e.ExpoID)
+		active = err == nil
+	}
+	var boost *domain.DealBoostOrder
+	if order, err := d.DB.DealBoosts.UnpaidByExhibitor(ctx, e.ID); err == nil {
+		boost = &order
+	}
+	return active, boost
 }
 
 func (d *Deps) MyPay(w http.ResponseWriter, r *http.Request) {
@@ -40,23 +59,25 @@ func (d *Deps) MyPay(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, "/my/profile?flash=Please+complete+your+profile", http.StatusSeeOther)
 		return
 	}
-	if !d.onboardingPaymentReady(r.Context(), e) {
+	active, boost := d.visibilityCheckout(r.Context(), e)
+	if active && boost == nil {
+		http.Redirect(w, r, "/my", http.StatusSeeOther)
+		return
+	}
+	if !active && !d.onboardingPaymentReady(r.Context(), e) {
 		d.RedirectFlash(w, r, "/my/onboarding", "ob.payment_last")
 		return
 	}
 	sess := d.Session(r)
 	expo := d.Expo(r)
-	data := myPayData{E: e, FeeFmt: fmtThousands(expo.FeeRWF), Enabled: d.Pay.Enabled(), Phone: e.Phone, Email: sess.Email, IsRITF: expo.ID == "ritf", BackURL: "/my/onboarding?step=5", HomeURL: "/ritf"}
+	data := myPayData{E: e, FeeFmt: fmtThousands(expo.FeeRWF), Enabled: d.Pay.Enabled(), Phone: e.Phone, Email: sess.Email, IsRITF: expo.ID == "ritf", BackURL: "/my/onboarding?step=5", HomeURL: "/ritf", VisibilityActive: active, Boost: boost}
+	if boost != nil {
+		data.BoostFmt = fmtThousands(boost.TotalRWF)
+	}
 	if data.IsRITF {
 		data.Packages = payments.RITFPackages
 	}
-	if _, err := d.DB.Payments.SuccessByUser(r.Context(), sess.UserID, expo.ID); err == nil {
-		// Payment publishes the account, so the useful next screen is the
-		// exhibitor dashboard, not a receipt-shaped checkout page. Receipts
-		// remain available from the dashboard's payment area.
-		http.Redirect(w, r, "/my", http.StatusSeeOther)
-		return
-	} else if p, err := d.DB.Payments.LatestByUser(r.Context(), sess.UserID, expo.ID); err == nil {
+	if p, err := d.DB.Payments.LatestByUser(r.Context(), sess.UserID, expo.ID); err == nil {
 		data.Latest = &p
 	}
 	pendingShown := data.Latest != nil && data.Latest.Status == payments.StatusPending
@@ -70,7 +91,12 @@ func (d *Deps) MyPaySubmit(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, "/my/profile?flash=Please+complete+your+profile", http.StatusSeeOther)
 		return
 	}
-	if !d.onboardingPaymentReady(r.Context(), e) {
+	active, boost := d.visibilityCheckout(r.Context(), e)
+	if active && boost == nil {
+		http.Redirect(w, r, "/my", http.StatusSeeOther)
+		return
+	}
+	if !active && !d.onboardingPaymentReady(r.Context(), e) {
 		d.RedirectFlash(w, r, "/my/onboarding", "ob.payment_last")
 		return
 	}
@@ -81,10 +107,6 @@ func (d *Deps) MyPaySubmit(w http.ResponseWriter, r *http.Request) {
 		d.RedirectFlash(w, r, "/my/pay", i18n.T(lang, "pay.not_configured"))
 		return
 	}
-	if _, err := d.DB.Payments.SuccessByUser(r.Context(), sess.UserID, expo.ID); err == nil {
-		http.Redirect(w, r, "/my/pay", http.StatusSeeOther)
-		return
-	}
 	if err := r.ParseForm(); err != nil {
 		http.Error(w, "bad form", http.StatusBadRequest)
 		return
@@ -93,9 +115,15 @@ func (d *Deps) MyPaySubmit(w http.ResponseWriter, r *http.Request) {
 	if method != "cc" {
 		method = "momo"
 	}
-	amount := expo.FeeRWF
-	packageCode := "standard"
-	if expo.ID == "ritf" {
+	amount := int64(0)
+	packageCode := "boost_only"
+	packageName := "Deal promotion"
+	if !active {
+		amount = expo.FeeRWF
+		packageCode = "standard"
+		packageName = payments.PackageName(packageCode)
+	}
+	if !active && expo.ID == "ritf" {
 		selectedPackage := strings.TrimSpace(r.PostFormValue("package"))
 		if selectedPackage == "" {
 			selectedPackage = "starter"
@@ -107,6 +135,13 @@ func (d *Deps) MyPaySubmit(w http.ResponseWriter, r *http.Request) {
 		}
 		amount = pkg.AmountRWF
 		packageCode = pkg.Code
+		packageName = pkg.Name
+	}
+	if boost != nil {
+		amount += boost.TotalRWF
+		if !active {
+			packageName += " + deal promotion"
+		}
 	}
 	payerEmail := sess.Email
 	if method == "cc" {
@@ -123,9 +158,14 @@ func (d *Deps) MyPaySubmit(w http.ResponseWriter, r *http.Request) {
 	}
 
 	exhID := e.ID
+	var boostID *uuid.UUID
+	if boost != nil {
+		boostID = &boost.ID
+	}
 	pmt, err := d.DB.Payments.Create(r.Context(), domain.Payment{
 		UserID: sess.UserID, ExpoID: expo.ID, ExhibitorID: &exhID,
-		Amount: amount, PackageCode: packageCode, Currency: "RWF", Method: method, MSISDN: msisdn,
+		BoostOrderID: boostID,
+		Amount:       amount, PackageCode: packageCode, Currency: "RWF", Method: method, MSISDN: msisdn,
 		CustomerRef: randomRef(expo.RefPrefix + "-"),
 	})
 	if err != nil {
@@ -142,7 +182,7 @@ func (d *Deps) MyPaySubmit(w http.ResponseWriter, r *http.Request) {
 		Email: payerEmail, CName: e.Name,
 		Amount: amount, CNumber: local, MSISDN: msisdn,
 		Currency: "RWF", PMethod: method,
-		CustomerRef: pmt.CustomerRef, Details: payments.PackageName(packageCode), ChargesIncluded: true,
+		CustomerRef: pmt.CustomerRef, Details: packageName, ChargesIncluded: true,
 	}
 	if method == "cc" {
 		ret := absURL(r, "/my/pay/return")

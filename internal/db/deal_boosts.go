@@ -77,6 +77,26 @@ func (r *DealBoostRepo) ByOffer(ctx context.Context, offerID int) (domain.DealBo
 	return o, err
 }
 
+// UnpaidByExhibitor returns the newest promotion order attached to one of the
+// exhibitor's offers that still belongs in checkout. Direct legacy payments
+// already being processed are deliberately excluded to avoid collecting the
+// same promotion twice.
+func (r *DealBoostRepo) UnpaidByExhibitor(ctx context.Context, exhibitorID uuid.UUID) (domain.DealBoostOrder, error) {
+	var o domain.DealBoostOrder
+	err := scanBoostOrder(r.Pool.QueryRow(ctx, `
+		SELECT `+boostOrderCols+`
+		FROM deal_boost_orders bo
+		JOIN offers o ON o.id = bo.offer_id
+		WHERE o.exhibitor_id = $1
+		  AND bo.payment_status IN ('UNPAID', 'FAILED')
+		ORDER BY bo.created_at DESC
+		LIMIT 1`, exhibitorID), &o)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return o, ErrNotFound
+	}
+	return o, err
+}
+
 const boostPaymentCols = `id, order_id, amount_rwf, currency, method, payer_name, payer_email,
 	msisdn, refid, tid, customer_ref, status, created_at, updated_at`
 

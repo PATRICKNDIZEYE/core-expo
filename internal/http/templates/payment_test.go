@@ -5,6 +5,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/patrickndizeye/expo-hub/internal/domain"
 	"github.com/patrickndizeye/expo-hub/internal/http/view"
 	"github.com/patrickndizeye/expo-hub/internal/payments"
 )
@@ -79,10 +80,40 @@ func TestPaymentRendersStarterBeforeClosedOptionalMediaPackages(t *testing.T) {
 			t.Errorf("checkout package details are missing %q", want)
 		}
 	}
-	for _, want := range []string{"RWF 55,000", "+ 18% VAT", "RWF <span x-text=\"vat\"></span>", "RWF <span x-text=\"amount\"></span>", "amount:'64,900'"} {
+	for _, want := range []string{"RWF 55,000", "+ 18% VAT", "RWF <span x-text=\"vat\"></span>", "money(baseAmount + boostAmount)", "baseAmount:64900", "boostAmount:0"} {
 		if !strings.Contains(html, want) {
 			t.Errorf("Starter invoice is missing %q", want)
 		}
 	}
+}
 
+func TestPaymentRendersBoostOnlyForActiveExhibitor(t *testing.T) {
+	registry, err := Load()
+	if err != nil {
+		t.Fatalf("Load: %v", err)
+	}
+	boost := domain.DealBoostOrder{Channels: []string{"kt_press", "socials"}, TotalRWF: 4000}
+	data := view.New("Payment", map[string]any{
+		"Paid": nil, "Latest": nil, "ShowForm": true, "Enabled": true,
+		"IsRITF": true, "VisibilityActive": true, "Boost": &boost,
+		"BoostFmt": "4,000", "Phone": "0788000000", "Email": "",
+	})
+	data.Layout = "checkout"
+	data.Lang = "en"
+	data.CSRF = "test-csrf"
+	data.LangURL = map[string]string{"rw": "?lang=rw", "en": "?lang=en", "fr": "?lang=fr"}
+
+	var rendered bytes.Buffer
+	if err := registry.Render(&rendered, "my_pay", data); err != nil {
+		t.Fatalf("Render: %v", err)
+	}
+	html := rendered.String()
+	for _, want := range []string{"Your YoExpoGuide visibility is already active", "Selected deal promotion", "RWF 4,000", "packageCode:'boost_only'", "baseAmount:0", "boostAmount:4000", "Widget · Social media"} {
+		if !strings.Contains(html, want) {
+			t.Errorf("boost-only checkout is missing %q", want)
+		}
+	}
+	if strings.Contains(html, "value=\"starter\"") {
+		t.Fatal("active exhibitor boost checkout must not offer another visibility package")
+	}
 }

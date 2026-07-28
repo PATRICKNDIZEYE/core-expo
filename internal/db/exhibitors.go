@@ -669,15 +669,11 @@ func (r *ExhibitorRepo) DeleteOffer(ctx context.Context, id int, exhibitorID uui
 	return err
 }
 
-// ListPublishedOffers returns the expo's public deal feed, newest first:
-// offers by approved exhibitors, plus any offer whose boost has been paid for
-// through the /deal funnel. Hidden (moderated) and expired offers are
-// excluded. The image is the offer's own photo, falling back to the
-// exhibitor's first gallery photo, then the logo.
-//
-// A paid boost publishes on its own because the customer has already bought
-// distribution — holding their deal back behind organiser approval would take
-// the money and show nothing. Moderators can still pull one with hidden_at.
+// ListPublishedOffers returns the expo's public deal feed, newest first.
+// Visibility activation is the publication gate; a small media-boost payment
+// on its own never publishes an account or deal. Hidden (moderated) and
+// expired offers are excluded. The image is the offer's own photo, falling
+// back to the exhibitor's first gallery photo, then the logo.
 //
 // The booth join is a LEFT join on purpose: an exhibitor with no stand still
 // gets their deals published, just without a stand code to navigate to.
@@ -694,9 +690,7 @@ func (r *ExhibitorRepo) ListPublishedOffers(ctx context.Context, expoID string, 
 		LEFT JOIN exhibitor_booths eb ON eb.exhibitor_id = e.id
 		LEFT JOIN booths b ON b.id = eb.booth_id
 		WHERE e.expo_id = $1
-		  AND (e.approved_at IS NOT NULL
-		       OR EXISTS (SELECT 1 FROM deal_boost_orders bo
-		                  WHERE bo.offer_id = o.id AND bo.payment_status = 'SUCCESS'))
+		  AND e.approved_at IS NOT NULL
 		  AND o.hidden_at IS NULL
 		  AND (o.valid_until IS NULL OR o.valid_until >= CURRENT_DATE)
 		ORDER BY o.created_at DESC, o.id DESC

@@ -78,21 +78,22 @@ type Session struct {
 // Payment is one collection attempt for a YoExpoGuide visibility package.
 // Status follows the gateway lifecycle: PENDING -> SUCCESS | FAILED.
 type Payment struct {
-	ID          uuid.UUID
-	UserID      uuid.UUID
-	ExpoID      string
-	ExhibitorID *uuid.UUID
-	Amount      int64 // whole RWF
-	PackageCode string
-	Currency    string
-	Method      string // "momo" | "cc"
-	MSISDN      string
-	RefID       string // gateway reference, used for status checks
-	TID         string
-	CustomerRef string // our reference, sent to the gateway
-	Status      string
-	CreatedAt   time.Time
-	UpdatedAt   time.Time
+	ID           uuid.UUID
+	UserID       uuid.UUID
+	ExpoID       string
+	ExhibitorID  *uuid.UUID
+	BoostOrderID *uuid.UUID
+	Amount       int64 // whole RWF
+	PackageCode  string
+	Currency     string
+	Method       string // "momo" | "cc"
+	MSISDN       string
+	RefID        string // gateway reference, used for status checks
+	TID          string
+	CustomerRef  string // our reference, sent to the gateway
+	Status       string
+	CreatedAt    time.Time
+	UpdatedAt    time.Time
 }
 
 type Zone struct {
@@ -224,8 +225,8 @@ type Offer struct {
 }
 
 // DealDraft is an offer composed before a YoExpoGuide visibility account
-// exists. Unpaid drafts remain private; a paid distribution order makes its
-// deal public immediately, and account creation later attaches it to offers.
+// exists. It remains private until account creation attaches it to an offer
+// and the exhibitor's normal visibility payment has activated the profile.
 type DealDraft struct {
 	Token              uuid.UUID
 	ExpoID             string
@@ -241,22 +242,6 @@ type DealDraft struct {
 	CreatedAt          time.Time
 	ExpiresAt          time.Time
 	BoostChannels      []string
-}
-
-// PublicDealDraft is the visitor-safe portion of a paid, unclaimed draft.
-// It deliberately contains no purchaser contact or payment data. Once the
-// customer claims it through an account it leaves this shape and is exposed as
-// their normal PublicOffer instead.
-type PublicDealDraft struct {
-	Token        uuid.UUID
-	BusinessName string
-	Body         string
-	Details      string
-	ImageURL     string
-	Badge        string
-	Accent       string
-	ValidUntil   *time.Time
-	PublishedAt  time.Time
 }
 
 // DealBoostOrder is a frozen quote for paid distribution of one QR-funnel

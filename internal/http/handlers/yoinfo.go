@@ -75,41 +75,6 @@ func offerContactURL(o domain.PublicOffer) string {
 	return ""
 }
 
-// paidDraftPost exposes a paid public-funnel promotion before its author has
-// created an account. There is intentionally no stand or contact CTA: those
-// details have not been supplied or verified yet. Opening the card still lets
-// a visitor read the paid promotion, and claiming the draft replaces it with
-// the exhibitor's normal, contactable offer without a duplicate.
-func paidDraftPost(expoID string, draft domain.PublicDealDraft, dealLabel string, abs func(string) *string) yoInfoPost {
-	title := draft.Body
-	content := draft.Details
-	if content == "" {
-		content = draft.Body
-	}
-	p := yoInfoPost{
-		ID:        "paid-draft-" + expoID + "-" + draft.Token.String(),
-		Kind:      "deal",
-		CTAType:   "none",
-		Title:     &title,
-		Content:   content,
-		Body:      content,
-		ImageURL:  abs(draft.ImageURL),
-		Author:    yoInfoAuthor{ID: "paid-draft", Name: draft.BusinessName},
-		Tags:      []yoInfoTag{{}},
-		Links:     []yoInfoLink{},
-		Badge:     draft.Badge,
-		Accent:    draft.Accent,
-		CreatedAt: draft.PublishedAt,
-		Promoted:  true,
-	}
-	p.Tags[0].Tag.Name = "deal"
-	p.Tags[0].Tag.Label = dealLabel
-	if draft.ValidUntil != nil {
-		p.ValidUntil = draft.ValidUntil.Format("2006-01-02")
-	}
-	return p
-}
-
 // YoInfoPosts is GET /api/yoinfo/posts?expo=ritf — public, CORS-open.
 func (d *Deps) YoInfoPosts(w http.ResponseWriter, r *http.Request) {
 	expoID := r.URL.Query().Get("expo")
@@ -126,13 +91,6 @@ func (d *Deps) YoInfoPosts(w http.ResponseWriter, r *http.Request) {
 	offers, err := d.DB.Exhibitors.ListPublishedOffers(r.Context(), expoID, 50)
 	if err != nil {
 		d.Log.Error("yoinfo feed", "err", err)
-		w.WriteHeader(http.StatusInternalServerError)
-		_ = json.NewEncoder(w).Encode(map[string]string{"error": "server error"})
-		return
-	}
-	paidDrafts, err := d.DB.DealDrafts.ListPaidUnclaimed(r.Context(), expoID, 50)
-	if err != nil {
-		d.Log.Error("paid draft yoinfo feed", "err", err)
 		w.WriteHeader(http.StatusInternalServerError)
 		_ = json.NewEncoder(w).Encode(map[string]string{"error": "server error"})
 		return
@@ -162,7 +120,7 @@ func (d *Deps) YoInfoPosts(w http.ResponseWriter, r *http.Request) {
 		return &u
 	}
 	dealLabel := "Deal"
-	posts := make([]yoInfoPost, 0, len(offers)+len(paidDrafts)+len(news))
+	posts := make([]yoInfoPost, 0, len(offers)+len(news))
 	for _, o := range offers {
 		title := o.Body
 		content := o.Details
@@ -208,9 +166,6 @@ func (d *Deps) YoInfoPosts(w http.ResponseWriter, r *http.Request) {
 			p.Links = append(p.Links, yoInfoLink{URL: base + "/" + expoID + "/e/" + o.Slug, Title: &standTitle})
 		}
 		posts = append(posts, p)
-	}
-	for _, draft := range paidDrafts {
-		posts = append(posts, paidDraftPost(expoID, draft, dealLabel, abs))
 	}
 	for _, n := range news {
 		if expoID == "ritf" {

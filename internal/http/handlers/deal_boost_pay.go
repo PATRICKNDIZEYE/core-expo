@@ -3,8 +3,6 @@ package handlers
 import (
 	"net/http"
 	"strings"
-	"sync"
-	"time"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
@@ -13,31 +11,6 @@ import (
 	"github.com/patrickndizeye/expo-hub/internal/domain"
 	"github.com/patrickndizeye/expo-hub/internal/payments"
 )
-
-var dealBoostPayLimiter = struct {
-	sync.Mutex
-	windows map[string]*leadWindow
-}{windows: map[string]*leadWindow{}}
-
-func dealBoostPayAllow(ip string) bool {
-	dealBoostPayLimiter.Lock()
-	defer dealBoostPayLimiter.Unlock()
-	now := time.Now()
-	if len(dealBoostPayLimiter.windows) > 10000 {
-		for key, value := range dealBoostPayLimiter.windows {
-			if now.Sub(value.start) > time.Minute {
-				delete(dealBoostPayLimiter.windows, key)
-			}
-		}
-	}
-	wnd := dealBoostPayLimiter.windows[ip]
-	if wnd == nil || now.Sub(wnd.start) > time.Minute {
-		dealBoostPayLimiter.windows[ip] = &leadWindow{start: now, count: 1}
-		return true
-	}
-	wnd.count++
-	return wnd.count <= 5
-}
 
 func dealToken(r *http.Request) (uuid.UUID, error) {
 	return uuid.Parse(chi.URLParam(r, "token"))
@@ -83,6 +56,13 @@ func (d *Deps) DealBoostCheckout(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, savedURL, http.StatusSeeOther)
 		return
 	}
+	// New promotion orders are settled only after the draft is attached to an
+	// exhibitor account. This keeps visibility and optional promotion in one
+	// server-priced checkout and prevents a small boost from publishing alone.
+	if order.PaymentStatus != payments.StatusPending {
+		http.Redirect(w, r, savedURL, http.StatusSeeOther)
+		return
+	}
 	page := dealBoostCheckoutPage{
 		Draft: draft, Token: draft.Token.String(), Order: order, Enabled: d.Pay.Enabled(),
 		ShowForm: true, PayerName: draft.BusinessName, BackURL: savedURL, HomeURL: "/ritf",
@@ -111,86 +91,13 @@ func (d *Deps) DealBoostPay(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	saved := "/deal/saved/" + draft.Token.String()
-	back := saved + "/checkout"
 	if order.PaymentStatus == payments.StatusSuccess {
 		http.Redirect(w, r, saved, http.StatusSeeOther)
 		return
 	}
-	if !d.Pay.Enabled() {
-		d.RedirectFlash(w, r, back, "Online payment is temporarily unavailable. Please try again shortly.")
-		return
-	}
-	if !dealBoostPayAllow(clientIP(r)) {
-		d.RedirectFlash(w, r, back, "Too many payment attempts. Please wait one minute and try again.")
-		return
-	}
-	r.Body = http.MaxBytesReader(w, r.Body, 8<<10)
-	if err := r.ParseForm(); err != nil {
-		http.Error(w, "bad form", http.StatusBadRequest)
-		return
-	}
-	payerName := strings.TrimSpace(r.PostFormValue("payer_name"))
-	payerEmail := strings.ToLower(strings.TrimSpace(r.PostFormValue("payer_email")))
-	if payerName == "" || len([]rune(payerName)) > 120 {
-		d.RedirectFlash(w, r, back, "Enter the name of the person making the payment.")
-		return
-	}
-	if payerEmail != "" && (!emailRe.MatchString(payerEmail) || len(payerEmail) > 200) {
-		d.RedirectFlash(w, r, back, "Enter a valid email address or leave it blank.")
-		return
-	}
-	local, msisdn, ok := normalizeRWPhone(r.PostFormValue("phone"))
-	if !ok {
-		d.RedirectFlash(w, r, back, "Enter a valid Rwanda mobile number.")
-		return
-	}
-	method := r.PostFormValue("method")
-	if method != "cc" {
-		method = "momo"
-	}
-	if method == "cc" && payerEmail == "" {
-		d.RedirectFlash(w, r, back, "Enter a valid email address for card payment.")
-		return
-	}
-	gatewayEmail := payerEmail
-	if gatewayEmail == "" {
-		gatewayEmail = msisdn + "@yoexpoguide.rw"
-	}
-
-	attempt, err := d.DB.DealBoosts.CreatePayment(r.Context(), domain.DealBoostPayment{
-		OrderID: order.ID, AmountRWF: order.TotalRWF, Currency: "RWF", Method: method,
-		PayerName: payerName, PayerEmail: payerEmail, MSISDN: msisdn,
-		CustomerRef: randomRef("RITF-BOOST-"),
-	})
-	if err != nil {
-		d.Log.Info("boost payment create", "order", order.ID, "err", err)
-		d.RedirectFlash(w, r, back, "A payment is already being processed. Wait for it to finish before retrying.")
-		return
-	}
-	req := payments.InitiateReq{
-		Email: gatewayEmail, CName: payerName, Amount: order.TotalRWF,
-		CNumber: local, MSISDN: msisdn, Currency: "RWF", PMethod: method,
-		CustomerRef: attempt.CustomerRef, Details: "RITF offer promotion", ChargesIncluded: true,
-	}
-	if method == "cc" {
-		ret := absURL(r, saved+"/return")
-		req.RedirectURL, req.RetURL = ret, ret
-	}
-	res, err := d.Pay.Start(r.Context(), req)
-	if err != nil {
-		_ = d.DB.DealBoosts.SetPaymentStatus(r.Context(), attempt.ID, payments.StatusFailed)
-		d.Log.Error("boost xentripay initiate", "order", order.ID, "err", err)
-		d.RedirectFlash(w, r, back, "The payment could not be started. Please try again.")
-		return
-	}
-	if err := d.DB.DealBoosts.SetPaymentRefs(r.Context(), attempt.ID, res.RefID, res.TID); err != nil {
-		d.Log.Error("boost payment refs", "payment", attempt.ID, "err", err)
-	}
-	if method == "cc" && res.URL != "" {
-		http.Redirect(w, r, res.URL, http.StatusSeeOther)
-		return
-	}
-	http.Redirect(w, r, back, http.StatusSeeOther)
+	// Kept for reconciliation of old in-flight attempts only. All new orders
+	// continue through account onboarding and /my/pay.
+	http.Redirect(w, r, saved, http.StatusSeeOther)
 }
 
 func (d *Deps) refreshDealBoostPayment(r *http.Request, p *domain.DealBoostPayment) {

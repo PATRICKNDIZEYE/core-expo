@@ -31,9 +31,16 @@
     {{ if not .Page.Enabled }}
       <div class="max-w-2xl rounded-2xl border border-amber-200 bg-amber-50 p-5 text-sm font-semibold text-amber-900">{{ t .Lang "pay.not_configured" }}</div>
     {{ else }}
-    <form method="post" action="/my/pay" x-data="{method:'momo',packageCode:'starter',packageName:'YoExpoGuide Visibility Starter',price:'55,000',vatRate:18,vat:'9,900',amount:'64,900',ktOpen:false,busy:false,detailsOpen:false,detailsCode:'',detailsTrigger:null}" x-effect="document.body.classList.toggle('overflow-hidden', detailsOpen)" @submit="detailsOpen=false;busy=true" class="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_320px]">
+    <form method="post" action="/my/pay" x-data="{method:'momo',packageCode:'{{ if .Page.VisibilityActive }}boost_only{{ else }}starter{{ end }}',packageName:'{{ if .Page.VisibilityActive }}Deal promotion{{ else }}YoExpoGuide Visibility Starter{{ end }}',price:'55,000',vatRate:{{ if .Page.VisibilityActive }}0{{ else }}18{{ end }},vat:'9,900',baseAmount:{{ if .Page.VisibilityActive }}0{{ else }}64900{{ end }},boostAmount:{{ if .Page.Boost }}{{ .Page.Boost.TotalRWF }}{{ else }}0{{ end }},ktOpen:false,busy:false,detailsOpen:false,detailsCode:'',detailsTrigger:null,money(value){return Number(value).toLocaleString('en-US')}}" x-effect="document.body.classList.toggle('overflow-hidden', detailsOpen)" @submit="detailsOpen=false;busy=true" class="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_320px]">
       <input type="hidden" name="csrf" value="{{ .CSRF }}" />
       <div class="space-y-4">
+        {{ if .Page.VisibilityActive }}
+        <section class="rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-950 shadow-card sm:p-5">
+          <strong class="block font-black">{{ t .Lang "pay.visibility_active" }}</strong>
+          <span class="mt-1 block leading-6 text-emerald-800">{{ t .Lang "pay.visibility_active_sub" }}</span>
+        </section>
+        {{ end }}
+        {{ if not .Page.VisibilityActive }}
         <section class="rounded-2xl border border-slate-soft bg-white p-4 shadow-card sm:p-5">
           <div class="flex items-center gap-3"><span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-slate-deep text-xs font-black text-white">1</span><h2 class="font-black">{{ t .Lang "pay.choose_package" }}</h2></div>
           {{ if .Page.IsRITF }}
@@ -41,7 +48,7 @@
             {{ range .Page.Packages }}{{ if eq .Code "starter" }}
             <div class="rounded-xl border p-3 transition" :class="packageCode==='{{ .Code }}'?'border-brand-600 bg-brand-50 ring-1 ring-brand-600':'border-slate-soft'">
               <div class="grid grid-cols-[auto,3.5rem,minmax(0,1fr)] items-center gap-3">
-                <input id="package-{{ .Code }}" type="radio" name="package" value="{{ .Code }}" x-model="packageCode" @change="price='{{ .PriceFmt }}';vatRate={{ .VATRate }};vat='{{ .VATFmt }}';amount='{{ .AmountFmt }}';packageName='{{ .Name }}';ktOpen=false;$refs.ktPackages.open=false" checked class="text-brand-600 focus:ring-brand-500" />
+                <input id="package-{{ .Code }}" type="radio" name="package" value="{{ .Code }}" x-model="packageCode" @change="price='{{ .PriceFmt }}';vatRate={{ .VATRate }};vat='{{ .VATFmt }}';baseAmount={{ .AmountRWF }};packageName='{{ .Name }}';ktOpen=false;$refs.ktPackages.open=false" checked class="text-brand-600 focus:ring-brand-500" />
                 <label for="package-{{ .Code }}" class="flex h-10 cursor-pointer items-center justify-center rounded-lg bg-white px-1.5"><img src="/static/img/brand/yoexpo-guide.png" alt="YoExpoGuide" class="max-h-7 w-auto object-contain" /></label>
                 <div class="min-w-0">
                   <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
@@ -61,7 +68,7 @@
               <summary class="flex cursor-pointer list-none items-center justify-between gap-3 p-3 marker:hidden">
                 <span class="flex min-w-0 items-center gap-3">
                   <span class="flex h-10 w-14 shrink-0 items-center justify-center rounded-lg bg-white px-1.5"><img src="/static/img/kigali-today.webp" alt="Kigali Today" class="max-h-7 w-auto object-contain" /></span>
-                  <span class="min-w-0"><strong class="block text-sm">{{ t .Lang "pay.kt_optional" }}</strong><span class="mt-0.5 block text-xs text-slate-muted" x-show="packageCode==='starter'">{{ t .Lang "pay.kt_optional_help" }}</span><span class="mt-0.5 block truncate text-xs font-bold text-brand-700" x-show="packageCode!=='starter'" x-cloak x-text="packageName + ' · RWF ' + amount"></span></span>
+                  <span class="min-w-0"><strong class="block text-sm">{{ t .Lang "pay.kt_optional" }}</strong><span class="mt-0.5 block text-xs text-slate-muted" x-show="packageCode==='starter'">{{ t .Lang "pay.kt_optional_help" }}</span><span class="mt-0.5 block truncate text-xs font-bold text-brand-700" x-show="packageCode!=='starter'" x-cloak x-text="packageName + ' · RWF ' + money(baseAmount)"></span></span>
                 </span>
                 <svg class="h-4 w-4 shrink-0 text-brand-700 transition-transform" :class="ktOpen && 'rotate-180'" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
               </summary>
@@ -69,7 +76,7 @@
                 {{ range .Page.Packages }}{{ if ne .Code "starter" }}
                 <div class="rounded-xl border p-3 transition" :class="packageCode==='{{ .Code }}'?'border-brand-600 bg-brand-50 ring-1 ring-brand-600':'border-slate-soft'">
                   <div class="grid grid-cols-[auto,3.5rem,minmax(0,1fr)] items-center gap-3">
-                    <input id="package-{{ .Code }}" type="radio" name="package" value="{{ .Code }}" x-model="packageCode" @change="price='{{ .PriceFmt }}';vatRate={{ .VATRate }};vat='{{ .VATFmt }}';amount='{{ .AmountFmt }}';packageName='{{ .Name }}'" class="text-brand-600 focus:ring-brand-500" />
+                    <input id="package-{{ .Code }}" type="radio" name="package" value="{{ .Code }}" x-model="packageCode" @change="price='{{ .PriceFmt }}';vatRate={{ .VATRate }};vat='{{ .VATFmt }}';baseAmount={{ .AmountRWF }};packageName='{{ .Name }}'" class="text-brand-600 focus:ring-brand-500" />
                     <label for="package-{{ .Code }}" class="flex h-10 cursor-pointer items-center justify-center rounded-lg bg-white px-1.5"><img src="/static/img/kigali-today.webp" alt="Kigali Today" class="max-h-7 w-auto object-contain" /></label>
                     <div class="min-w-0">
                       <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
@@ -88,9 +95,10 @@
           </div>
           {{ else }}<input type="hidden" name="package" value="standard" />{{ end }}
         </section>
+        {{ end }}
 
         <section class="rounded-2xl border border-slate-soft bg-white p-4 shadow-card sm:p-5">
-          <div class="flex items-center gap-3"><span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-slate-deep text-xs font-black text-white">2</span><h2 class="font-black">{{ t .Lang "pay.method" }}</h2></div>
+          <div class="flex items-center gap-3"><span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-slate-deep text-xs font-black text-white">{{ if .Page.VisibilityActive }}1{{ else }}2{{ end }}</span><h2 class="font-black">{{ t .Lang "pay.method" }}</h2></div>
           <div class="mt-4 grid grid-cols-2 gap-3">
             <label class="cursor-pointer rounded-xl border p-3 transition" :class="method==='momo'?'border-brand-600 bg-brand-50 ring-1 ring-brand-600':'border-slate-soft'"><span class="flex items-center gap-2"><input type="radio" name="method" value="momo" x-model="method" checked class="text-brand-600" /><strong class="text-sm">{{ t .Lang "pay.momo" }}</strong></span></label>
             <label class="cursor-pointer rounded-xl border p-3 transition" :class="method==='cc'?'border-brand-600 bg-brand-50 ring-1 ring-brand-600':'border-slate-soft'"><span class="flex items-center gap-2"><input type="radio" name="method" value="cc" x-model="method" class="text-brand-600" /><strong class="text-sm">{{ t .Lang "pay.cc" }}</strong></span></label>
@@ -104,16 +112,29 @@
 
       <aside class="rounded-2xl border border-slate-soft bg-white p-5 shadow-card lg:sticky lg:top-6">
         <h2 class="font-black">{{ t .Lang "pay.order_summary" }}</h2>
+        {{ if not .Page.VisibilityActive }}
         <div class="mt-4 flex items-center gap-3 border-y border-slate-soft py-4">
           <span class="flex h-10 w-16 shrink-0 items-center justify-center rounded-lg bg-slate-bg px-2"><img x-show="packageCode==='starter'" src="/static/img/brand/yoexpo-guide.png" alt="YoExpoGuide" class="max-h-7 w-auto object-contain" /><img x-show="packageCode!=='starter'" x-cloak src="/static/img/kigali-today.webp" alt="Kigali Today" class="max-h-7 w-auto object-contain" /></span>
           <p class="min-w-0 text-sm font-black" x-text="packageName"></p>
         </div>
+        {{ end }}
+        {{ if .Page.Boost }}
+        <div class="{{ if .Page.VisibilityActive }}mt-4 border-y{{ else }}border-b{{ end }} border-slate-soft py-4">
+          <div class="flex items-center gap-3">
+            <span class="flex h-10 w-16 shrink-0 items-center justify-center rounded-lg bg-slate-bg px-2"><img src="/static/img/kigali-today.webp" alt="Kigali Today" class="max-h-7 w-auto object-contain" /></span>
+            <div class="min-w-0"><p class="text-sm font-black">{{ t .Lang "pay.deal_promotion" }}</p><p class="mt-0.5 text-xs text-slate-muted">{{ range $i, $channel := .Page.Boost.Channels }}{{ if $i }} · {{ end }}{{ if eq $channel "kt_press" }}Widget{{ else if eq $channel "kt_radio" }}KT Radio{{ else if eq $channel "kigali_today" }}Kigali Today{{ else }}Social media{{ end }}{{ end }}</p></div>
+          </div>
+        </div>
+        {{ end }}
         <div class="space-y-2 border-b border-slate-soft py-4 text-sm">
+          {{ if not .Page.VisibilityActive }}
           <div class="flex items-center justify-between gap-3"><span class="font-bold text-slate-muted">{{ t .Lang "pay.service_price" }}</span><strong>RWF <span x-text="price"></span></strong></div>
           <div x-show="vatRate > 0" class="flex items-center justify-between gap-3"><span class="font-bold text-slate-muted">{{ t .Lang "pay.vat" }} (<span x-text="vatRate"></span>%)</span><strong>RWF <span x-text="vat"></span></strong></div>
+          {{ end }}
+          {{ if .Page.Boost }}<div class="flex items-center justify-between gap-3"><span class="font-bold text-slate-muted">{{ t .Lang "pay.deal_promotion" }}</span><strong>RWF {{ .Page.BoostFmt }}</strong></div>{{ end }}
         </div>
-        <div class="flex items-end justify-between gap-3 py-5"><span class="text-sm font-black">{{ t .Lang "pay.invoice_total" }}</span><strong class="text-2xl">RWF <span x-text="amount"></span></strong></div>
-        <p x-show="vatRate > 0" class="mb-4 rounded-lg bg-amber-50 px-3 py-2 text-[10px] font-bold leading-4 text-amber-900">{{ t .Lang "pay.vat_note" }}</p>
+        <div class="flex items-end justify-between gap-3 py-5"><span class="text-sm font-black">{{ t .Lang "pay.invoice_total" }}</span><strong class="text-2xl">RWF <span x-text="money(baseAmount + boostAmount)"></span></strong></div>
+        {{ if not .Page.VisibilityActive }}<p x-show="vatRate > 0" class="mb-4 rounded-lg bg-amber-50 px-3 py-2 text-[10px] font-bold leading-4 text-amber-900">{{ t .Lang "pay.vat_note" }}</p>{{ end }}
         <button type="submit" :disabled="busy" class="flex min-h-14 w-full items-center justify-center rounded-xl bg-slate-deep px-5 py-3 text-center text-sm font-black text-white transition hover:bg-black disabled:cursor-wait disabled:opacity-60"><span x-show="!busy && method==='momo'">{{ t .Lang "pay.momo_submit" }}</span><span x-show="!busy && method==='cc'" x-cloak>{{ t .Lang "pay.card_submit" }}</span><span x-show="busy" x-cloak>{{ t .Lang "pay.starting" }}</span></button>
       </aside>
 
