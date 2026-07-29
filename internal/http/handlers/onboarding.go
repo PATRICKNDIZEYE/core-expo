@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
@@ -399,4 +400,34 @@ func (d *Deps) MyOnboardingReferral(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	http.Redirect(w, r, "/my/pay?onboarding=1", http.StatusSeeOther)
+}
+
+// MyOnboardingReferralLookup confirms a field registration code while the
+// exhibitor types it. The response deliberately exposes only the agent's
+// display name and canonical code.
+func (d *Deps) MyOnboardingReferralLookup(w http.ResponseWriter, r *http.Request) {
+	e, err := d.currentExhibitor(r)
+	if err != nil {
+		http.Error(w, "profile not found", http.StatusInternalServerError)
+		return
+	}
+
+	w.Header().Set("Cache-Control", "no-store")
+	w.Header().Set("Content-Type", "application/json; charset=utf-8")
+	agent, err := d.DB.Referrals.ActiveByCode(r.Context(), e.ExpoID, r.URL.Query().Get("code"))
+	if errors.Is(err, db.ErrNotFound) {
+		w.WriteHeader(http.StatusNotFound)
+		_ = json.NewEncoder(w).Encode(map[string]string{"error": "registration code not found"})
+		return
+	}
+	if err != nil {
+		d.Log.Error("lookup registration referral", "exhibitor", e.ID, "err", err)
+		w.WriteHeader(http.StatusInternalServerError)
+		_ = json.NewEncoder(w).Encode(map[string]string{"error": "registration code lookup unavailable"})
+		return
+	}
+	_ = json.NewEncoder(w).Encode(map[string]string{
+		"code": agent.Code,
+		"name": agent.Name,
+	})
 }

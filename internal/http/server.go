@@ -202,6 +202,7 @@ func (s *Server) Handler() http.Handler {
 		r.Post("/onboarding/logo/skip", h.MyOnboardingLogoSkip)
 		r.Post("/onboarding/product", h.MyOnboardingProduct)
 		r.Post("/onboarding/product/skip", h.MyOnboardingProductSkip)
+		r.Get("/onboarding/referral/lookup", h.MyOnboardingReferralLookup)
 		r.Post("/onboarding/referral", h.MyOnboardingReferral)
 		r.Post("/expo", h.MyExpoSwitch)
 		r.Post("/join", h.MyJoinExpo)
