@@ -16,18 +16,25 @@ import (
 
 type ReferralRepo struct{ Pool *pgxpool.Pool }
 
+const registrationCodeSuffix = "EXPO2026"
+
 func NewReferralRepo(pool *pgxpool.Pool) *ReferralRepo {
 	return &ReferralRepo{Pool: pool}
 }
 
 func registrationCode(id int64) string {
-	return fmt.Sprintf("%03d", id)
+	return fmt.Sprintf("%03d%s", id, registrationCodeSuffix)
 }
 
 func parseRegistrationCode(raw string) (int64, bool) {
-	raw = strings.TrimSpace(raw)
+	raw = strings.ToUpper(strings.TrimSpace(raw))
 	if raw == "" {
 		return 0, false
+	}
+	// Numeric-only codes were issued before the Expo 2026 suffix was added.
+	// Continue accepting them so existing printed or shared codes still work.
+	if strings.HasSuffix(raw, registrationCodeSuffix) {
+		raw = strings.TrimSuffix(raw, registrationCodeSuffix)
 	}
 	id, err := strconv.ParseInt(raw, 10, 64)
 	return id, err == nil && id > 0

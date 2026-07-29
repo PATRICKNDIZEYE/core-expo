@@ -31,7 +31,7 @@
             <td class="px-4 py-4 text-right font-bold">RWF {{ .CollectedFmt }}</td>
             <td class="px-4 py-4 text-right"><form method="post" action="/admin/registrars/{{ .ID }}/status"><input type="hidden" name="csrf" value="{{ $.CSRF }}" /><input type="hidden" name="active" value="{{ if .Active }}0{{ else }}1{{ end }}" /><button class="rounded-full px-3 py-1.5 text-xs font-black {{ if .Active }}bg-emerald-100 text-emerald-800{{ else }}bg-slate-bg text-slate-muted{{ end }}">{{ if .Active }}Active{{ else }}Inactive{{ end }}</button></form></td>
           </tr>
-          {{ else }}<tr><td colspan="6" class="px-5 py-10 text-center text-slate-muted">No registration codes yet. The first code generated will be 001.</td></tr>{{ end }}
+          {{ else }}<tr><td colspan="6" class="px-5 py-10 text-center text-slate-muted">No registration codes yet. The first code generated will be 001EXPO2026.</td></tr>{{ end }}
         </tbody>
       </table>
     </div>

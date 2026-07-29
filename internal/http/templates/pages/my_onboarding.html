@@ -115,7 +115,7 @@
       </div>
       <form method="post" action="/my/onboarding/referral" class="mt-6">
         <input type="hidden" name="csrf" value="{{ .CSRF }}" />
-        <label class="block"><span class="mb-2 block text-sm font-bold">{{ t .Lang "ob.agent_label" }} <em class="font-medium text-muted">({{ t .Lang "ob.optional" }})</em></span><input name="registration_code" value="{{ .Page.ReferralCode }}" inputmode="numeric" autocomplete="off" pattern="[0-9]{3,}" maxlength="12" placeholder="001" class="min-h-12 w-full rounded-xl border-line px-4 font-mono text-lg tracking-[.25em] focus:border-brand-500 focus:ring-brand-500" /><span class="mt-2 block text-xs leading-5 text-muted">{{ t .Lang "ob.agent_help" }}</span></label>
+        <label class="block"><span class="mb-2 block text-sm font-bold">{{ t .Lang "ob.agent_label" }} <em class="font-medium text-muted">({{ t .Lang "ob.optional" }})</em></span><input name="registration_code" value="{{ .Page.ReferralCode }}" inputmode="text" autocomplete="off" autocapitalize="characters" spellcheck="false" pattern="[0-9]{3,}([Ee][Xx][Pp][Oo]2026)?" maxlength="20" placeholder="001EXPO2026" class="min-h-12 w-full rounded-xl border-line px-4 font-mono text-lg tracking-[.12em] uppercase focus:border-brand-500 focus:ring-brand-500" /><span class="mt-2 block text-xs leading-5 text-muted">{{ t .Lang "ob.agent_help" }}</span></label>
         <button type="submit" class="mt-5 flex min-h-14 w-full items-center justify-center rounded-xl bg-brand-600 px-5 py-3 text-center text-base font-black text-white hover:bg-brand-700">{{ t .Lang "ob.pay_cta" }} →</button>
       </form>
       <p class="mt-3 text-center text-xs leading-5 text-muted">{{ t .Lang "ob.payment_note" }}</p>
