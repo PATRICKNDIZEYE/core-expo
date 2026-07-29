@@ -36,6 +36,7 @@ var allowedEventKinds = map[string]struct{}{
 	"widget_click":       {},
 	"widget_dismiss":     {},
 	"visit":              {},
+	"audience_selected":  {},
 	"enter_expo":         {},
 	"view_product":       {},
 	"view_place":         {},

@@ -41,7 +41,7 @@ make migrate
 # 3. Seed baseline data
 make seed
 # Optionally with a demo admin:
-ADMIN_EMAIL=admin@example.com ADMIN_PASSWORD=changeme-8chars make seed
+ADMIN_EMAIL=info@yoguide.africa ADMIN_PASSWORD=changeme-8chars make seed
 
 # 4. Tailwind (optional; a fallback stylesheet ships in the repo)
 make tailwind

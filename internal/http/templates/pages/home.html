@@ -21,7 +21,9 @@
         </p>
 
         <div class="mt-8 flex flex-wrap gap-3">
-          <a href="/register?expo={{ .Expo.ID }}&lang={{ .Lang }}" class="inline-flex items-center justify-center gap-2 min-w-[11rem] rounded-md bg-brand-600 hover:bg-brand-500 text-white font-bold px-6 py-3.5 transition">
+          <a href="/register?expo={{ .Expo.ID }}&lang={{ .Lang }}"
+             onclick="try{localStorage.setItem('yoguide-audience-2026','exhibitor');sessionStorage.setItem('ritfAudienceSeen','1')}catch(e){}"
+             class="inline-flex items-center justify-center gap-2 min-w-[11rem] rounded-md bg-brand-600 hover:bg-brand-500 text-white font-bold px-6 py-3.5 transition">
             {{ t .Lang "audience.exhibitor_cta" }}
           </a>
           <a href="https://ritf.yoguide.africa/?lang={{ .Lang }}" class="inline-flex items-center justify-center gap-2 min-w-[11rem] rounded-md border-2 border-white/25 hover:border-white/50 text-white font-bold px-6 py-3.5 transition">
@@ -294,12 +296,45 @@
   </section>
 </section>
 
-{{ if eq .Expo.ID "ritf" }}
-<!-- Clear audience gateway, shown once per browser session. The same choices
-     stay in the hero after dismissal, so neither journey becomes hidden. -->
-<div x-data="{open: sessionStorage.getItem('ritfAudienceSeen') !== '1'}"
+{{ if and (eq .Expo.ID "ritf") (not .User) }}
+<!-- RITF audience gateway. A visitor arriving from the visitor guide with an
+     exhibitor choice is remembered in this browser and never asked twice. -->
+<script>
+  window.ritfAudienceGateway = function () {
+    var params = new URLSearchParams(window.location.search);
+    var selected = params.get("audience");
+    var knownExhibitor = false;
+    var sessionSeen = false;
+    try {
+      if (selected === "exhibitor") {
+        localStorage.setItem("yoguide-audience-2026", "exhibitor");
+        sessionStorage.setItem("ritfAudienceSeen", "1");
+      }
+      knownExhibitor = localStorage.getItem("yoguide-audience-2026") === "exhibitor";
+      sessionSeen = sessionStorage.getItem("ritfAudienceSeen") === "1";
+    } catch (_) {}
+    if (selected === "exhibitor") {
+      params.delete("audience");
+      var query = params.toString();
+      history.replaceState(null, "", location.pathname + (query ? "?" + query : "") + location.hash);
+    }
+    return {
+      open: !knownExhibitor && !sessionSeen,
+      choose: function (audience) {
+        try {
+          if (audience === "exhibitor") {
+            localStorage.setItem("yoguide-audience-2026", "exhibitor");
+          }
+          sessionStorage.setItem("ritfAudienceSeen", "1");
+        } catch (_) {}
+        this.open = false;
+      }
+    };
+  };
+</script>
+<div x-data="ritfAudienceGateway()"
      x-show="open" x-cloak
-     @keydown.escape.window="open=false;sessionStorage.setItem('ritfAudienceSeen','1')"
+     @keydown.escape.window="choose('continue')"
      class="fixed inset-0 z-50 overflow-y-auto bg-slate-deep text-white">
   <div class="mx-auto flex min-h-screen max-w-5xl flex-col px-5 py-6 sm:px-8 sm:py-8">
     <header class="flex items-center justify-between gap-4">
@@ -320,7 +355,7 @@
       <p class="mx-auto mt-4 max-w-2xl text-sm font-medium leading-6 text-slate-300 sm:text-base">{{ t .Lang "audience.sub" }}</p>
 
       <div class="mx-auto mt-8 grid max-w-4xl gap-4 text-left sm:grid-cols-2">
-        <a href="/register?expo=ritf&lang={{ .Lang }}" class="group rounded-2xl border border-brand-500/50 bg-brand-600 p-6 shadow-elev transition hover:-translate-y-1 hover:bg-brand-500 sm:p-8">
+        <a href="/register?expo=ritf&lang={{ .Lang }}" @click="choose('exhibitor')" class="group rounded-2xl border border-brand-500/50 bg-brand-600 p-6 shadow-elev transition hover:-translate-y-1 hover:bg-brand-500 sm:p-8">
           <span class="flex h-12 w-12 items-center justify-center rounded-xl bg-white/15">
             <svg class="h-6 w-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V8l8-4 8 4v12M9 20v-6h6v6"/><path d="M8 10h.01M12 10h.01M16 10h.01"/></svg>
           </span>
@@ -328,7 +363,7 @@
           <span class="mt-2 block text-sm leading-6 text-white/80">{{ t .Lang "audience.exhibitor_sub" }}</span>
           <span class="mt-6 inline-flex items-center gap-2 text-sm font-black">{{ t .Lang "audience.exhibitor_cta" }} <span aria-hidden="true">→</span></span>
         </a>
-        <a href="https://ritf.yoguide.africa/?lang={{ .Lang }}" class="group rounded-2xl border border-white/20 bg-white p-6 text-slate-deep shadow-elev transition hover:-translate-y-1 hover:border-brand-300 sm:p-8">
+        <a href="https://ritf.yoguide.africa/?lang={{ .Lang }}" @click="choose('visitor')" class="group rounded-2xl border border-white/20 bg-white p-6 text-slate-deep shadow-elev transition hover:-translate-y-1 hover:border-brand-300 sm:p-8">
           <span class="flex h-12 w-12 items-center justify-center rounded-xl bg-brand-50 text-brand-700">
             <svg class="h-6 w-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v12H4z"/><path d="m8 18 4-4 4 4M12 14V9"/><circle cx="12" cy="8" r="1"/></svg>
           </span>
@@ -337,7 +372,7 @@
           <span class="mt-6 inline-flex items-center gap-2 text-sm font-black text-brand-700">{{ t .Lang "audience.visitor_cta" }} <span aria-hidden="true">→</span></span>
         </a>
       </div>
-      <button type="button" @click="open=false;sessionStorage.setItem('ritfAudienceSeen','1')" class="mt-6 min-h-11 rounded-full px-5 text-sm font-bold text-slate-300 underline underline-offset-4 hover:text-white">{{ t .Lang "audience.continue" }}</button>
+      <button type="button" @click="choose('continue')" class="mt-6 min-h-11 rounded-full px-5 text-sm font-bold text-slate-300 underline underline-offset-4 hover:text-white">{{ t .Lang "audience.continue" }}</button>
     </main>
   </div>
 </div>

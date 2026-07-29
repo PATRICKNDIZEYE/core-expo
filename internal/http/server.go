@@ -261,6 +261,7 @@ func (s *Server) Handler() http.Handler {
 		r.Post("/exhibitors/{id}/revoke", h.AdminRevoke)
 		r.Post("/exhibitors/{id}/assign", h.AdminAssignBooth)
 		r.Post("/exhibitors/{id}/impersonate", h.AdminImpersonate)
+		r.Post("/exhibitors/{id}/delete", h.AdminDeleteExhibitor)
 		r.Get("/payments", h.AdminPayments)
 		r.Get("/registrars", h.AdminRegistrars)
 		r.Post("/registrars", h.AdminRegistrarCreate)

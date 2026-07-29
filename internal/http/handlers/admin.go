@@ -2,6 +2,8 @@ package handlers
 
 import (
 	"net/http"
+	"os"
+	"path/filepath"
 	"strconv"
 	"strings"
 
@@ -116,6 +118,35 @@ func (d *Deps) AdminExhibitors(w http.ResponseWriter, r *http.Request) {
 	d.RenderApp(w, r, "admin_exhibitors", "Exhibitors", adminExhibitorsData{
 		Rows: rows, Available: avail, Pager: pager,
 	})
+}
+
+func (d *Deps) AdminDeleteExhibitor(w http.ResponseWriter, r *http.Request) {
+	id, err := uuid.Parse(chi.URLParam(r, "id"))
+	if err != nil {
+		http.Error(w, "bad id", http.StatusBadRequest)
+		return
+	}
+
+	e, err := d.DB.Exhibitors.ByID(r.Context(), id)
+	if err != nil || e.ExpoID != d.Expo(r).ID {
+		http.Error(w, "exhibitor not found", http.StatusNotFound)
+		return
+	}
+	u, err := d.DB.Users.ByID(r.Context(), e.UserID)
+	if err != nil || u.Role != domain.RoleExhibitor {
+		http.Error(w, "exhibitor account not found", http.StatusNotFound)
+		return
+	}
+
+	if err := d.DB.Exhibitors.DeleteAdmin(r.Context(), e.ID, e.UserID); err != nil {
+		d.Log.Error("delete exhibitor", "err", err, "exhibitor_id", e.ID)
+		http.Error(w, "could not delete exhibitor", http.StatusInternalServerError)
+		return
+	}
+	if err := os.RemoveAll(filepath.Join(d.Cfg.UploadDir, e.ID.String())); err != nil {
+		d.Log.Warn("remove deleted exhibitor uploads", "err", err, "exhibitor_id", e.ID)
+	}
+	http.Redirect(w, r, "/admin/exhibitors?flash=Exhibitor+deleted", http.StatusSeeOther)
 }
 
 // renderExhibitorRow returns either the single-row partial (HTMX) or a

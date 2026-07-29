@@ -83,6 +83,44 @@ func (r *ExhibitorRepo) ByID(ctx context.Context, id uuid.UUID) (domain.Exhibito
 	return e, err
 }
 
+// DeleteAdmin permanently removes one exhibitor profile and releases any stand
+// assigned to it. If that was the account's final Expo profile, the now-orphaned
+// exhibitor login is removed in the same transaction.
+func (r *ExhibitorRepo) DeleteAdmin(ctx context.Context, id, userID uuid.UUID) error {
+	tx, err := r.Pool.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback(ctx) // no-op after Commit
+
+	if _, err := tx.Exec(ctx,
+		`UPDATE booths b
+		 SET status = 'available'
+		 FROM exhibitor_booths eb
+		 WHERE eb.exhibitor_id = $1 AND b.id = eb.booth_id`,
+		id,
+	); err != nil {
+		return err
+	}
+	tag, err := tx.Exec(ctx, `DELETE FROM exhibitors WHERE id = $1 AND user_id = $2`, id, userID)
+	if err != nil {
+		return err
+	}
+	if tag.RowsAffected() != 1 {
+		return ErrNotFound
+	}
+	if _, err := tx.Exec(ctx,
+		`DELETE FROM users u
+		 WHERE u.id = $1
+		   AND u.role = $2
+		   AND NOT EXISTS (SELECT 1 FROM exhibitors e WHERE e.user_id = u.id)`,
+		userID, domain.RoleExhibitor,
+	); err != nil {
+		return err
+	}
+	return tx.Commit(ctx)
+}
+
 // PublicByBoothCode returns a joined view for the storefront page (approved only).
 func (r *ExhibitorRepo) PublicByBoothCode(ctx context.Context, expoID, code string) (domain.PublicExhibitor, error) {
 	var pe domain.PublicExhibitor
