@@ -80,11 +80,6 @@
           {{ template "sidebar_link" (dict "path" "/my/pay"       "label" (t .Lang "nav.payment")   "current" .Path "icon" "card") }}
           {{ template "sidebar_link" (dict "path" "/my/account"   "label" (t .Lang "nav.account")   "current" .Path "icon" "cog") }}
         </div>
-        <div>
-          <div class="px-2 pb-1 text-[10px] uppercase tracking-widest text-slate-500 font-bold">{{ t .Lang "app.sec_public" }}</div>
-          {{ template "sidebar_link" (dict "path" (printf "%s/stands" .Base) "label" (t .Lang "nav.directory") "current" .Path "icon" "search") }}
-          {{ template "sidebar_link" (dict "path" (printf "%s/live" .Base)   "label" (t .Lang "nav.programme") "current" .Path "icon" "clock") }}
-        </div>
       {{ end }}
     {{ end }}
 
