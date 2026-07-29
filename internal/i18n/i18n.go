@@ -437,7 +437,7 @@ var messages = map[string]map[string]string{
 	"reg.sub":             {"en": "Create a digital visibility account for your business around RITF 2026.", "rw": "Fungura konti yo kumenyekanisha ubucuruzi bwawe kuri YoExpoGuide mu gihe cya RITF 2026.", "fr": "Créez un compte de visibilité numérique pour votre entreprise autour du RITF 2026."},
 	"reg.claiming":        {"en": "Requested map reference", "rw": "Aho wasabye kugaragara ku ikarita", "fr": "Repère cartographique demandé"},
 	"reg.claim_note":      {"en": "Requested map location", "rw": "Aho wasabye kugaragara ku ikarita", "fr": "Emplacement demandé sur le plan"},
-	"reg.visibility_from": {"en": "YoExpoGuide visibility from RWF 55,000 + VAT", "rw": "Kugaragara kuri YoExpoGuide kuva kuri RWF 55,000 + TVA", "fr": "Visibilité YoExpoGuide à partir de 55 000 RWF + TVA"},
+	"reg.visibility_from": {"en": "YoExpoGuide visibility from RWF 55,000", "rw": "Kugaragara kuri YoExpoGuide kuva kuri RWF 55,000", "fr": "Visibilité YoExpoGuide à partir de 55 000 RWF"},
 	"reg.expo":            {"en": "Which fair are you exhibiting at?", "rw": "Ni irihe murikagurisha umurikamo?", "fr": "À quelle foire exposez-vous ?"},
 	"reg.business":        {"en": "Business name", "rw": "Izina ry'ubucuruzi", "fr": "Nom de l'entreprise"},
 	"reg.business_ph":     {"en": "e.g. Question Coffee", "rw": "urugero: Question Coffee", "fr": "ex. Question Coffee"},
