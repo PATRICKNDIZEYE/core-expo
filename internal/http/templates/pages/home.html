@@ -1,14 +1,14 @@
 {{ define "content" }}
 <section data-a-view="view_home" class="space-y-12">
   <!-- Hero -->
-  <div class="relative isolate overflow-hidden rounded-lg bg-slate-deep text-white{{ if eq .Expo.ID "ritf" }} min-h-[520px] sm:min-h-[600px] shadow-elev{{ end }}">
+  <div class="relative isolate overflow-hidden rounded-lg bg-slate-deep text-white{{ if eq .Expo.ID "ritf" }} min-h-[540px] sm:min-h-[620px] shadow-elev{{ end }}">
     {{ if eq .Expo.ID "ritf" }}
     <img src="/static/img/hero/ritf-experience-v1.jpg" alt="" fetchpriority="high" decoding="async"
          class="absolute inset-0 h-full w-full object-cover object-[62%_center] sm:object-center" />
     <div class="absolute inset-0" style="background:linear-gradient(90deg,rgba(6,19,15,.94) 0%,rgba(6,24,18,.78) 42%,rgba(6,24,18,.28) 72%,rgba(6,24,18,.12) 100%)"></div>
     <div class="absolute inset-0" style="background:linear-gradient(0deg,rgba(5,17,13,.72) 0%,transparent 48%)"></div>
     {{ end }}
-    <div class="relative z-10 px-5 sm:px-10 pt-10 sm:pt-14 pb-8 sm:pb-10{{ if eq .Expo.ID "ritf" }} min-h-[520px] sm:min-h-[600px] flex flex-col justify-end{{ end }}">
+    <div class="relative z-10 px-6 sm:px-12 pt-12 sm:pt-16 pb-10 sm:pb-12{{ if eq .Expo.ID "ritf" }} min-h-[540px] sm:min-h-[620px] flex flex-col justify-end{{ end }}">
       <div class="max-w-3xl">
         <div class="inline-flex items-center gap-2 rounded-md bg-brand-600 px-3 py-1 text-[11px] font-bold uppercase tracking-widest text-white">
           {{ if and .Expo.StartsOn .Expo.EndsOn }}{{ date_range .Lang .Expo.StartsOn .Expo.EndsOn }}{{ else }}{{ t .Lang "plan.tba" }}{{ end }} · {{ .Expo.Venue }}
@@ -20,7 +20,7 @@
           {{ t .Lang "home.sub" }}
         </p>
 
-        <div class="mt-8 flex flex-wrap gap-3">
+        <div class="mt-9 flex flex-wrap gap-3">
           <a href="/register?expo={{ .Expo.ID }}&lang={{ .Lang }}"
              onclick="try{localStorage.setItem('yoguide-audience-2026','exhibitor');sessionStorage.setItem('ritfAudienceSeen','1')}catch(e){}"
              class="inline-flex items-center justify-center gap-2 min-w-[11rem] rounded-md bg-brand-600 hover:bg-brand-500 text-white font-bold px-6 py-3.5 transition">
@@ -32,8 +32,8 @@
         </div>
       </div>
 
-      <!-- Organiser & partner credit -->
-      <div class="mt-9 pt-6 border-t border-white/10 flex flex-wrap items-center gap-x-8 gap-y-4">
+      <!-- Organiser credit -->
+      <div class="mt-10 pt-7 border-t border-white/10 flex flex-wrap items-center gap-x-10 gap-y-5">
         {{ if eq .Expo.ID "ritf" }}
         <div class="flex items-center gap-3">
           <span class="inline-flex items-center justify-center rounded-md bg-white p-1.5">
@@ -51,15 +51,6 @@
           <div class="leading-tight">
             <div class="text-[10px] uppercase tracking-widest text-slate-400 font-bold">{{ t .Lang "org.with" }}</div>
             <div class="text-sm font-extrabold">{{ t .Lang "org.minicom" }}</div>
-          </div>
-        </div>
-        <div class="flex items-center gap-3">
-          <span class="inline-flex items-center justify-center rounded-md bg-white px-2 py-1.5">
-            <img src="/static/img/kigali-today.webp" alt="Kigali Today" class="h-8 w-auto object-contain" />
-          </span>
-          <div class="leading-tight">
-            <div class="text-[10px] uppercase tracking-widest text-slate-400 font-bold">Powered by</div>
-            <div class="text-sm font-extrabold">Kigali Today</div>
           </div>
         </div>
         {{ end }}
@@ -436,7 +427,7 @@
       </div>
 
       {{ if eq .Expo.ID "ritf" }}
-      <div class="mt-12 flex flex-wrap items-center justify-center gap-x-8 gap-y-4">
+      <div class="mt-12 flex flex-wrap items-center justify-center gap-x-10 gap-y-5">
         <div class="flex items-center gap-2.5">
           <span class="inline-flex items-center justify-center rounded-md bg-white p-1">
             <img src="/static/img/psf-logo.png" onerror="this.onerror=null;this.src='/static/img/psf-logo.svg'" alt="Private Sector Federation (PSF) Rwanda" class="h-7 w-auto object-contain" />
@@ -448,12 +439,6 @@
             <img src="/static/img/minicom-logo.svg" alt="Republic of Rwanda — Ministry of Trade and Industry" class="h-7 w-auto object-contain" />
           </span>
           <span class="text-xs text-slate-400 font-semibold">{{ t .Lang "org.with" }} <span class="text-white">MINICOM</span></span>
-        </div>
-        <div class="flex items-center gap-2.5">
-          <span class="inline-flex items-center justify-center rounded-md bg-white px-2 py-1">
-            <img src="/static/img/kigali-today.webp" alt="Kigali Today" class="h-7 w-auto object-contain" />
-          </span>
-          <span class="text-xs text-slate-400 font-semibold">Powered by <span class="text-white">Kigali Today</span></span>
         </div>
       </div>
       {{ end }}
