@@ -424,7 +424,7 @@ var messages = map[string]map[string]string{
 	"login.submit":    {"en": "Sign in", "rw": "Injira", "fr": "Se connecter"},
 	"login.noacct":    {"en": "No account yet?", "rw": "Nta konti urafite?", "fr": "Pas encore de compte ?"},
 	"login.reg":       {"en": "Create a visibility account →", "rw": "Fungura konti yo kugaragara →", "fr": "Créer un compte de visibilité →"},
-	"login.sessions":  {"en": "Sessions expire after 30 days.", "rw": "Igihe cyo kwinjira kirangira nyuma y'iminsi 30.", "fr": "Les sessions expirent après 30 jours."},
+	"login.sessions":  {"en": "Stay signed in on this browser throughout Expo 2026.", "rw": "Guma winjiye kuri iyi telefoni mu gihe cyose cya Expo 2026.", "fr": "Restez connecté sur ce navigateur pendant toute la durée d’Expo 2026."},
 	"login.back":      {"en": "← Back to the fair", "rw": "← Subira ku murikagurisha", "fr": "← Retour à la foire"},
 
 	// ---- register ----

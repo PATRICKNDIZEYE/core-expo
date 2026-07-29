@@ -5,6 +5,7 @@ import (
 	"context"
 	"log/slog"
 	"net/http"
+	"net/url"
 	"strings"
 	"time"
 
@@ -193,7 +194,9 @@ func requireRoleMW(role string) func(http.Handler) http.Handler {
 				return
 			}
 			if s.Role != role {
-				http.Error(w, "forbidden", http.StatusForbidden)
+				// A valid user who follows a stale or wrong-role link should
+				// land safely in their own workspace, never on a raw 403 page.
+				http.Redirect(w, r, sessionHome(s.Role), http.StatusSeeOther)
 				return
 			}
 			next.ServeHTTP(w, r)
@@ -224,11 +227,41 @@ func csrfMW(next http.Handler) http.Handler {
 			tok = r.PostFormValue("csrf")
 		}
 		if tok == "" || tok != s.CSRF {
-			http.Error(w, "csrf failed", http.StatusForbidden)
+			if strings.Contains(r.Header.Get("Accept"), "application/json") {
+				http.Error(w, "csrf failed", http.StatusForbidden)
+				return
+			}
+			// This usually means a form was left open while the browser's
+			// session changed. Reload a same-origin page with a fresh token
+			// instead of showing a technical Forbidden response.
+			http.Redirect(w, r, safeSessionReturn(r, s.Role), http.StatusSeeOther)
 			return
 		}
 		next.ServeHTTP(w, r)
 	})
+}
+
+func sessionHome(role string) string {
+	switch role {
+	case domain.RoleAdmin:
+		return "/admin"
+	case domain.RoleKT:
+		return "/kt"
+	default:
+		return "/my"
+	}
+}
+
+func safeSessionReturn(r *http.Request, role string) string {
+	ref, err := url.Parse(r.Referer())
+	if err != nil || ref.Host != r.Host || !strings.HasPrefix(ref.Path, "/") || strings.HasPrefix(ref.Path, "//") {
+		return sessionHome(role)
+	}
+	target := ref.EscapedPath()
+	if ref.RawQuery != "" {
+		target += "?" + ref.RawQuery
+	}
+	return target
 }
 
 // ---------- Cache-Control for public GETs ----------
