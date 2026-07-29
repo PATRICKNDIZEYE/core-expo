@@ -174,6 +174,7 @@ func (d *Deps) MyOnboarding(w http.ResponseWriter, r *http.Request) {
 	_, payErr := d.DB.Payments.SuccessByUser(r.Context(), e.UserID, e.ExpoID)
 	paid := payErr == nil
 	state = d.reconcileOnboarding(r.Context(), e, u, products, paid, state)
+	completed := paid || state.CompletedAt != nil || e.ApprovedAt != nil
 	displayStep := onboardingDisplayStep(r.URL.Query().Get("step"), state.CurrentStep)
 
 	subs, _ := d.DB.Venue.ListSubcategories(r.Context(), e.ExpoID)
@@ -189,7 +190,7 @@ func (d *Deps) MyOnboarding(w http.ResponseWriter, r *http.Request) {
 		sel = strconv.Itoa(*e.SubcategoryID)
 	}
 	progress := (state.CurrentStep - 1) * 100 / onboardingFinalStep
-	if paid {
+	if completed {
 		progress = 100
 	}
 	referralCode, _ := d.DB.Referrals.CodeForExhibitor(r.Context(), e.ID)
@@ -200,7 +201,7 @@ func (d *Deps) MyOnboarding(w http.ResponseWriter, r *http.Request) {
 	d.RenderWith(w, r, "my_onboarding", "ob.title", onboardingData{
 		E: e, ContactName: u.DisplayName, State: state,
 		Step: displayStep, FurthestStep: state.CurrentStep, Progress: progress, Steps: onboardingSteps(),
-		SubcatOpts: opts, SubcatSel: sel, ProductCount: len(products), Paid: paid,
+		SubcatOpts: opts, SubcatSel: sel, ProductCount: len(products), Paid: completed,
 		ReferralCode: referralCode, Package: pkg,
 	}, "onboarding", nil)
 }
@@ -399,7 +400,19 @@ func (d *Deps) MyOnboardingReferral(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	http.Redirect(w, r, "/my/pay?onboarding=1", http.StatusSeeOther)
+	if r.PostFormValue("intent") == "business_card" {
+		if err := d.DB.Onboarding.SetSelectedPackage(r.Context(), e.ID, "starter"); err != nil {
+			d.Log.Error("select digital business card", "exhibitor", e.ID, "err", err)
+		}
+		http.Redirect(w, r, "/my/pay?onboarding=1", http.StatusSeeOther)
+		return
+	}
+	if err := d.DB.Onboarding.CompleteFree(r.Context(), e.ID); err != nil {
+		d.Log.Error("complete free onboarding", "exhibitor", e.ID, "err", err)
+		http.Error(w, "server error", http.StatusInternalServerError)
+		return
+	}
+	http.Redirect(w, r, "/my/onboarding?completed=1", http.StatusSeeOther)
 }
 
 // MyOnboardingReferralLookup confirms a field registration code while the

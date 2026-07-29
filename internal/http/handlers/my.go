@@ -132,7 +132,9 @@ func (d *Deps) MyDashboard(w http.ResponseWriter, r *http.Request) {
 	if code, status, found, err := d.DB.Venue.BoothForExhibitor(r.Context(), e.ID); err == nil && found {
 		data.BoothCode, data.BoothStatus = code, status
 	}
-	if _, err := d.DB.Payments.SuccessByUser(r.Context(), d.Session(r).UserID, e.ExpoID); err == nil {
+	if e.ApprovedAt != nil {
+		data.Paid = true
+	} else if _, err := d.DB.Payments.SuccessByUser(r.Context(), d.Session(r).UserID, e.ExpoID); err == nil {
 		data.Paid = true
 	}
 	steps := []bool{
@@ -567,6 +569,9 @@ func (d *Deps) MyOffers(w http.ResponseWriter, r *http.Request) {
 }
 
 func (d *Deps) visibilityPaid(r *http.Request, e domain.Exhibitor) bool {
+	if e.ApprovedAt != nil {
+		return true
+	}
 	_, err := d.DB.Payments.SuccessByUser(r.Context(), e.UserID, e.ExpoID)
 	return err == nil
 }

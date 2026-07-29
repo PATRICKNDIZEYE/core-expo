@@ -41,3 +41,29 @@ func TestRegistrationCodeFieldHasOneCompactDynamicStatus(t *testing.T) {
 		t.Fatal("registration code field still renders repetitive helper text")
 	}
 }
+
+func TestOnboardingFinalStepOffersFreeFinishAndOptionalCard(t *testing.T) {
+	page, err := files.ReadFile("pages/my_onboarding.html")
+	if err != nil {
+		t.Fatalf("read onboarding page: %v", err)
+	}
+	html := string(page)
+	for _, want := range []string{`name="intent" value="free"`, `name="intent" value="business_card"`, `t .Lang "ob.free_cta"`, `t .Lang "ob.pay_cta"`} {
+		if !strings.Contains(html, want) {
+			t.Errorf("onboarding final step is missing %q", want)
+		}
+	}
+}
+
+func TestRegistrationShowsClosableFreeTrialPDF(t *testing.T) {
+	page, err := files.ReadFile("pages/register.html")
+	if err != nil {
+		t.Fatalf("read registration page: %v", err)
+	}
+	html := string(page)
+	for _, want := range []string{`id="free-trial-announcement"`, `/static/docs/letter-to-exhibitor-free-trial.pdf`, `data-close-announcement`, `announcement.showModal()`} {
+		if !strings.Contains(html, want) {
+			t.Errorf("registration announcement is missing %q", want)
+		}
+	}
+}

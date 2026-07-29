@@ -34,23 +34,24 @@ type loginPage struct {
 }
 
 type registerPage struct {
-	Email       string
-	DisplayName string
-	ContactRole string
-	Business    string
-	Phone       string
-	Country     string // ISO 3166-1 alpha-2, default RW
-	Channel     string // "email" | "whatsapp"
-	Error       string
-	Expo        string        // selected expo id
-	Expos       []domain.Expo // active fairs for the picker
-	Locked      bool          // fair was pre-selected — hide the other options
-	Countries   []domain.Country
-	DealToken   string
-	Deal        *domain.DealDraft
-	StandCode   string
-	BoothOpts   []view.Option
-	PackageCode string
+	Email                     string
+	DisplayName               string
+	ContactRole               string
+	Business                  string
+	Phone                     string
+	Country                   string // ISO 3166-1 alpha-2, default RW
+	Channel                   string // "email" | "whatsapp"
+	Error                     string
+	Expo                      string        // selected expo id
+	Expos                     []domain.Expo // active fairs for the picker
+	Locked                    bool          // fair was pre-selected — hide the other options
+	Countries                 []domain.Country
+	DealToken                 string
+	Deal                      *domain.DealDraft
+	StandCode                 string
+	BoothOpts                 []view.Option
+	PackageCode               string
+	ShowFreeTrialAnnouncement bool
 }
 
 type verifyPage struct {
@@ -313,6 +314,7 @@ func (d *Deps) RegisterForm(w http.ResponseWriter, r *http.Request) {
 		Expo: sel, Expos: expos, Locked: true, Country: "RW", Countries: domain.Countries, Business: business,
 		Deal: deal, DealToken: dealToken,
 		BoothOpts: d.registrationBoothOptions(r.Context(), sel), PackageCode: packageCode,
+		ShowFreeTrialAnnouncement: true,
 	}, "auth", nil)
 }
 

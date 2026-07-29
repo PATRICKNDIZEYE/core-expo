@@ -46,7 +46,7 @@ func TestPaymentRendersStarterBeforeClosedOptionalMediaPackages(t *testing.T) {
 		t.Fatalf("package order = starter:%d optional:%d kt:%d; want Starter before closed optional section", starterAt, optionalAt, ktAt)
 	}
 	if !strings.Contains(html[starterAt:optionalAt], "checked") {
-		t.Fatal("RWF 55,000 + VAT Starter radio is not selected by default")
+		t.Fatal("RWF 20,000 Digital Business Card radio is not selected by default")
 	}
 	openingTagEnd := strings.Index(html[optionalAt:], ">")
 	if openingTagEnd < 0 {
@@ -81,10 +81,13 @@ func TestPaymentRendersStarterBeforeClosedOptionalMediaPackages(t *testing.T) {
 			t.Errorf("checkout package details are missing %q", want)
 		}
 	}
-	for _, want := range []string{"RWF 55,000", "+ 18% VAT", "RWF <span x-text=\"vat\"></span>", "money(baseAmount + boostAmount)", "baseAmount:64900", "boostAmount:0"} {
+	for _, want := range []string{"RWF 20,000", "money(baseAmount + boostAmount)", "baseAmount:20000", "boostAmount:0"} {
 		if !strings.Contains(html, want) {
-			t.Errorf("Starter invoice is missing %q", want)
+			t.Errorf("Digital Business Card invoice is missing %q", want)
 		}
+	}
+	if strings.Contains(html, "+ 18% VAT") {
+		t.Fatal("Digital Business Card checkout must not add VAT")
 	}
 }
 

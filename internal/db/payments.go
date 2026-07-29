@@ -141,7 +141,6 @@ func (r *PaymentRepo) SuccessByUser(ctx context.Context, userID uuid.UUID, expoI
 		`SELECT `+paymentCols+` FROM payments
 		 WHERE user_id = $1 AND expo_id = $2 AND status = 'SUCCESS'
 		   AND package_code <> 'boost_only'
-		   AND (amount <> 20000 OR created_at > now() - interval '7 days')
 		 ORDER BY created_at DESC LIMIT 1`, userID, expoID), &p)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return p, ErrNotFound

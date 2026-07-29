@@ -18,7 +18,7 @@ type ExhibitorPackage struct {
 }
 
 var RITFPackages = []ExhibitorPackage{
-	{Code: "starter", Name: "YoExpoGuide Visibility Starter", PriceRWF: 55000, PriceFmt: "55,000", VATRate: 18, VATRWF: 9900, VATFmt: "9,900", AmountRWF: 64900, AmountFmt: "64,900", Summary: "Business listing, storefront, map placement, business card and visitor analytics."},
+	{Code: "starter", Name: "Digital Business Card", PriceRWF: 20000, PriceFmt: "20,000", AmountRWF: 20000, AmountFmt: "20,000", Summary: "Optional Digital ID desk tent with your business card QR code. No VAT is added."},
 	{Code: "kt_starter", Name: "Kigali Today Starter", PriceRWF: 1000000, PriceFmt: "1,000,000", AmountRWF: 1000000, AmountFmt: "1,000,000", Summary: "KT Radio mention, 30-second jingle, KigaliToday announcement, offer post and media visibility."},
 	{Code: "bronze", Name: "Bronze", PriceRWF: 1500000, PriceFmt: "1,500,000", AmountRWF: 1500000, AmountFmt: "1,500,000", Summary: "Priority discovery, radio visibility, daily updates and Tombola eligibility."},
 	{Code: "silver", Name: "Silver", PriceRWF: 2500000, PriceFmt: "2,500,000", AmountRWF: 2500000, AmountFmt: "2,500,000", Summary: "Featured badge, sponsored articles, daily video and one guaranteed Tombola day.", Featured: true},

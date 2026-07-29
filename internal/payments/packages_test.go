@@ -5,16 +5,16 @@ import (
 	"testing"
 )
 
-func TestVisibilityAndKTStarterPrices(t *testing.T) {
-	visibility, ok := RITFPackage("starter")
+func TestDigitalBusinessCardAndKTStarterPrices(t *testing.T) {
+	card, ok := RITFPackage("starter")
 	if !ok {
-		t.Fatal("visibility Starter package is missing")
+		t.Fatal("Digital Business Card package is missing")
 	}
-	if visibility.PriceRWF != 55000 || visibility.VATRate != 18 || visibility.VATRWF != 9900 || visibility.AmountRWF != 64900 {
-		t.Fatalf("visibility Starter invoice = base %d, VAT %d%%/%d, total %d; want 55000 + 18%%/9900 = 64900", visibility.PriceRWF, visibility.VATRate, visibility.VATRWF, visibility.AmountRWF)
+	if card.PriceRWF != 20000 || card.VATRate != 0 || card.VATRWF != 0 || card.AmountRWF != 20000 {
+		t.Fatalf("Digital Business Card invoice = base %d, VAT %d%%/%d, total %d; want 20000 with no VAT", card.PriceRWF, card.VATRate, card.VATRWF, card.AmountRWF)
 	}
-	if strings.Contains(strings.ToLower(visibility.Name), "ritf") || strings.Contains(strings.ToLower(visibility.Name), "registration") {
-		t.Fatalf("visibility Starter name implies official registration: %q", visibility.Name)
+	if strings.Contains(strings.ToLower(card.Name), "registration") {
+		t.Fatalf("optional card name implies a registration fee: %q", card.Name)
 	}
 
 	kt, ok := RITFPackage("kt_starter")
@@ -26,12 +26,12 @@ func TestVisibilityAndKTStarterPrices(t *testing.T) {
 	}
 }
 
-func TestRITFStarterIsDefaultAndMediaTiersStartAtOneMillion(t *testing.T) {
+func TestOptionalCardIsDefaultAndMediaTiersStartAtOneMillion(t *testing.T) {
 	if len(RITFPackages) == 0 || RITFPackages[0].Code != "starter" {
-		t.Fatal("RWF 55,000 + VAT visibility Starter must remain the first/default RITF package")
+		t.Fatal("RWF 20,000 Digital Business Card must remain the first/default optional package")
 	}
-	if RITFPackages[0].AmountRWF != 64900 {
-		t.Fatalf("default Starter payable total = %d, want 64900", RITFPackages[0].AmountRWF)
+	if RITFPackages[0].AmountRWF != 20000 {
+		t.Fatalf("default Digital Business Card total = %d, want 20000", RITFPackages[0].AmountRWF)
 	}
 	for _, pkg := range RITFPackages[1:] {
 		if pkg.AmountRWF < 1000000 {

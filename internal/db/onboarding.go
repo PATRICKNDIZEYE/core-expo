@@ -84,3 +84,28 @@ func (r *OnboardingRepo) Complete(ctx context.Context, exhibitorID uuid.UUID) er
 		WHERE exhibitor_id = $1`, exhibitorID)
 	return err
 }
+
+// CompleteFree publishes an exhibitor and closes onboarding without creating a
+// payment. Registration is free; paid products such as the Digital Business
+// Card remain separate, optional purchases.
+func (r *OnboardingRepo) CompleteFree(ctx context.Context, exhibitorID uuid.UUID) error {
+	tx, err := r.Pool.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback(ctx)
+
+	if _, err := tx.Exec(ctx, `
+		UPDATE exhibitors
+		SET approved_at = COALESCE(approved_at, now()), updated_at = now()
+		WHERE id = $1`, exhibitorID); err != nil {
+		return err
+	}
+	if _, err := tx.Exec(ctx, `
+		UPDATE exhibitor_onboarding
+		SET current_step = 5, completed_at = COALESCE(completed_at, now()), updated_at = now()
+		WHERE exhibitor_id = $1`, exhibitorID); err != nil {
+		return err
+	}
+	return tx.Commit(ctx)
+}
