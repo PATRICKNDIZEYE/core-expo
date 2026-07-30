@@ -6,24 +6,17 @@ import (
 	"testing"
 )
 
-func TestSecureHeadersAllowOnlyRegistrationPDFInSameOriginFrame(t *testing.T) {
+func TestSecureHeadersDenyFraming(t *testing.T) {
 	handler := secureHeadersMW(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		w.WriteHeader(http.StatusOK)
 	}))
 
-	for _, tt := range []struct {
-		path string
-		want string
-	}{
-		{path: "/register", want: "DENY"},
-		{path: "/static/docs/letter-to-exhibitor-free-trial.pdf", want: "SAMEORIGIN"},
-		{path: "/static/docs/another.pdf", want: "DENY"},
-	} {
-		req := httptest.NewRequest(http.MethodGet, tt.path, nil)
+	for _, path := range []string{"/register", "/static/docs/letter-to-exhibitor-free-trial.pdf"} {
+		req := httptest.NewRequest(http.MethodGet, path, nil)
 		rec := httptest.NewRecorder()
 		handler.ServeHTTP(rec, req)
-		if got := rec.Header().Get("X-Frame-Options"); got != tt.want {
-			t.Errorf("%s X-Frame-Options = %q, want %q", tt.path, got, tt.want)
+		if got := rec.Header().Get("X-Frame-Options"); got != "DENY" {
+			t.Errorf("%s X-Frame-Options = %q, want DENY", path, got)
 		}
 	}
 }

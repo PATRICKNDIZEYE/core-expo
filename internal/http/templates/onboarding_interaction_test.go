@@ -55,15 +55,18 @@ func TestOnboardingFinalStepOffersFreeFinishAndOptionalCard(t *testing.T) {
 	}
 }
 
-func TestRegistrationShowsClosableFreeTrialPDF(t *testing.T) {
+func TestRegistrationShowsReadableFreeTrialLetterModal(t *testing.T) {
 	page, err := files.ReadFile("pages/register.html")
 	if err != nil {
 		t.Fatalf("read registration page: %v", err)
 	}
 	html := string(page)
-	for _, want := range []string{`id="free-trial-announcement"`, `/static/docs/letter-to-exhibitor-free-trial.pdf`, `data-close-announcement`, `announcement.showModal()`} {
+	for _, want := range []string{`id="free-trial-announcement"`, `Be seen. Be found. Be remembered.`, `Digital Business Card and Visitor Book`, `RWF 20,000`, `Your stall keeps working all year`, `data-close-announcement`, `announcement.showModal()`} {
 		if !strings.Contains(html, want) {
 			t.Errorf("registration announcement is missing %q", want)
 		}
+	}
+	if strings.Contains(html, "<iframe") || strings.Contains(html, "letter-to-exhibitor-free-trial.pdf") {
+		t.Fatal("registration announcement must render readable HTML instead of a PDF viewer")
 	}
 }
