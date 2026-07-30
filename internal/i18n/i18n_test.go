@@ -75,3 +75,24 @@ func TestOptionalMediaPackageCopyIsTranslated(t *testing.T) {
 		}
 	}
 }
+
+func TestRegistrationLetterBodyIsTranslated(t *testing.T) {
+	keys := []string{
+		"reg.letter.eyebrow", "reg.letter.free", "reg.letter.free_sub",
+		"reg.letter.greeting", "reg.letter.headline", "reg.letter.lede",
+		"reg.letter.body", "reg.letter.included",
+		"reg.letter.find_h", "reg.letter.find_d",
+		"reg.letter.show_h", "reg.letter.show_d",
+		"reg.letter.remember_h", "reg.letter.remember_d",
+		"reg.letter.optional", "reg.letter.card_h", "reg.letter.card_d",
+		"reg.letter.card_note", "reg.letter.after_h", "reg.letter.after_d",
+		"reg.letter.closing", "reg.letter.signoff", "reg.letter.ready",
+	}
+	for _, lang := range []string{"en", "rw", "fr"} {
+		for _, key := range keys {
+			if got := strings.TrimSpace(T(lang, key)); got == "" || got == key {
+				t.Errorf("T(%q, %q) = %q; want translated registration-letter copy", lang, key, got)
+			}
+		}
+	}
+}

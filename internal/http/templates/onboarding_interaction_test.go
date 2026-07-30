@@ -1,8 +1,11 @@
 package templates
 
 import (
+	"bytes"
 	"strings"
 	"testing"
+
+	"github.com/patrickndizeye/expo-hub/internal/http/view"
 )
 
 func TestOnboardingLayoutLoadsAlpineAndCloaksDynamicContent(t *testing.T) {
@@ -61,12 +64,53 @@ func TestRegistrationShowsReadableFreeTrialLetterModal(t *testing.T) {
 		t.Fatalf("read registration page: %v", err)
 	}
 	html := string(page)
-	for _, want := range []string{`id="free-trial-announcement"`, `Be seen. Be found. Be remembered.`, `Digital Business Card and Visitor Book`, `RWF 20,000`, `Your stall keeps working all year`, `data-close-announcement`, `announcement.showModal()`} {
+	for _, want := range []string{`id="free-trial-announcement"`, `t .Lang "reg.letter.free"`, `t .Lang "reg.letter.headline"`, `t .Lang "reg.letter.card_h"`, `t .Lang "reg.letter.after_h"`, `RWF 20,000`, `data-close-announcement`, `announcement.showModal()`} {
 		if !strings.Contains(html, want) {
 			t.Errorf("registration announcement is missing %q", want)
 		}
 	}
 	if strings.Contains(html, "<iframe") || strings.Contains(html, "letter-to-exhibitor-free-trial.pdf") {
 		t.Fatal("registration announcement must render readable HTML instead of a PDF viewer")
+	}
+	if strings.Contains(html, `lang="en"`) {
+		t.Fatal("registration announcement body must follow the selected page language")
+	}
+}
+
+func TestRegistrationLetterRendersInSelectedLanguage(t *testing.T) {
+	registry, err := Load()
+	if err != nil {
+		t.Fatalf("Load: %v", err)
+	}
+
+	tests := []struct {
+		lang string
+		want []string
+	}{
+		{lang: "en", want: []string{"FREE", "Your place on YoExpoGuide is on us.", "The only optional extra"}},
+		{lang: "rw", want: []string{"UBUNTU", "Umwanya wawe kuri YoExpoGuide turawugutangiye.", "Icyishyurwa ku bushake gusa"}},
+		{lang: "fr", want: []string{"GRATUIT", "Votre présence sur YoExpoGuide est offerte.", "Le seul supplément facultatif"}},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.lang, func(t *testing.T) {
+			data := view.New("Register", map[string]any{
+				"ShowFreeTrialAnnouncement": true,
+			})
+			data.Layout = "onboarding"
+			data.Lang = tt.lang
+			data.LangURL = map[string]string{"rw": "?lang=rw", "en": "?lang=en", "fr": "?lang=fr"}
+
+			var rendered bytes.Buffer
+			if err := registry.Render(&rendered, "register", data); err != nil {
+				t.Fatalf("Render: %v", err)
+			}
+			html := rendered.String()
+			for _, want := range tt.want {
+				if !strings.Contains(html, want) {
+					t.Errorf("rendered registration letter is missing %q", want)
+				}
+			}
+		})
 	}
 }
