@@ -64,7 +64,7 @@ func TestRegistrationShowsReadableFreeTrialLetterModal(t *testing.T) {
 		t.Fatalf("read registration page: %v", err)
 	}
 	html := string(page)
-	for _, want := range []string{`id="free-trial-announcement"`, `t .Lang "reg.letter.free"`, `t .Lang "reg.letter.headline"`, `t .Lang "reg.letter.card_h"`, `t .Lang "reg.letter.after_h"`, `RWF 20,000`, `data-close-announcement`, `announcement.showModal()`} {
+	for _, want := range []string{`id="free-trial-announcement"`, `t .Lang "reg.letter.free"`, `t .Lang "reg.letter.headline"`, `t .Lang "reg.letter.included"`, `t .Lang "reg.letter.card_h"`, `RWF 20,000`, `data-close-announcement`, `announcement.showModal()`} {
 		if !strings.Contains(html, want) {
 			t.Errorf("registration announcement is missing %q", want)
 		}
@@ -74,6 +74,11 @@ func TestRegistrationShowsReadableFreeTrialLetterModal(t *testing.T) {
 	}
 	if strings.Contains(html, `lang="en"`) {
 		t.Fatal("registration announcement body must follow the selected page language")
+	}
+	for _, verboseSection := range []string{`t .Lang "reg.letter.lede"`, `t .Lang "reg.letter.after_h"`, `t .Lang "reg.letter.after_d"`, `t .Lang "reg.letter.closing"`} {
+		if strings.Contains(html, verboseSection) {
+			t.Errorf("compact registration announcement still renders verbose section %q", verboseSection)
+		}
 	}
 }
 
