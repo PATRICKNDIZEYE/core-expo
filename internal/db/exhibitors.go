@@ -16,26 +16,32 @@ type ExhibitorRepo struct{ Pool *pgxpool.Pool }
 
 func NewExhibitorRepo(p *pgxpool.Pool) *ExhibitorRepo { return &ExhibitorRepo{Pool: p} }
 
-const exhibitorCols = `e.id, e.user_id, e.expo_id, e.name, e.slug, e.contact_role, e.subcategory_id, e.tagline, e.description,
+const exhibitorCols = `e.id, e.user_id, e.expo_id, e.name, e.slug, e.yoinfo_business_number, e.contact_role, e.subcategory_id, e.tagline, e.description,
 	e.logo_url, e.phone, e.hours, e.location, e.website,
 	e.instagram, e.facebook, e.x, e.tiktok, e.whatsapp,
 	e.approved_at, e.submitted_at, e.created_at, e.updated_at`
 
 func scanExhibitor(row pgx.Row, e *domain.Exhibitor) error {
 	return row.Scan(
-		&e.ID, &e.UserID, &e.ExpoID, &e.Name, &e.Slug, &e.ContactRole, &e.SubcategoryID, &e.Tagline, &e.Description,
+		&e.ID, &e.UserID, &e.ExpoID, &e.Name, &e.Slug, &e.YoInfoBusinessNumber, &e.ContactRole, &e.SubcategoryID, &e.Tagline, &e.Description,
 		&e.LogoURL, &e.Phone, &e.Hours, &e.Location, &e.Website,
 		&e.Instagram, &e.Facebook, &e.X, &e.TikTok, &e.WhatsApp,
 		&e.ApprovedAt, &e.SubmittedAt, &e.CreatedAt, &e.UpdatedAt,
 	)
 }
 
-func (r *ExhibitorRepo) Create(ctx context.Context, expoID string, userID uuid.UUID, name, slug, contactRole string) (domain.Exhibitor, error) {
+func (r *ExhibitorRepo) Create(ctx context.Context, expoID string, userID uuid.UUID, name, slug, contactRole string, businessNumber *int) (domain.Exhibitor, error) {
 	var e domain.Exhibitor
 	err := scanExhibitor(r.Pool.QueryRow(ctx,
-		`INSERT INTO exhibitors AS e (expo_id, user_id, name, slug, contact_role) VALUES ($1,$2,$3,$4,$5)
-		 RETURNING `+exhibitorCols, expoID, userID, name, slug, contactRole), &e)
+		`INSERT INTO exhibitors AS e (expo_id, user_id, name, slug, contact_role, yoinfo_business_number) VALUES ($1,$2,$3,$4,$5,$6)
+		 RETURNING `+exhibitorCols, expoID, userID, name, slug, contactRole, businessNumber), &e)
 	return e, err
+}
+
+func (r *ExhibitorRepo) BusinessNumberInUse(ctx context.Context, number int) (bool, error) {
+	var used bool
+	err := r.Pool.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM exhibitors WHERE yoinfo_business_number = $1)`, number).Scan(&used)
+	return used, err
 }
 
 // ByUserAndExpo returns the user's profile at one specific expo.
@@ -216,7 +222,37 @@ func (r *ExhibitorRepo) CardBySlug(ctx context.Context, slug string) (CardRow, e
 		 ORDER BY (e.slug = $1) DESC, e.updated_at DESC
 		 LIMIT 1`, slug,
 	).Scan(
-		&c.ID, &c.UserID, &c.ExpoID, &c.Name, &c.Slug, &c.ContactRole, &c.SubcategoryID, &c.Tagline, &c.Description,
+		&c.ID, &c.UserID, &c.ExpoID, &c.Name, &c.Slug, &c.YoInfoBusinessNumber, &c.ContactRole, &c.SubcategoryID, &c.Tagline, &c.Description,
+		&c.LogoURL, &c.Phone, &c.Hours, &c.Location, &c.Website,
+		&c.Instagram, &c.Facebook, &c.X, &c.TikTok, &c.WhatsApp,
+		&c.ApprovedAt, &c.SubmittedAt, &c.CreatedAt, &c.UpdatedAt,
+		&c.BoothCode, &c.ZoneID, &c.SubcategoryLabel, &c.CategoryName, &c.CategoryID,
+		&c.Email, &c.ContactName, &c.ExpoShortName,
+	)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return c, ErrNotFound
+	}
+	return c, err
+}
+
+func (r *ExhibitorRepo) CardByBusinessNumber(ctx context.Context, number int) (CardRow, error) {
+	var c CardRow
+	err := r.Pool.QueryRow(ctx,
+		`SELECT `+exhibitorCols+`,
+		        COALESCE(b.code,''), COALESCE(b.zone_id,''), COALESCE(sc.label,''),
+		        COALESCE(cat.name,''), COALESCE(cat.id,0), COALESCE(u.email,''),
+		        u.display_name, x.short_name
+		 FROM exhibitors e
+		 JOIN users u ON u.id = e.user_id
+		 JOIN expos x ON x.id = e.expo_id
+		 LEFT JOIN exhibitor_booths eb ON eb.exhibitor_id = e.id
+		 LEFT JOIN booths b ON b.id = eb.booth_id
+		 LEFT JOIN subcategories sc ON sc.id = e.subcategory_id
+		 LEFT JOIN categories cat ON cat.id = sc.category_id
+		 WHERE e.yoinfo_business_number = $1 AND e.approved_at IS NOT NULL
+		 LIMIT 1`, number,
+	).Scan(
+		&c.ID, &c.UserID, &c.ExpoID, &c.Name, &c.Slug, &c.YoInfoBusinessNumber, &c.ContactRole, &c.SubcategoryID, &c.Tagline, &c.Description,
 		&c.LogoURL, &c.Phone, &c.Hours, &c.Location, &c.Website,
 		&c.Instagram, &c.Facebook, &c.X, &c.TikTok, &c.WhatsApp,
 		&c.ApprovedAt, &c.SubmittedAt, &c.CreatedAt, &c.UpdatedAt,

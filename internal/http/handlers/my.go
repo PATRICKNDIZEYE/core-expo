@@ -94,7 +94,7 @@ func (d *Deps) MyJoinExpo(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	src := profiles[0]
-	if _, err := d.DB.Exhibitors.Create(r.Context(), id, sess.UserID, src.Name, src.Slug, src.ContactRole); err != nil {
+	if _, err := d.DB.Exhibitors.Create(r.Context(), id, sess.UserID, src.Name, src.Slug, src.ContactRole, nil); err != nil {
 		d.Log.Error("join expo", "err", err)
 		d.RedirectFlash(w, r, "/my", "Could not join the fair. Please try again.")
 		return

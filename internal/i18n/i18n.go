@@ -154,7 +154,7 @@ var messages = map[string]map[string]string{
 	"chooser.enter": {"en": "Enter the fair →", "rw": "Injira mu murikagurisha →", "fr": "Entrer dans la foire →"},
 
 	// ---- home hero ----
-	"home.h1": {"en": "The fair, online —<br/>all year round.", "rw": "Imurikagurisha kuri interineti —<br/>umwaka wose.", "fr": "La foire en ligne —<br/>toute l'année."},
+	"home.h1": {"en": "The fair, online <br/>all year round.", "rw": "Imurikagurisha kuri interineti <br/>umwaka wose.", "fr": "La foire en ligne <br/>toute l'année."},
 	"home.sub": {
 		"en": "Digital storefronts, customer enquiries and interactive map directions — all in one place.",
 		"rw": "Amaduka ya digitale, abakiriya n'inzira zo ku ikarita — byose hamwe.",
@@ -297,7 +297,7 @@ var messages = map[string]map[string]string{
 	// ---- about page ----
 	"about.title":  {"en": "About", "rw": "Ibyerekeye", "fr": "À propos"},
 	"about.kicker": {"en": "About yoExpoGuide", "rw": "Ibyerekeye yoExpoGuide", "fr": "À propos de yoExpoGuide"},
-	"about.h1":     {"en": "The fair, online — all year round.", "rw": "Imurikagurisha kuri interineti — umwaka wose.", "fr": "La foire en ligne — toute l'année."},
+	"about.h1":     {"en": "The fair, online all year round.", "rw": "Imurikagurisha kuri interineti umwaka wose.", "fr": "La foire en ligne toute l'année."},
 	"about.intro1": {
 		"en": "Trade fairs, exhibitions, conferences and expos remain among the most effective platforms for businesses to showcase products, generate leads, launch innovations and build strategic partnerships. Yet many exhibitions still rely on printed catalogues, static floor plans, manual information desks and temporary interactions that end when the event closes.",
 		"rw": "Imurikagurisha, inama n'imbuga z'ubucuruzi bikomeje kuba uburyo bunoze cyane ubucuruzi bwerekanamo ibicuruzwa, bubona abakiriya bashya, bwerekana udushya kandi bukubaka ubufatanye. Nyamara imurikagurisha menshi aracyakoresha udutabo twacapwe, amakarita adahinduka, ibiro by'amakuru bikorwa n'abantu, n'imikoranire irangirana n'igitaramo.",
@@ -439,6 +439,8 @@ var messages = map[string]map[string]string{
 	"reg.claim_note":         {"en": "Requested map location", "rw": "Aho wasabye kugaragara ku ikarita", "fr": "Emplacement demandé sur le plan"},
 	"reg.visibility_from":    {"en": "Exhibitor onboarding is now FREE", "rw": "Kwiyandikisha kw’abamurika ubu ni UBUNTU", "fr": "L’inscription exposant est maintenant GRATUITE"},
 	"reg.free_banner":        {"en": "Free onboarding · no registration payment required", "rw": "Kwiyandikisha ni ubuntu · nta bwishyu busabwa", "fr": "Inscription gratuite · aucun paiement requis"},
+	"reg.yoinfo_number":      {"en": "yoInfo Business Number", "rw": "Nomero y’ubucuruzi ya yoInfo", "fr": "Numéro d’entreprise yoInfo"},
+	"reg.yoinfo_number_help": {"en": "Enter the five-digit number printed on your QR card. Once assigned, exhibitors cannot change it.", "rw": "Andika nomero y’imibare itanu iri kuri karita yawe ya QR. Iyo umaze kuyihabwa, ntushobora kuyihindura.", "fr": "Saisissez le numéro à cinq chiffres imprimé sur votre carte QR. Une fois attribué, l’exposant ne peut plus le modifier."},
 	"reg.announcement_h":     {"en": "Exhibitor onboarding is now free", "rw": "Kwiyandikisha kw’abamurika ubu ni ubuntu", "fr": "L’inscription exposant est désormais gratuite"},
 	"reg.announcement_sub":   {"en": "Please read this letter about your RITF 2026 exhibitor services, then close it to continue registration.", "rw": "Soma iyi baruwa ivuga kuri serivisi z’abamurika muri RITF 2026, hanyuma uyifunge ukomeze kwiyandikisha.", "fr": "Veuillez lire cette lettre sur vos services exposant RITF 2026, puis fermez-la pour continuer l’inscription."},
 	"reg.announcement_open":  {"en": "Open PDF in a new tab", "rw": "Fungura PDF ku rundi rupapuro", "fr": "Ouvrir le PDF dans un nouvel onglet"},

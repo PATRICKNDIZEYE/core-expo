@@ -11,6 +11,7 @@ import (
 	"net/http"
 	"net/url"
 	"regexp"
+	"strconv"
 	"strings"
 	"time"
 	"unicode"
@@ -51,6 +52,7 @@ type registerPage struct {
 	StandCode                 string
 	BoothOpts                 []view.Option
 	PackageCode               string
+	YoInfoBusinessNumber      string
 	ShowFreeTrialAnnouncement bool
 }
 
@@ -326,6 +328,18 @@ func registrationPackage(raw string) string {
 	return "starter"
 }
 
+func parseYoInfoBusinessNumber(raw string) (*int, error) {
+	raw = strings.TrimSpace(raw)
+	if raw == "" {
+		return nil, nil
+	}
+	n, err := strconv.Atoi(raw)
+	if err != nil || len(raw) != 5 || n < 50001 || n > 99999 {
+		return nil, fmt.Errorf("business number must be 50001..99999")
+	}
+	return &n, nil
+}
+
 func (d *Deps) registrationBoothOptions(ctx context.Context, expoID string) []view.Option {
 	booths, err := d.DB.Venue.ListAvailableBooths(ctx, expoID)
 	if err != nil {
@@ -371,6 +385,7 @@ func (d *Deps) RegisterSubmit(w http.ResponseWriter, r *http.Request) {
 	deal, dealToken := d.dealDraftForRegistration(r.Context(), rawDealToken)
 	standCode := strings.TrimSpace(r.PostFormValue("stand_code"))
 	packageCode := registrationPackage(r.PostFormValue("package"))
+	businessNumberRaw := strings.TrimSpace(r.PostFormValue("yoinfo_business_number"))
 	if !domain.ValidCountry(country) {
 		country = "RW"
 	}
@@ -386,7 +401,7 @@ func (d *Deps) RegisterSubmit(w http.ResponseWriter, r *http.Request) {
 			Countries: domain.Countries,
 			Deal:      deal, DealToken: dealToken,
 			StandCode: standCode, BoothOpts: d.registrationBoothOptions(r.Context(), expoID),
-			PackageCode: packageCode,
+			PackageCode: packageCode, YoInfoBusinessNumber: businessNumberRaw,
 		}, "auth", nil)
 	}
 	if rawDealToken != "" && deal == nil {
@@ -414,6 +429,23 @@ func (d *Deps) RegisterSubmit(w http.ResponseWriter, r *http.Request) {
 	if !validPassword(pw) {
 		fail("Password must be at least 8 characters and include a letter and a number.")
 		return
+	}
+	businessNumber, numberErr := parseYoInfoBusinessNumber(businessNumberRaw)
+	if numberErr != nil {
+		fail("Enter a five-digit yoInfo Business Number from 50001 to 99999.")
+		return
+	}
+	if businessNumber != nil {
+		used, err := d.DB.Exhibitors.BusinessNumberInUse(r.Context(), *businessNumber)
+		if err != nil {
+			d.Log.Error("check yoinfo business number", "err", err)
+			fail("Could not check that yoInfo Business Number. Please try again.")
+			return
+		}
+		if used {
+			fail("That yoInfo Business Number is already assigned. Please use another printed number.")
+			return
+		}
 	}
 	// Refuse duplicate emails/phones early with a clean message.
 	if email != "" {
@@ -452,11 +484,11 @@ func (d *Deps) RegisterSubmit(w http.ResponseWriter, r *http.Request) {
 	if slug == "" {
 		slug = slugify(u.ID.String()[:8])
 	}
-	ex, err := d.DB.Exhibitors.Create(r.Context(), expoID, u.ID, business, slug, contactRole)
+	ex, err := d.DB.Exhibitors.Create(r.Context(), expoID, u.ID, business, slug, contactRole, businessNumber)
 	if err != nil {
 		retrySlug := slug + "-" + u.ID.String()[:8]
 		d.Log.Info("retry exhibitor slug", "slug", retrySlug, "err", err)
-		ex, err = d.DB.Exhibitors.Create(r.Context(), expoID, u.ID, business, retrySlug, contactRole)
+		ex, err = d.DB.Exhibitors.Create(r.Context(), expoID, u.ID, business, retrySlug, contactRole, businessNumber)
 	}
 	if err != nil {
 		d.Log.Error("create exhibitor", "err", err)

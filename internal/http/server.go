@@ -150,6 +150,7 @@ func (s *Server) Handler() http.Handler {
 	// Digital business card "Save contact" download (chrome-less card pages
 	// themselves resolve through the /{expo} wildcard fallback below).
 	r.Get("/vcard/{slug}", h.CardVCF)
+	r.Get("/b/{number}", h.BusinessCardByNumber)
 
 	// Public site, scoped to one expo. Static segments (login, my, admin, …)
 	// registered on the root router take precedence over this wildcard.

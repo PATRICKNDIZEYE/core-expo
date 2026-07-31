@@ -135,29 +135,30 @@ type Booth struct {
 }
 
 type Exhibitor struct {
-	ID            uuid.UUID
-	UserID        uuid.UUID
-	ExpoID        string
-	Name          string
-	Slug          string
-	ContactRole   string
-	SubcategoryID *int
-	Tagline       string
-	Description   string
-	LogoURL       string
-	Phone         string
-	Hours         string
-	Location      string
-	Website       string
-	Instagram     string
-	Facebook      string
-	X             string
-	TikTok        string
-	WhatsApp      string
-	ApprovedAt    *time.Time
-	SubmittedAt   time.Time
-	CreatedAt     time.Time
-	UpdatedAt     time.Time
+	ID                   uuid.UUID
+	UserID               uuid.UUID
+	ExpoID               string
+	Name                 string
+	Slug                 string
+	YoInfoBusinessNumber *int
+	ContactRole          string
+	SubcategoryID        *int
+	Tagline              string
+	Description          string
+	LogoURL              string
+	Phone                string
+	Hours                string
+	Location             string
+	Website              string
+	Instagram            string
+	Facebook             string
+	X                    string
+	TikTok               string
+	WhatsApp             string
+	ApprovedAt           *time.Time
+	SubmittedAt          time.Time
+	CreatedAt            time.Time
+	UpdatedAt            time.Time
 }
 
 // OnboardingState persists the exhibitor's guided first-login progress.
