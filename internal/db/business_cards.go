@@ -8,12 +8,19 @@ import (
 )
 
 type BusinessCard struct {
-	Number        int
-	MerchantCode  string
-	MerchantName  string
-	PrintedAt     *time.Time
-	ExhibitorName string
-	Assigned      bool
+	Number           int
+	MerchantCode     string
+	MerchantName     string
+	PrintedAt        *time.Time
+	ExhibitorName    string
+	Assigned         bool
+	Salutation       string
+	Headline         string
+	BodyCopy         string
+	InstructionOne   string
+	InstructionTwo   string
+	InstructionThree string
+	FooterCopy       string
 }
 
 type BusinessCardCounts struct {
@@ -40,9 +47,12 @@ func (r *BusinessCardRepo) Generate(ctx context.Context, start, count int) error
 	return err
 }
 
-func (r *BusinessCardRepo) Save(ctx context.Context, number int, merchantCode, merchantName string) error {
+func (r *BusinessCardRepo) Save(ctx context.Context, card BusinessCard) error {
 	_, err := r.Pool.Exec(ctx, `UPDATE yoinfo_business_cards
-		SET merchant_code=$2, merchant_name=$3, updated_at=now() WHERE number=$1`, number, merchantCode, merchantName)
+		SET merchant_code=$2, merchant_name=$3, salutation=$4, headline=$5, body_copy=$6,
+		    instruction_one=$7, instruction_two=$8, instruction_three=$9, footer_copy=$10, updated_at=now()
+		WHERE number=$1`, card.Number, card.MerchantCode, card.MerchantName, card.Salutation, card.Headline,
+		card.BodyCopy, card.InstructionOne, card.InstructionTwo, card.InstructionThree, card.FooterCopy)
 	return err
 }
 
@@ -54,15 +64,18 @@ func (r *BusinessCardRepo) MarkPrinted(ctx context.Context, numbers []int) error
 func (r *BusinessCardRepo) One(ctx context.Context, number int) (BusinessCard, error) {
 	var c BusinessCard
 	err := r.Pool.QueryRow(ctx, `SELECT c.number, c.merchant_code, c.merchant_name, c.printed_at,
-		COALESCE(e.name,''), e.id IS NOT NULL
+		COALESCE(e.name,''), e.id IS NOT NULL, c.salutation, c.headline, c.body_copy,
+		c.instruction_one, c.instruction_two, c.instruction_three, c.footer_copy
 		FROM yoinfo_business_cards c LEFT JOIN exhibitors e ON e.yoinfo_business_number=c.number
-		WHERE c.number=$1`, number).Scan(&c.Number, &c.MerchantCode, &c.MerchantName, &c.PrintedAt, &c.ExhibitorName, &c.Assigned)
+		WHERE c.number=$1`, number).Scan(&c.Number, &c.MerchantCode, &c.MerchantName, &c.PrintedAt, &c.ExhibitorName, &c.Assigned,
+		&c.Salutation, &c.Headline, &c.BodyCopy, &c.InstructionOne, &c.InstructionTwo, &c.InstructionThree, &c.FooterCopy)
 	return c, err
 }
 
 func (r *BusinessCardRepo) Range(ctx context.Context, start, count int) ([]BusinessCard, error) {
 	rows, err := r.Pool.Query(ctx, `SELECT c.number, c.merchant_code, c.merchant_name, c.printed_at,
-		COALESCE(e.name,''), e.id IS NOT NULL
+		COALESCE(e.name,''), e.id IS NOT NULL, c.salutation, c.headline, c.body_copy,
+		c.instruction_one, c.instruction_two, c.instruction_three, c.footer_copy
 		FROM yoinfo_business_cards c LEFT JOIN exhibitors e ON e.yoinfo_business_number=c.number
 		WHERE c.number BETWEEN $1::integer AND $1::integer + $2::integer - 1 ORDER BY c.number`, start, count)
 	if err != nil {
@@ -72,7 +85,8 @@ func (r *BusinessCardRepo) Range(ctx context.Context, start, count int) ([]Busin
 	var out []BusinessCard
 	for rows.Next() {
 		var c BusinessCard
-		if err := rows.Scan(&c.Number, &c.MerchantCode, &c.MerchantName, &c.PrintedAt, &c.ExhibitorName, &c.Assigned); err != nil {
+		if err := rows.Scan(&c.Number, &c.MerchantCode, &c.MerchantName, &c.PrintedAt, &c.ExhibitorName, &c.Assigned,
+			&c.Salutation, &c.Headline, &c.BodyCopy, &c.InstructionOne, &c.InstructionTwo, &c.InstructionThree, &c.FooterCopy); err != nil {
 			return nil, err
 		}
 		out = append(out, c)

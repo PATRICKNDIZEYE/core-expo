@@ -92,7 +92,7 @@ func (r *ExhibitorRepo) ListCatalogue(ctx context.Context, expoID string) ([]Cat
 		var ce CatalogueExhibitor
 		pe := &ce.PublicExhibitor
 		if err := rows.Scan(
-			&pe.ID, &pe.UserID, &pe.ExpoID, &pe.Name, &pe.Slug, &pe.ContactRole, &pe.SubcategoryID, &pe.Tagline, &pe.Description,
+			&pe.ID, &pe.UserID, &pe.ExpoID, &pe.Name, &pe.Slug, &pe.YoInfoBusinessNumber, &pe.ContactRole, &pe.SubcategoryID, &pe.Tagline, &pe.Description,
 			&pe.LogoURL, &pe.Phone, &pe.Hours, &pe.Location, &pe.Website,
 			&pe.Instagram, &pe.Facebook, &pe.X, &pe.TikTok, &pe.WhatsApp,
 			&pe.ApprovedAt, &pe.SubmittedAt, &pe.CreatedAt, &pe.UpdatedAt,

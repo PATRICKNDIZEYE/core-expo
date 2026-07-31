@@ -92,11 +92,23 @@ func (d *Deps) AdminBusinessCardSave(w http.ResponseWriter, r *http.Request) {
 	number, _ := strconv.Atoi(chiParam(r, "number"))
 	code := strings.TrimSpace(r.PostFormValue("merchant_code"))
 	name := strings.TrimSpace(r.PostFormValue("merchant_name"))
-	if number < 50001 || number > 99999 || len(code) < 2 || len(code) > 8 || !strings.HasPrefix(code, "50") || !allDigits(code) || len(name) > 120 {
+	card := db.BusinessCard{
+		Number: number, MerchantCode: code, MerchantName: name,
+		Salutation:       strings.TrimSpace(r.PostFormValue("salutation")),
+		Headline:         strings.TrimSpace(r.PostFormValue("headline")),
+		BodyCopy:         strings.TrimSpace(r.PostFormValue("body_copy")),
+		InstructionOne:   strings.TrimSpace(r.PostFormValue("instruction_one")),
+		InstructionTwo:   strings.TrimSpace(r.PostFormValue("instruction_two")),
+		InstructionThree: strings.TrimSpace(r.PostFormValue("instruction_three")),
+		FooterCopy:       strings.TrimSpace(r.PostFormValue("footer_copy")),
+	}
+	if number < 50001 || number > 99999 || len(code) < 2 || len(code) > 8 || !strings.HasPrefix(code, "50") || !allDigits(code) || len(name) > 120 ||
+		len(card.Salutation) > 120 || len(card.Headline) > 180 || len(card.BodyCopy) > 400 || len(card.InstructionOne) > 180 ||
+		len(card.InstructionTwo) > 240 || len(card.InstructionThree) > 180 || len(card.FooterCopy) > 300 {
 		http.Error(w, "invalid table tent details", 400)
 		return
 	}
-	if err := d.DB.BusinessCards.Save(r.Context(), number, code, name); err != nil {
+	if err := d.DB.BusinessCards.Save(r.Context(), card); err != nil {
 		d.Log.Error("save table tent", "err", err)
 		http.Error(w, "could not save card", 500)
 		return
@@ -260,6 +272,13 @@ func drawEMOFields(pdf *gopdf.GoPdf, card db.BusinessCard, offsetX, offsetY, sca
 }
 
 func drawYoInfoBack(pdf *gopdf.GoPdf, logo gopdf.ImageHolder, card db.BusinessCard, x, y, width, height float64) error {
+	salutation := textOr(card.Salutation, "Dear Exhibitor,")
+	headline := textOr(card.Headline, "Post your offer now and get more customers today.")
+	body := textOr(card.BodyCopy, "Visitors are using the expo guide app to find stalls and see today's offers. If you're not in it, you are missing out big!")
+	stepOne := textOr(card.InstructionOne, "Scan the QR code below.")
+	stepTwo := textOr(card.InstructionTwo, "Type your offer—a discount, free gift, or anything that grabs attention.")
+	stepThree := textOr(card.InstructionThree, "Post it.")
+	footer := textOr(card.FooterCopy, "Your offer goes live instantly and can be promoted across our selected media pages.")
 	pdf.SetFillColor(158, 7, 100)
 	pdf.RectFromUpperLeftWithStyle(x, y, width, height*0.69, "F")
 	pdf.SetFillColor(255, 255, 255)
@@ -272,29 +291,21 @@ func drawYoInfoBack(pdf *gopdf.GoPdf, logo gopdf.ImageHolder, card db.BusinessCa
 		return err
 	}
 	pdf.SetXY(x+39, y+79)
-	_ = pdf.Text("Dear Exhibitor,")
+	_ = pdf.Text(salutation)
 	if err := pdf.SetFont("print", "", 17); err != nil {
 		return err
 	}
-	pdf.SetXY(x+39, y+105)
-	_ = pdf.Text("Post your offer now and get more customers today.")
+	drawPDFLines(pdf, headline, x+39, y+105, width-78, 18, 2)
 	if err := pdf.SetFont("print", "", 10); err != nil {
 		return err
 	}
-	pdf.SetXY(x+39, y+132)
-	_ = pdf.Text("Visitors are using the expo guide app to find stalls and see today's offers.")
-	pdf.SetXY(x+39, y+147)
-	_ = pdf.Text("If you're not in it, you are missing out big!")
+	drawPDFLines(pdf, body, x+39, y+142, width-78, 13, 3)
 	pdf.SetXY(x+39, y+173)
 	_ = pdf.Text("Do this now:")
-	pdf.SetXY(x+54, y+192)
-	_ = pdf.Text("1. Scan the QR code below.")
-	pdf.SetXY(x+54, y+207)
-	_ = pdf.Text("2. Type your offer (a discount, a free gift, anything that grabs attention).")
-	pdf.SetXY(x+54, y+222)
-	_ = pdf.Text("3. Post it.")
-	pdf.SetXY(x+39, y+247)
-	_ = pdf.Text("Your offer goes live instantly and can be promoted across our selected media pages.")
+	drawPDFLines(pdf, "1. "+stepOne, x+54, y+192, width-95, 12, 1)
+	drawPDFLines(pdf, "2. "+stepTwo, x+54, y+207, width-95, 12, 2)
+	drawPDFLines(pdf, "3. "+stepThree, x+54, y+231, width-95, 12, 1)
+	drawPDFLines(pdf, footer, x+39, y+252, width-78, 12, 2)
 
 	bitmap, err := encodeQRBitmap(numberedCardURL(card.Number))
 	if err != nil {
@@ -321,4 +332,25 @@ func drawYoInfoBack(pdf *gopdf.GoPdf, logo gopdf.ImageHolder, card db.BusinessCa
 	pdf.SetXY(x+(width-w)/2, y+409)
 	_ = pdf.Text(number)
 	return nil
+}
+
+func textOr(value, fallback string) string {
+	if strings.TrimSpace(value) == "" {
+		return fallback
+	}
+	return value
+}
+
+func drawPDFLines(pdf *gopdf.GoPdf, value string, x, y, width, lineHeight float64, maxLines int) {
+	lines, err := pdf.SplitText(value, width)
+	if err != nil {
+		return
+	}
+	if len(lines) > maxLines {
+		lines = lines[:maxLines]
+	}
+	for i, line := range lines {
+		pdf.SetXY(x, y+float64(i)*lineHeight)
+		_ = pdf.Text(line)
+	}
 }

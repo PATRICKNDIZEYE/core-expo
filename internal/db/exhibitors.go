@@ -150,7 +150,7 @@ func (r *ExhibitorRepo) PublicByBoothCode(ctx context.Context, expoID, code stri
 		 LEFT JOIN categories c ON c.id = sc.category_id
 		 WHERE b.expo_id = $1 AND b.code = $2 AND e.approved_at IS NOT NULL`, expoID, code,
 	).Scan(
-		&pe.ID, &pe.UserID, &pe.ExpoID, &pe.Name, &pe.Slug, &pe.ContactRole, &pe.SubcategoryID, &pe.Tagline, &pe.Description,
+		&pe.ID, &pe.UserID, &pe.ExpoID, &pe.Name, &pe.Slug, &pe.YoInfoBusinessNumber, &pe.ContactRole, &pe.SubcategoryID, &pe.Tagline, &pe.Description,
 		&pe.LogoURL, &pe.Phone, &pe.Hours, &pe.Location, &pe.Website,
 		&pe.Instagram, &pe.Facebook, &pe.X, &pe.TikTok, &pe.WhatsApp,
 		&pe.ApprovedAt, &pe.SubmittedAt, &pe.CreatedAt, &pe.UpdatedAt,
@@ -180,7 +180,7 @@ func (r *ExhibitorRepo) PublicBySlug(ctx context.Context, expoID, slug string) (
 		 LEFT JOIN categories c ON c.id = sc.category_id
 		 WHERE e.expo_id = $1 AND e.slug = $2 AND e.approved_at IS NOT NULL`, expoID, slug,
 	).Scan(
-		&pe.ID, &pe.UserID, &pe.ExpoID, &pe.Name, &pe.Slug, &pe.ContactRole, &pe.SubcategoryID, &pe.Tagline, &pe.Description,
+		&pe.ID, &pe.UserID, &pe.ExpoID, &pe.Name, &pe.Slug, &pe.YoInfoBusinessNumber, &pe.ContactRole, &pe.SubcategoryID, &pe.Tagline, &pe.Description,
 		&pe.LogoURL, &pe.Phone, &pe.Hours, &pe.Location, &pe.Website,
 		&pe.Instagram, &pe.Facebook, &pe.X, &pe.TikTok, &pe.WhatsApp,
 		&pe.ApprovedAt, &pe.SubmittedAt, &pe.CreatedAt, &pe.UpdatedAt,
@@ -445,7 +445,7 @@ func (r *ExhibitorRepo) ListPublic(ctx context.Context, expoID string, f ListPub
 	for rows.Next() {
 		var pe domain.PublicExhibitor
 		if err := rows.Scan(
-			&pe.ID, &pe.UserID, &pe.ExpoID, &pe.Name, &pe.Slug, &pe.ContactRole, &pe.SubcategoryID, &pe.Tagline, &pe.Description,
+			&pe.ID, &pe.UserID, &pe.ExpoID, &pe.Name, &pe.Slug, &pe.YoInfoBusinessNumber, &pe.ContactRole, &pe.SubcategoryID, &pe.Tagline, &pe.Description,
 			&pe.LogoURL, &pe.Phone, &pe.Hours, &pe.Location, &pe.Website,
 			&pe.Instagram, &pe.Facebook, &pe.X, &pe.TikTok, &pe.WhatsApp,
 			&pe.ApprovedAt, &pe.SubmittedAt, &pe.CreatedAt, &pe.UpdatedAt,
