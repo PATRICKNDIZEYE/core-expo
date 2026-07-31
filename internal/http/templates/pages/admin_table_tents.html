@@ -57,12 +57,12 @@
       <figure class="mx-auto w-full max-w-[620px] overflow-hidden border border-slate-300 bg-white shadow-xl" style="aspect-ratio:595.276/841.89">
         <!-- Upper face is deliberately upside-down: it becomes upright after folding. -->
         <div class="relative h-1/2 w-full rotate-180 overflow-hidden bg-white">
-          <div class="absolute inset-x-0 top-0 h-[42%] bg-white px-[8%] pt-[4%] text-left text-[#a50767]">
+          <div class="absolute inset-x-0 top-0 h-[38%] bg-white px-[8%] pt-[4%] text-left text-[#a50767]">
             <p class="whitespace-pre-line text-[clamp(9px,1.5vw,17px)] font-black leading-tight" x-text="salutation"></p>
             <p class="mt-[5%] text-[clamp(8px,1.35vw,15px)] font-semibold leading-snug" x-text="bodyCopy"></p>
           </div>
-          <div class="absolute left-1/2 top-[42%] w-[23%] -translate-x-1/2"><img x-show="number >= 50001 && number <= 99999" :src="number >= 50001 && number <= 99999 ? '/admin/table-tents/qr/'+number : ''" alt="Permanent QR" class="aspect-square w-full" /></div>
-          <p class="absolute inset-x-0 top-[73%] text-center font-mono text-[clamp(9px,1.4vw,15px)] font-black leading-none text-[#9e0764]" x-text="number"></p>
+          <div class="absolute left-1/2 top-[38%] w-[29%] -translate-x-1/2"><img x-show="number >= 50001 && number <= 99999" :src="number >= 50001 && number <= 99999 ? '/admin/table-tents/qr/'+number : ''" alt="Permanent QR" class="aspect-square w-full" /></div>
+          <p class="absolute inset-x-0 top-[75%] text-center font-mono text-[clamp(9px,1.4vw,15px)] font-black leading-none text-[#9e0764]" x-text="number"></p>
           <div class="absolute inset-x-0 bottom-0 flex h-[22%] items-center justify-center bg-[#a50767]"><img src="/static/img/brand/yoinfo-logo-white.png" alt="yoInfo" class="h-[88%] w-auto" /></div>
         </div>
 

@@ -293,8 +293,8 @@ func drawYoInfoBack(pdf *gopdf.GoPdf, logo gopdf.ImageHolder, card db.BusinessCa
 	if err != nil {
 		return err
 	}
-	qrSize := 135.0
-	qrX, qrY := x+(width-qrSize)/2, y+170
+	qrSize := 170.0
+	qrX, qrY := x+(width-qrSize)/2, y+150
 	module := qrSize / float64(len(bitmap)+8)
 	pdf.SetFillColor(0, 0, 0)
 	for y, row := range bitmap {
@@ -310,7 +310,7 @@ func drawYoInfoBack(pdf *gopdf.GoPdf, logo gopdf.ImageHolder, card db.BusinessCa
 	number := fmt.Sprintf("%05d", card.Number)
 	w, _ := pdf.MeasureTextWidth(number)
 	pdf.SetTextColor(158, 7, 100)
-	pdf.SetXY(x+(width-w)/2, y+316)
+	pdf.SetXY(x+(width-w)/2, y+319)
 	_ = pdf.Text(number)
 	if err := pdf.ImageByHolder(logo, x+(width-225)/2, y+342, &gopdf.Rect{W: 225, H: 63}); err != nil {
 		return err
