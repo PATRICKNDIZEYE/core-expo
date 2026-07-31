@@ -20,42 +20,18 @@
           {{ t .Lang "home.sub" }}
         </p>
 
-        <div class="mt-9 flex flex-wrap gap-3">
+        <div class="mt-9 flex w-full max-w-2xl flex-col gap-3">
           <a href="/register?expo={{ .Expo.ID }}&lang={{ .Lang }}"
              onclick="try{localStorage.setItem('yoguide-audience-2026','exhibitor');sessionStorage.setItem('ritfAudienceSeen','1')}catch(e){}"
-             class="inline-flex items-center justify-center gap-2 min-w-[11rem] rounded-md bg-brand-600 hover:bg-brand-500 text-white font-bold px-6 py-3.5 transition">
+             class="inline-flex w-full items-center justify-center gap-2 rounded-md bg-brand-600 hover:bg-brand-500 text-white font-bold px-6 py-3.5 transition">
             {{ t .Lang "audience.exhibitor_cta" }}
           </a>
-          <a href="https://ritf.yoguide.africa/?lang={{ .Lang }}" class="inline-flex items-center justify-center gap-2 min-w-[11rem] rounded-md border-2 border-white/25 hover:border-white/50 text-white font-bold px-6 py-3.5 transition">
+          <a href="https://ritf.yoguide.africa/?lang={{ .Lang }}" class="inline-flex w-full items-center justify-center gap-2 rounded-md border-2 border-white/25 hover:border-white/50 text-white font-bold px-6 py-3.5 transition">
             {{ t .Lang "audience.visitor_cta" }}
           </a>
         </div>
       </div>
 
-      <!-- Organiser credit -->
-      <div class="mt-10 pt-7 border-t border-white/10 flex flex-wrap items-center gap-x-10 gap-y-5">
-        {{ if eq .Expo.ID "ritf" }}
-        <div class="flex items-center gap-3">
-          <span class="inline-flex items-center justify-center rounded-md bg-white p-1.5">
-            <img src="/static/img/psf-logo.png" onerror="this.onerror=null;this.src='/static/img/psf-logo.svg'" alt="Private Sector Federation (PSF) Rwanda" class="h-8 w-auto object-contain" />
-          </span>
-          <div class="leading-tight">
-            <div class="text-[10px] uppercase tracking-widest text-slate-400 font-bold">{{ t .Lang "org.by" }}</div>
-            <div class="text-sm font-extrabold">{{ t .Lang "org.psf" }}</div>
-          </div>
-        </div>
-        <div class="flex items-center gap-3">
-          <span class="inline-flex items-center justify-center rounded-md bg-white p-1.5">
-            <img src="/static/img/minicom-logo.svg" alt="Republic of Rwanda — Ministry of Trade and Industry" class="h-8 w-auto object-contain" />
-          </span>
-          <div class="leading-tight">
-            <div class="text-[10px] uppercase tracking-widest text-slate-400 font-bold">{{ t .Lang "org.with" }}</div>
-            <div class="text-sm font-extrabold">{{ t .Lang "org.minicom" }}</div>
-          </div>
-        </div>
-        {{ end }}
-        <a href="{{ .Base }}/sponsors" class="sm:ml-auto text-sm font-bold text-brand-200 hover:text-white transition">{{ t .Lang "home.sponsors_link" }}</a>
-      </div>
     </div>
   </div>
 
@@ -286,6 +262,35 @@
     </div>
   </section>
 </section>
+
+{{ if eq .Expo.ID "ritf" }}
+<style>
+  .expo-daily-poster{position:fixed;z-index:60;inset:0;display:grid;place-items:center;padding:max(8px,env(safe-area-inset-top)) 8px max(8px,env(safe-area-inset-bottom));background:rgba(7,35,20,.78);backdrop-filter:blur(12px)}
+  .expo-daily-poster[hidden]{display:none}
+  .expo-daily-poster__card{position:relative;width:min(100%,480px);max-height:calc(100dvh - 16px - env(safe-area-inset-top) - env(safe-area-inset-bottom));padding:5px;overflow:hidden;border:1px solid rgba(255,255,255,.2);border-radius:19px;background:#fff;box-shadow:0 30px 90px rgba(0,0,0,.45)}
+  .expo-daily-poster__image{display:block;width:100%;height:auto;max-height:calc(100dvh - 26px - env(safe-area-inset-top) - env(safe-area-inset-bottom));object-fit:contain;border-radius:14px;background:#078b48}
+  .expo-daily-poster__close{position:absolute;z-index:1;top:14px;right:14px;display:grid;width:40px;height:40px;place-items:center;border:0;border-radius:50%;color:#173e29;background:rgba(255,255,255,.94);box-shadow:0 4px 18px rgba(0,0,0,.22);font:400 28px/1 system-ui,sans-serif;cursor:pointer}
+  .expo-daily-poster__close:focus-visible{outline:3px solid #f58220;outline-offset:2px}
+</style>
+<div id="expo-daily-poster" class="expo-daily-poster" role="dialog" aria-modal="true" aria-label="Product of the day">
+  <div class="expo-daily-poster__card">
+    <button type="button" class="expo-daily-poster__close" aria-label="Close product of the day"><span aria-hidden="true">&times;</span></button>
+    <img class="expo-daily-poster__image" src="/static/img/expo-2026-shopping-DdkZaDut.jpeg" alt="Expo 2026 — It's time to shop, from 28 July to 17 August" decoding="sync" fetchpriority="high" />
+  </div>
+</div>
+<script>
+  (function () {
+    var poster = document.getElementById('expo-daily-poster');
+    if (!poster) return;
+    var close = function () { poster.hidden = true; document.removeEventListener('keydown', onKey); };
+    var onKey = function (event) { if (event.key === 'Escape') close(); };
+    poster.querySelector('button').addEventListener('click', close);
+    poster.addEventListener('click', function (event) { if (event.target === poster) close(); });
+    document.addEventListener('keydown', onKey);
+    poster.querySelector('button').focus({preventScroll:true});
+  })();
+</script>
+{{ end }}
 
 {{ if and (eq .Expo.ID "ritf") (not .User) }}
 <!-- RITF audience gateway. A visitor arriving from the visitor guide with an

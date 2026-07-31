@@ -501,10 +501,10 @@ var messages = map[string]map[string]string{
 	"audience.sub":           {"en": "Choose what brings you here and we will take you straight to the right experience.", "rw": "Hitamo icyakuzanye, duhite tukujyana aho ushaka.", "fr": "Choisissez votre parcours et accédez directement à l’espace qui vous convient."},
 	"audience.exhibitor_h":   {"en": "I am an exhibitor", "rw": "Ndi umumurikabikorwa", "fr": "Je suis exposant"},
 	"audience.exhibitor_sub": {"en": "Create or manage your YoExpoGuide visibility, products and Expo offers.", "rw": "Fungura cyangwa ucunge urutonde rwawe kuri YoExpoGuide, ibicuruzwa na promosiyo.", "fr": "Créez ou gérez votre visibilité YoExpoGuide, vos produits et vos offres Expo."},
-	"audience.exhibitor_cta": {"en": "Continue as exhibitor", "rw": "Komeza nk’umumurikabikorwa", "fr": "Continuer comme exposant"},
+	"audience.exhibitor_cta": {"en": "Continue as Exhibitor", "rw": "Komeza nk’umumurikabikorwa", "fr": "Continuer comme exposant"},
 	"audience.visitor_h":     {"en": "I am a visitor", "rw": "Ndi umushyitsi", "fr": "Je suis visiteur"},
 	"audience.visitor_sub":   {"en": "Open the interactive RITF guide to find stands, directions, promotions and services.", "rw": "Fungura ikarita ya RITF ushakishe sitandi, inzira, promosiyo na serivisi.", "fr": "Ouvrez le guide interactif RITF pour trouver les stands, itinéraires, promotions et services."},
-	"audience.visitor_cta":   {"en": "Open the visitor guide", "rw": "Fungura porogaramu y’abashyitsi", "fr": "Ouvrir le guide visiteur"},
+	"audience.visitor_cta":   {"en": "Continue as Visitor", "rw": "Fungura porogaramu y’abashyitsi", "fr": "Ouvrir le guide visiteur"},
 	"audience.continue":      {"en": "Continue browsing this page", "rw": "Komeza urebe iyi paji", "fr": "Continuer sur cette page"},
 
 	// ---- OTP verification ----
