@@ -278,24 +278,23 @@ func drawYoInfoBack(pdf *gopdf.GoPdf, logo gopdf.ImageHolder, card db.BusinessCa
 	pdf.SetFillColor(255, 255, 255)
 	pdf.RectFromUpperLeftWithStyle(x, y, width, height, "F")
 	pdf.SetFillColor(165, 7, 103)
-	pdf.RectFromUpperLeftWithStyle(x, y, width, height*0.51, "F")
-	pdf.RectFromUpperLeftWithStyle(x, y+height*0.88, width, height*0.12, "F")
-	pdf.SetTextColor(255, 255, 255)
+	pdf.RectFromUpperLeftWithStyle(x, y+height*0.78, width, height*0.22, "F")
+	pdf.SetTextColor(165, 7, 103)
 	if err := pdf.SetFont("print", "", 16); err != nil {
 		return err
 	}
-	drawPDFLines(pdf, textOr(card.Salutation, "Mushyitsi Mwiza,\nMurakaza Neza"), x+48, y+42, width-96, 17, 2)
+	drawPDFLines(pdf, textOr(card.Salutation, "Mushyitsi Mwiza,\nMurakaza Neza"), x+48, y+34, width-96, 17, 2)
 	if err := pdf.SetFont("print", "", 12); err != nil {
 		return err
 	}
-	drawPDFLines(pdf, textOr(card.BodyCopy, "Sikana QR Code kugira ngo ubone aho watubonera, utange aho twakubonera, usabe ibiciro, ubone katalogi yacu, ufate rendezvous, kandi dukomeze kuvugana na nyuma ya Expo."), x+48, y+96, width-96, 14, 6)
+	drawPDFLines(pdf, textOr(card.BodyCopy, "Sikana QR Code kugira ngo ubone aho watubonera, utange aho twakubonera, usabe ibiciro, ubone katalogi yacu, ufate rendezvous, kandi dukomeze kuvugana na nyuma ya Expo."), x+48, y+86, width-96, 14, 6)
 
 	bitmap, err := encodeQRBitmap(numberedCardURL(card.Number))
 	if err != nil {
 		return err
 	}
-	qrSize := 115.0
-	qrX, qrY := x+(width-qrSize)/2, y+224
+	qrSize := 135.0
+	qrX, qrY := x+(width-qrSize)/2, y+170
 	module := qrSize / float64(len(bitmap)+8)
 	pdf.SetFillColor(0, 0, 0)
 	for y, row := range bitmap {
@@ -311,9 +310,9 @@ func drawYoInfoBack(pdf *gopdf.GoPdf, logo gopdf.ImageHolder, card db.BusinessCa
 	number := fmt.Sprintf("%05d", card.Number)
 	w, _ := pdf.MeasureTextWidth(number)
 	pdf.SetTextColor(158, 7, 100)
-	pdf.SetXY(x+(width-w)/2, y+354)
+	pdf.SetXY(x+(width-w)/2, y+316)
 	_ = pdf.Text(number)
-	if err := pdf.ImageByHolder(logo, x+(width-128)/2, y+381, &gopdf.Rect{W: 128, H: 36}); err != nil {
+	if err := pdf.ImageByHolder(logo, x+(width-225)/2, y+342, &gopdf.Rect{W: 225, H: 63}); err != nil {
 		return err
 	}
 	return nil
