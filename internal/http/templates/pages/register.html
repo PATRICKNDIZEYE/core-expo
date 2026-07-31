@@ -103,8 +103,12 @@
     .free-letter__ready { display: none; }
     .free-letter__button { width: 100%; min-height: 46px; padding: 10px 14px; font-size: 11px; }
   }
+  .free-letter[data-lang="rw"] .free-letter__free {
+    font-size: clamp(46px, 15vw, 62px);
+    letter-spacing: -.055em;
+  }
 </style>
-<dialog id="free-trial-announcement" aria-labelledby="free-trial-title" aria-describedby="free-trial-summary" class="free-letter">
+<dialog id="free-trial-announcement" data-lang="{{ .Lang }}" aria-labelledby="free-trial-title" aria-describedby="free-trial-summary" class="free-letter">
   <div class="free-letter__shell">
     <header class="free-letter__header">
       <div class="free-letter__brand">

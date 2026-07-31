@@ -76,7 +76,7 @@ func (r *ExhibitorRepo) ListCatalogue(ctx context.Context, expoID string) ([]Cat
 		        (e.approved_at IS NOT NULL) AS published
 		 FROM exhibitors e
 		 JOIN exhibitor_booths eb ON eb.exhibitor_id = e.id
-		 JOIN booths b ON b.id = eb.booth_id
+		 JOIN booths b ON b.id = eb.booth_id AND b.expo_id = e.expo_id AND b.status = 'assigned'
 		 JOIN users u ON u.id = e.user_id
 		 LEFT JOIN subcategories sc ON sc.id = e.subcategory_id
 		 LEFT JOIN categories c ON c.id = sc.category_id
