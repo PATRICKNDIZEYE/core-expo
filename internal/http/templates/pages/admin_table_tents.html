@@ -1,5 +1,5 @@
 {{ define "content" }}
-<section class="mx-auto max-w-7xl space-y-5" x-data="{ number: {{ .Page.Selected.Number }}, merchantCode: '50', merchantName: '', salutation: '', headline: '', bodyCopy: '', instructionOne: '', instructionTwo: '', instructionThree: '', footerCopy: '' }" x-init="merchantCode=$refs.code.value || '50'; merchantName=$refs.name.value; salutation=$refs.salutation.value; headline=$refs.headline.value; bodyCopy=$refs.bodyCopy.value; instructionOne=$refs.instructionOne.value; instructionTwo=$refs.instructionTwo.value; instructionThree=$refs.instructionThree.value; footerCopy=$refs.footerCopy.value">
+<section class="mx-auto max-w-7xl space-y-5" x-data="{ number: {{ .Page.Selected.Number }}, merchantCode: '50', merchantName: '', salutation: '', bodyCopy: '' }" x-init="merchantCode=$refs.code.value || '50'; merchantName=$refs.name.value; salutation=$refs.salutation.value; bodyCopy=$refs.bodyCopy.value">
   <header>
     <p class="text-xs font-black uppercase tracking-[.18em] text-brand-700">Print production</p>
     <h1 class="mt-1 text-2xl font-black text-slate-ink">eMo + yoInfo table tents</h1>
@@ -27,17 +27,11 @@
           <label class="block"><span class="mb-1.5 block text-xs font-black text-slate-muted">eMo merchant name</span><input x-ref="name" x-model="merchantName" name="merchant_name" value="{{ .Page.Selected.MerchantName }}" maxlength="120" placeholder="{{ if .Page.Selected.ExhibitorName }}{{ .Page.Selected.ExhibitorName }}{{ else }}Enter merchant name{{ end }}" class="min-h-12 w-full rounded-lg border-slate-soft font-bold" /></label>
         </div>
         <details class="mt-5 rounded-lg border border-slate-soft bg-slate-bg/50" open>
-          <summary class="cursor-pointer px-4 py-3 text-sm font-black">Edit text above the QR</summary>
+          <summary class="cursor-pointer px-4 py-3 text-sm font-black">Edit yoInfo message</summary>
           <div class="space-y-3 border-t border-slate-soft p-4">
-            <label class="block"><span class="mb-1 block text-[10px] font-black uppercase text-slate-muted">Greeting</span><input x-ref="salutation" x-model="salutation" name="salutation" value="{{ .Page.Selected.Salutation }}" maxlength="120" class="min-h-10 w-full rounded-md border-slate-soft text-sm" /></label>
-            <label class="block"><span class="mb-1 block text-[10px] font-black uppercase text-slate-muted">Headline</span><textarea x-ref="headline" x-model="headline" name="headline" maxlength="180" rows="2" class="w-full rounded-md border-slate-soft text-sm font-bold">{{ .Page.Selected.Headline }}</textarea></label>
-            <label class="block"><span class="mb-1 block text-[10px] font-black uppercase text-slate-muted">Introduction</span><textarea x-ref="bodyCopy" x-model="bodyCopy" name="body_copy" maxlength="400" rows="3" class="w-full rounded-md border-slate-soft text-sm">{{ .Page.Selected.BodyCopy }}</textarea></label>
-            <div class="grid gap-3">
-              <label><span class="mb-1 block text-[10px] font-black uppercase text-slate-muted">Step 1</span><input x-ref="instructionOne" x-model="instructionOne" name="instruction_one" value="{{ .Page.Selected.InstructionOne }}" maxlength="180" class="min-h-10 w-full rounded-md border-slate-soft text-sm" /></label>
-              <label><span class="mb-1 block text-[10px] font-black uppercase text-slate-muted">Step 2</span><input x-ref="instructionTwo" x-model="instructionTwo" name="instruction_two" value="{{ .Page.Selected.InstructionTwo }}" maxlength="240" class="min-h-10 w-full rounded-md border-slate-soft text-sm" /></label>
-              <label><span class="mb-1 block text-[10px] font-black uppercase text-slate-muted">Step 3</span><input x-ref="instructionThree" x-model="instructionThree" name="instruction_three" value="{{ .Page.Selected.InstructionThree }}" maxlength="180" class="min-h-10 w-full rounded-md border-slate-soft text-sm" /></label>
-            </div>
-            <label class="block"><span class="mb-1 block text-[10px] font-black uppercase text-slate-muted">Closing message</span><textarea x-ref="footerCopy" x-model="footerCopy" name="footer_copy" maxlength="300" rows="2" class="w-full rounded-md border-slate-soft text-sm">{{ .Page.Selected.FooterCopy }}</textarea></label>
+            <input type="hidden" name="headline" value="{{ .Page.Selected.Headline }}" /><input type="hidden" name="instruction_one" value="{{ .Page.Selected.InstructionOne }}" /><input type="hidden" name="instruction_two" value="{{ .Page.Selected.InstructionTwo }}" /><input type="hidden" name="instruction_three" value="{{ .Page.Selected.InstructionThree }}" /><input type="hidden" name="footer_copy" value="{{ .Page.Selected.FooterCopy }}" />
+            <label class="block"><span class="mb-1 block text-[10px] font-black uppercase text-slate-muted">Greeting</span><textarea x-ref="salutation" x-model="salutation" name="salutation" maxlength="120" rows="2" class="w-full rounded-md border-slate-soft text-sm font-black">{{ .Page.Selected.Salutation }}</textarea></label>
+            <label class="block"><span class="mb-1 block text-[10px] font-black uppercase text-slate-muted">Main message</span><textarea x-ref="bodyCopy" x-model="bodyCopy" name="body_copy" maxlength="400" rows="5" class="w-full rounded-md border-slate-soft text-sm">{{ .Page.Selected.BodyCopy }}</textarea></label>
           </div>
         </details>
         <p class="mt-4 text-xs text-slate-muted">{{ if .Page.Selected.Assigned }}Assigned to <strong class="text-slate-ink">{{ .Page.Selected.ExhibitorName }}</strong>{{ else }}Available for assignment{{ end }}</p>
@@ -63,16 +57,13 @@
       <figure class="mx-auto w-full max-w-[620px] overflow-hidden border border-slate-300 bg-white shadow-xl" style="aspect-ratio:595.276/841.89">
         <!-- Upper face is deliberately upside-down: it becomes upright after folding. -->
         <div class="relative h-1/2 w-full rotate-180 overflow-hidden bg-white">
-          <div class="absolute inset-x-[6%] top-[4%] text-center text-[#611047]">
-            <p class="text-[clamp(6px,1vw,11px)]" x-text="salutation"></p>
-            <p class="mt-[1%] text-[clamp(8px,1.35vw,15px)] font-black leading-tight" x-text="headline"></p>
-            <p class="mt-[1%] text-[clamp(5px,.85vw,9px)] font-semibold leading-tight" x-text="bodyCopy"></p>
-            <ol class="mx-auto mt-[1%] max-w-[88%] list-inside list-decimal text-left text-[clamp(5px,.78vw,8px)] font-semibold leading-tight"><li x-text="instructionOne"></li><li x-text="instructionTwo"></li><li x-text="instructionThree"></li></ol>
-            <p class="mt-[1%] text-[clamp(5px,.78vw,8px)] font-semibold leading-tight" x-text="footerCopy"></p>
+          <div class="absolute inset-x-0 top-0 h-[51%] bg-[#a50767] px-[8%] pt-[5%] text-left text-white">
+            <p class="whitespace-pre-line text-[clamp(9px,1.5vw,17px)] font-black leading-tight" x-text="salutation"></p>
+            <p class="mt-[5%] text-[clamp(8px,1.35vw,15px)] font-semibold leading-snug" x-text="bodyCopy"></p>
           </div>
-          <div class="absolute left-1/2 top-[43%] w-[23%] -translate-x-1/2"><img x-show="number >= 50001 && number <= 99999" :src="number >= 50001 && number <= 99999 ? '/admin/table-tents/qr/'+number : ''" alt="Permanent QR" class="aspect-square w-full" /></div>
-          <p class="absolute inset-x-0 top-[70%] text-center font-mono text-[clamp(9px,1.6vw,17px)] font-black text-[#9e0764]" x-text="number"></p>
-          <img src="/static/img/brand/yoinfo-logo.png" alt="yoInfo" class="absolute bottom-[5%] left-1/2 w-[25%] -translate-x-1/2" />
+          <div class="absolute left-1/2 top-[53%] w-[28%] -translate-x-1/2"><img x-show="number >= 50001 && number <= 99999" :src="number >= 50001 && number <= 99999 ? '/admin/table-tents/qr/'+number : ''" alt="Permanent QR" class="aspect-square w-full" /></div>
+          <p class="absolute inset-x-0 top-[82%] text-center font-mono text-[clamp(7px,1.15vw,12px)] font-black text-[#9e0764]" x-text="number"></p>
+          <div class="absolute inset-x-0 bottom-0 flex h-[12%] items-center justify-center bg-[#a50767]"><img src="/static/img/brand/yoinfo-logo-white.png" alt="yoInfo" class="h-[66%] w-auto" /></div>
         </div>
 
         <div class="relative h-1/2 w-full border-t border-dashed border-slate-500 overflow-hidden">

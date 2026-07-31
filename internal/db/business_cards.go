@@ -39,8 +39,10 @@ func (r *BusinessCardRepo) NextNumber(ctx context.Context) (int, error) {
 
 func (r *BusinessCardRepo) Generate(ctx context.Context, start, count int) error {
 	_, err := r.Pool.Exec(ctx, `
-		INSERT INTO yoinfo_business_cards (number, merchant_code)
-		SELECT n, '50' FROM generate_series($1::integer, $1::integer + $2::integer - 1) AS n
+		INSERT INTO yoinfo_business_cards (number, merchant_code, salutation, body_copy)
+		SELECT n, '50', E'Mushyitsi Mwiza,\nMurakaza Neza',
+		       'Sikana QR Code kugira ngo ubone aho watubonera, utange aho twakubonera, usabe ibiciro, ubone katalogi yacu, ufate rendezvous, kandi dukomeze kuvugana na nyuma ya Expo.'
+		FROM generate_series($1::integer, $1::integer + $2::integer - 1) AS n
 		ON CONFLICT (number) DO UPDATE SET merchant_code = CASE
 			WHEN yoinfo_business_cards.merchant_code = '' THEN '50'
 			ELSE yoinfo_business_cards.merchant_code END`, start, count)

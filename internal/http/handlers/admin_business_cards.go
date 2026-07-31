@@ -205,7 +205,7 @@ func buildBusinessCardsPDF(cards []db.BusinessCard) ([]byte, error) {
 	}
 	var front io.ReadSeeker = bytes.NewReader(emoFrontPDF)
 	tpl := pdf.ImportPageStream(&front, 1, "/MediaBox")
-	logo, err := gopdf.ImageHolderByBytes(yoInfoPrintLogo)
+	logo, err := gopdf.ImageHolderByBytes(yoInfoLogo)
 	if err != nil {
 		return nil, err
 	}
@@ -277,30 +277,25 @@ func drawEMOFields(pdf *gopdf.GoPdf, card db.BusinessCard, offsetX, offsetY, sca
 func drawYoInfoBack(pdf *gopdf.GoPdf, logo gopdf.ImageHolder, card db.BusinessCard, x, y, width, height float64) error {
 	pdf.SetFillColor(255, 255, 255)
 	pdf.RectFromUpperLeftWithStyle(x, y, width, height, "F")
-	pdf.SetTextColor(97, 16, 71)
-	if err := pdf.SetFont("print", "", 9); err != nil {
+	pdf.SetFillColor(165, 7, 103)
+	pdf.RectFromUpperLeftWithStyle(x, y, width, height*0.51, "F")
+	pdf.RectFromUpperLeftWithStyle(x, y+height*0.88, width, height*0.12, "F")
+	pdf.SetTextColor(255, 255, 255)
+	if err := pdf.SetFont("print", "", 16); err != nil {
 		return err
 	}
-	drawPDFLines(pdf, textOr(card.Salutation, "Dear Exhibitor,"), x+38, y+24, width-76, 10, 1)
-	if err := pdf.SetFont("print", "", 14); err != nil {
+	drawPDFLines(pdf, textOr(card.Salutation, "Mushyitsi Mwiza,\nMurakaza Neza"), x+48, y+42, width-96, 17, 2)
+	if err := pdf.SetFont("print", "", 12); err != nil {
 		return err
 	}
-	drawPDFLines(pdf, textOr(card.Headline, "Post your offer now and get more customers today."), x+38, y+45, width-76, 15, 2)
-	if err := pdf.SetFont("print", "", 8); err != nil {
-		return err
-	}
-	drawPDFLines(pdf, textOr(card.BodyCopy, "Visitors are using the expo guide app to find stalls and see today's offers. If you're not in it, you are missing out big!"), x+38, y+77, width-76, 9, 2)
-	drawPDFLines(pdf, "1. "+textOr(card.InstructionOne, "Scan the QR code below."), x+50, y+101, width-100, 9, 1)
-	drawPDFLines(pdf, "2. "+textOr(card.InstructionTwo, "Type your offer—a discount, free gift, or anything that grabs attention."), x+50, y+112, width-100, 9, 2)
-	drawPDFLines(pdf, "3. "+textOr(card.InstructionThree, "Post it."), x+50, y+132, width-100, 9, 1)
-	drawPDFLines(pdf, textOr(card.FooterCopy, "Your offer goes live instantly and can be promoted across our selected media pages."), x+38, y+148, width-76, 9, 2)
+	drawPDFLines(pdf, textOr(card.BodyCopy, "Sikana QR Code kugira ngo ubone aho watubonera, utange aho twakubonera, usabe ibiciro, ubone katalogi yacu, ufate rendezvous, kandi dukomeze kuvugana na nyuma ya Expo."), x+48, y+96, width-96, 14, 6)
 
 	bitmap, err := encodeQRBitmap(numberedCardURL(card.Number))
 	if err != nil {
 		return err
 	}
-	qrSize := 110.0
-	qrX, qrY := x+(width-qrSize)/2, y+181
+	qrSize := 115.0
+	qrX, qrY := x+(width-qrSize)/2, y+224
 	module := qrSize / float64(len(bitmap)+8)
 	pdf.SetFillColor(0, 0, 0)
 	for y, row := range bitmap {
@@ -316,9 +311,9 @@ func drawYoInfoBack(pdf *gopdf.GoPdf, logo gopdf.ImageHolder, card db.BusinessCa
 	number := fmt.Sprintf("%05d", card.Number)
 	w, _ := pdf.MeasureTextWidth(number)
 	pdf.SetTextColor(158, 7, 100)
-	pdf.SetXY(x+(width-w)/2, y+310)
+	pdf.SetXY(x+(width-w)/2, y+354)
 	_ = pdf.Text(number)
-	if err := pdf.ImageByHolder(logo, x+(width-150)/2, y+354, &gopdf.Rect{W: 150, H: 42}); err != nil {
+	if err := pdf.ImageByHolder(logo, x+(width-128)/2, y+381, &gopdf.Rect{W: 128, H: 36}); err != nil {
 		return err
 	}
 	return nil
