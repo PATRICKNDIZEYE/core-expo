@@ -27,21 +27,39 @@ var yoInfoLogo []byte
 //go:embed printassets/print-regular.ttf
 var printFont []byte
 
+//go:embed printassets/emo-front-preview.png
+var emoFrontPreview []byte
+
 type adminBusinessCardsData struct {
-	Rows       []db.BusinessCard
-	Counts     db.BusinessCardCounts
-	NextNumber int
+	Rows        []db.BusinessCard
+	Counts      db.BusinessCardCounts
+	NextNumber  int
+	Selected    db.BusinessCard
+	HasSelected bool
 }
 
 func (d *Deps) AdminBusinessCards(w http.ResponseWriter, r *http.Request) {
 	rows, counts, err := d.DB.BusinessCards.List(r.Context(), 500)
 	if err != nil {
-		d.Log.Error("list business cards", "err", err)
+		d.Log.Error("list table tents", "err", err)
 		http.Error(w, "server error", http.StatusInternalServerError)
 		return
 	}
 	next, _ := d.DB.BusinessCards.NextNumber(r.Context())
-	d.RenderApp(w, r, "admin_business_cards", "Business card printing", adminBusinessCardsData{Rows: rows, Counts: counts, NextNumber: next})
+	selected := db.BusinessCard{Number: next}
+	hasSelected := false
+	if raw := r.URL.Query().Get("number"); raw != "" {
+		if number, err := strconv.Atoi(raw); err == nil {
+			if card, err := d.DB.BusinessCards.One(r.Context(), number); err == nil {
+				selected, hasSelected = card, true
+			}
+		}
+	} else if len(rows) > 0 {
+		selected, hasSelected = rows[0], true
+	}
+	d.RenderApp(w, r, "admin_table_tents", "Table tent production", adminBusinessCardsData{
+		Rows: rows, Counts: counts, NextNumber: next, Selected: selected, HasSelected: hasSelected,
+	})
 }
 
 func (d *Deps) AdminBusinessCardsGenerate(w http.ResponseWriter, r *http.Request) {
@@ -56,11 +74,11 @@ func (d *Deps) AdminBusinessCardsGenerate(w http.ResponseWriter, r *http.Request
 		return
 	}
 	if err := d.DB.BusinessCards.Generate(r.Context(), start, count); err != nil {
-		d.Log.Error("generate business cards", "err", err)
-		http.Error(w, "could not generate cards", 500)
+		d.Log.Error("generate table tents", "err", err)
+		http.Error(w, "could not generate table tents", 500)
 		return
 	}
-	http.Redirect(w, r, fmt.Sprintf("/admin/business-cards?flash=Cards+generated&batch_start=%d&batch_count=%d", start, count), http.StatusSeeOther)
+	http.Redirect(w, r, fmt.Sprintf("/admin/table-tents?number=%d&flash=Table+tents+generated", start), http.StatusSeeOther)
 }
 
 func (d *Deps) AdminBusinessCardSave(w http.ResponseWriter, r *http.Request) {
@@ -72,15 +90,15 @@ func (d *Deps) AdminBusinessCardSave(w http.ResponseWriter, r *http.Request) {
 	code := strings.TrimSpace(r.PostFormValue("merchant_code"))
 	name := strings.TrimSpace(r.PostFormValue("merchant_name"))
 	if number < 50001 || number > 99999 || len(code) > 8 || (code != "" && !allDigits(code)) || len(name) > 120 {
-		http.Error(w, "invalid card details", 400)
+		http.Error(w, "invalid table tent details", 400)
 		return
 	}
 	if err := d.DB.BusinessCards.Save(r.Context(), number, code, name); err != nil {
-		d.Log.Error("save business card", "err", err)
+		d.Log.Error("save table tent", "err", err)
 		http.Error(w, "could not save card", 500)
 		return
 	}
-	http.Redirect(w, r, "/admin/business-cards?flash=Card+details+saved", http.StatusSeeOther)
+	http.Redirect(w, r, fmt.Sprintf("/admin/table-tents?number=%d&flash=Table+tent+saved", number), http.StatusSeeOther)
 }
 
 func chiParam(r *http.Request, name string) string {
@@ -107,13 +125,18 @@ func (d *Deps) AdminBusinessCardsPDF(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	cards, err := d.DB.BusinessCards.Range(r.Context(), start, count)
-	if err != nil || len(cards) == 0 {
-		http.Error(w, "cards not found", 404)
+	if err != nil {
+		d.Log.Error("load table tents for pdf", "err", err)
+		http.Error(w, "could not load table tents", 500)
+		return
+	}
+	if len(cards) == 0 {
+		http.Error(w, "table tents not found", 404)
 		return
 	}
 	pdfBytes, err := buildBusinessCardsPDF(cards)
 	if err != nil {
-		d.Log.Error("build business card pdf", "err", err)
+		d.Log.Error("build table tent pdf", "err", err)
 		http.Error(w, "could not generate PDF", 500)
 		return
 	}
@@ -122,12 +145,35 @@ func (d *Deps) AdminBusinessCardsPDF(w http.ResponseWriter, r *http.Request) {
 		numbers = append(numbers, card.Number)
 	}
 	if err := d.DB.BusinessCards.MarkPrinted(r.Context(), numbers); err != nil {
-		d.Log.Warn("mark business cards printed", "err", err)
+		d.Log.Warn("mark table tents printed", "err", err)
 	}
 	w.Header().Set("Content-Type", "application/pdf")
-	w.Header().Set("Content-Disposition", fmt.Sprintf(`inline; filename="yoinfo-cards-%d-%d.pdf"`, cards[0].Number, cards[len(cards)-1].Number))
+	w.Header().Set("Content-Disposition", fmt.Sprintf(`inline; filename="emo-yoinfo-table-tents-%d-%d.pdf"`, cards[0].Number, cards[len(cards)-1].Number))
 	w.Header().Set("Cache-Control", "private, no-store")
 	_, _ = w.Write(pdfBytes)
+}
+
+func (d *Deps) AdminTableTentFrontPreview(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Content-Type", "image/png")
+	w.Header().Set("Cache-Control", "private, max-age=86400")
+	_, _ = w.Write(emoFrontPreview)
+}
+
+func (d *Deps) AdminTableTentQR(w http.ResponseWriter, r *http.Request) {
+	raw := chi.URLParam(r, "number")
+	number, err := strconv.Atoi(raw)
+	if err != nil || number < 50001 || number > 99999 {
+		http.Error(w, "invalid business number", 400)
+		return
+	}
+	svg, err := renderQRSVG(numberedCardURL(number), 500)
+	if err != nil {
+		http.Error(w, "could not render QR", 500)
+		return
+	}
+	w.Header().Set("Content-Type", "image/svg+xml; charset=utf-8")
+	w.Header().Set("Cache-Control", "private, max-age=3600")
+	_, _ = w.Write([]byte(svg))
 }
 
 const a4Width, a4Height = 841.89, 595.276
@@ -216,7 +262,7 @@ func drawYoInfoBack(pdf *gopdf.GoPdf, logo gopdf.ImageHolder, card db.BusinessCa
 		return err
 	}
 	pdf.SetXY(59, 188)
-	_ = pdf.Text("Scan to open this exhibitor's permanent digital business card.")
+	_ = pdf.Text("Scan to open this exhibitor's permanent digital profile.")
 
 	bitmap, err := encodeQRBitmap(numberedCardURL(card.Number))
 	if err != nil {

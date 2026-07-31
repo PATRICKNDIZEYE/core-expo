@@ -33,7 +33,7 @@ func (r *BusinessCardRepo) NextNumber(ctx context.Context) (int, error) {
 func (r *BusinessCardRepo) Generate(ctx context.Context, start, count int) error {
 	_, err := r.Pool.Exec(ctx, `
 		INSERT INTO yoinfo_business_cards (number)
-		SELECT n FROM generate_series($1, $1 + $2 - 1) AS n
+		SELECT n FROM generate_series($1::integer, $1::integer + $2::integer - 1) AS n
 		ON CONFLICT (number) DO NOTHING`, start, count)
 	return err
 }
@@ -62,7 +62,7 @@ func (r *BusinessCardRepo) Range(ctx context.Context, start, count int) ([]Busin
 	rows, err := r.Pool.Query(ctx, `SELECT c.number, c.merchant_code, c.merchant_name, c.printed_at,
 		COALESCE(e.name,''), e.id IS NOT NULL
 		FROM yoinfo_business_cards c LEFT JOIN exhibitors e ON e.yoinfo_business_number=c.number
-		WHERE c.number BETWEEN $1 AND $1 + $2 - 1 ORDER BY c.number`, start, count)
+		WHERE c.number BETWEEN $1::integer AND $1::integer + $2::integer - 1 ORDER BY c.number`, start, count)
 	if err != nil {
 		return nil, err
 	}

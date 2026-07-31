@@ -258,7 +258,17 @@ func (s *Server) Handler() http.Handler {
 		r.Get("/settings", h.AdminSettings)
 		r.Post("/settings", h.AdminSettingsSave)
 		r.Get("/exhibitors", h.AdminExhibitors)
-		r.Get("/business-cards", h.AdminBusinessCards)
+		r.Get("/table-tents", h.AdminBusinessCards)
+		r.Post("/table-tents/generate", h.AdminBusinessCardsGenerate)
+		r.Post("/table-tents/{number}", h.AdminBusinessCardSave)
+		r.Get("/table-tents/pdf", h.AdminBusinessCardsPDF)
+		r.Get("/table-tents/emo-front.png", h.AdminTableTentFrontPreview)
+		r.Get("/table-tents/qr/{number}", h.AdminTableTentQR)
+		// Keep bookmarks from the first release working while the UI uses the
+		// correct product name: these are table tents, not business cards.
+		r.Get("/business-cards", func(w http.ResponseWriter, r *http.Request) {
+			http.Redirect(w, r, "/admin/table-tents", http.StatusMovedPermanently)
+		})
 		r.Post("/business-cards/generate", h.AdminBusinessCardsGenerate)
 		r.Post("/business-cards/{number}", h.AdminBusinessCardSave)
 		r.Get("/business-cards/pdf", h.AdminBusinessCardsPDF)

@@ -1,0 +1,92 @@
+{{ define "content" }}
+<section class="mx-auto max-w-7xl space-y-5"
+         x-data="{ number: {{ .Page.Selected.Number }}, merchantCode: '', merchantName: '' }"
+         x-init="merchantCode=$refs.code.value; merchantName=$refs.name.value">
+  <header class="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+    <div>
+      <p class="text-xs font-black uppercase tracking-[.18em] text-brand-700">Print production</p>
+      <h1 class="mt-1 text-2xl font-black text-slate-ink">eMo + yoInfo table tents</h1>
+      <p class="mt-1 max-w-2xl text-sm text-slate-muted">Enter the information once and see both printed sides update immediately below.</p>
+    </div>
+    {{ if .Page.HasSelected }}
+    <a :href="'/admin/table-tents/pdf?start=' + number + '&count=1'" target="_blank"
+       class="inline-flex min-h-11 items-center justify-center rounded-lg bg-slate-deep px-5 text-sm font-black text-white hover:bg-slate-800">Open print-ready PDF</a>
+    {{ end }}
+  </header>
+
+  <div class="grid grid-cols-3 gap-2 sm:gap-3">
+    <div class="rounded-xl border border-slate-soft bg-white p-3 shadow-card sm:p-4"><p class="text-[9px] font-black uppercase tracking-wider text-slate-muted sm:text-[10px]">Generated</p><p class="mt-1 text-2xl font-black sm:text-3xl">{{ .Page.Counts.Total }}</p></div>
+    <div class="rounded-xl border border-slate-soft bg-white p-3 shadow-card sm:p-4"><p class="text-[9px] font-black uppercase tracking-wider text-slate-muted sm:text-[10px]">Available</p><p class="mt-1 text-2xl font-black text-emerald-700 sm:text-3xl">{{ .Page.Counts.Available }}</p></div>
+    <div class="rounded-xl border border-slate-soft bg-white p-3 shadow-card sm:p-4"><p class="text-[9px] font-black uppercase tracking-wider text-slate-muted sm:text-[10px]">Assigned</p><p class="mt-1 text-2xl font-black text-brand-700 sm:text-3xl">{{ .Page.Counts.Assigned }}</p></div>
+  </div>
+
+  <div class="grid gap-4 lg:grid-cols-[minmax(0,1fr)_300px]">
+    <form method="post" action="/admin/table-tents/{{ .Page.Selected.Number }}" class="rounded-xl border border-slate-soft bg-white p-4 shadow-card sm:p-5">
+      <input type="hidden" name="csrf" value="{{ .CSRF }}" />
+      <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div><h2 class="font-black text-slate-ink">Edit table tent <span class="font-mono text-brand-700">#{{ .Page.Selected.Number }}</span></h2><p class="mt-0.5 text-xs text-slate-muted">The QR always opens business code {{ .Page.Selected.Number }}.</p></div>
+        {{ if .Page.Rows }}
+        <label class="sm:w-52"><span class="sr-only">Choose table tent</span><select onchange="location.href='/admin/table-tents?number='+this.value" class="min-h-10 w-full rounded-md border-slate-soft text-sm font-bold">
+          {{ range .Page.Rows }}<option value="{{ .Number }}" {{ if eq .Number $.Page.Selected.Number }}selected{{ end }}>#{{ .Number }}{{ if .ExhibitorName }} — {{ .ExhibitorName }}{{ end }}</option>{{ end }}
+        </select></label>
+        {{ end }}
+      </div>
+
+      <div class="mt-5 grid gap-4 sm:grid-cols-2">
+        <label><span class="mb-1.5 block text-xs font-black text-slate-muted">eMo merchant code</span><input x-ref="code" x-model="merchantCode" @input="merchantCode=merchantCode.replace(/\D/g,'').slice(0,8)" name="merchant_code" value="{{ .Page.Selected.MerchantCode }}" inputmode="numeric" maxlength="8" placeholder="Enter up to 8 digits" class="min-h-12 w-full rounded-lg border-slate-soft font-mono text-lg font-black tracking-[.25em]" /></label>
+        <label><span class="mb-1.5 block text-xs font-black text-slate-muted">eMo merchant name</span><input x-ref="name" x-model="merchantName" name="merchant_name" value="{{ .Page.Selected.MerchantName }}" maxlength="120" placeholder="{{ if .Page.Selected.ExhibitorName }}{{ .Page.Selected.ExhibitorName }}{{ else }}Enter the merchant name{{ end }}" class="min-h-12 w-full rounded-lg border-slate-soft text-base font-bold" /></label>
+      </div>
+      <div class="mt-4 flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <p class="text-xs text-slate-muted">{{ if .Page.Selected.Assigned }}Assigned to <strong class="text-slate-ink">{{ .Page.Selected.ExhibitorName }}</strong>{{ else }}This number is available for assignment.{{ end }}</p>
+        <button {{ if not .Page.HasSelected }}disabled{{ end }} class="min-h-11 rounded-lg bg-brand-600 px-6 text-sm font-black text-white hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-40">Save table tent</button>
+      </div>
+    </form>
+
+    <form method="post" action="/admin/table-tents/generate" class="rounded-xl border border-slate-soft bg-white p-4 shadow-card sm:p-5">
+      <input type="hidden" name="csrf" value="{{ .CSRF }}" />
+      <h2 class="font-black text-slate-ink">Create table tents</h2>
+      <p class="mt-1 text-xs text-slate-muted">Numbers are permanent and never overwritten.</p>
+      <div class="mt-4 grid grid-cols-2 gap-3">
+        <label><span class="mb-1 block text-[10px] font-black uppercase text-slate-muted">Start</span><input name="start" type="number" min="50001" max="99999" value="{{ .Page.NextNumber }}" required class="min-h-11 w-full rounded-md border-slate-soft font-mono font-bold" /></label>
+        <label><span class="mb-1 block text-[10px] font-black uppercase text-slate-muted">Quantity</span><input name="count" type="number" min="1" max="100" value="1" required class="min-h-11 w-full rounded-md border-slate-soft" /></label>
+      </div>
+      <button class="mt-3 min-h-11 w-full rounded-lg border border-brand-600 bg-brand-50 px-4 text-sm font-black text-brand-800 hover:bg-brand-100">Generate and edit</button>
+    </form>
+  </div>
+
+  <div>
+    <div class="mb-3 flex items-end justify-between gap-3"><div><p class="text-xs font-black uppercase tracking-[.16em] text-brand-700">Live print preview</p><h2 class="mt-0.5 text-lg font-black text-slate-ink">Front and back</h2></div><span class="text-[10px] font-bold uppercase tracking-wider text-slate-muted">A4 landscape · actual size</span></div>
+    <div class="grid gap-4 xl:grid-cols-2">
+      <figure class="overflow-hidden rounded-xl border border-slate-soft bg-white shadow-card">
+        <figcaption class="flex items-center justify-between border-b border-slate-soft px-4 py-2.5 text-xs font-black"><span>FRONT · eMo payment</span><span class="text-slate-muted">Live</span></figcaption>
+        <div class="relative w-full overflow-hidden" style="aspect-ratio:841.89/595.276">
+          <img src="/admin/table-tents/emo-front.png" alt="eMo table tent front" class="absolute inset-0 h-full w-full object-fill" />
+          <div class="absolute grid grid-cols-8" style="left:6.45%;right:6.45%;top:51.1%;height:13.2%;gap:.45%">
+            <template x-for="(digit,index) in merchantCode.padEnd(8,' ').slice(0,8)" :key="index"><span class="flex items-center justify-center pb-[4%] font-mono text-[clamp(13px,3.1vw,35px)] font-black text-[#1f3a74]" x-text="digit"></span></template>
+          </div>
+          <div class="absolute truncate font-black text-[#1f3a74]" style="left:6.6%;right:7%;top:71.6%;font-size:clamp(12px,2.6vw,31px)" x-text="merchantName || '{{ .Page.Selected.ExhibitorName }}'"></div>
+        </div>
+      </figure>
+
+      <figure class="overflow-hidden rounded-xl border border-slate-soft bg-white shadow-card">
+        <figcaption class="flex items-center justify-between border-b border-slate-soft px-4 py-2.5 text-xs font-black"><span>BACK · yoInfo QR</span><span class="text-slate-muted">Permanent</span></figcaption>
+        <div class="relative flex w-full flex-col bg-[#9e0764] p-[5.7%] text-white" style="aspect-ratio:841.89/595.276">
+          <img src="/static/img/brand/yoinfo-logo-white.png" alt="yoInfo" class="w-[27%] min-w-28" />
+          <p class="mt-[4%] text-[clamp(15px,3vw,31px)] font-black leading-tight">Be seen. Be found. Be remembered.</p>
+          <p class="mt-[2%] text-[clamp(9px,1.5vw,16px)] font-semibold">Scan to open this exhibitor's permanent digital profile.</p>
+          <div class="absolute left-1/2 top-[39%] w-[31%] -translate-x-1/2 bg-white p-[1.5%]"><img :src="'/admin/table-tents/qr/' + number" alt="Permanent yoInfo QR" class="aspect-square w-full" /></div>
+          <p class="absolute inset-x-0 bottom-[7%] text-center text-[clamp(13px,2.3vw,26px)] font-black">yoInfo Business Number&nbsp; <span class="font-mono" x-text="number"></span></p>
+        </div>
+      </figure>
+    </div>
+  </div>
+
+  {{ if .Page.HasSelected }}
+  <form method="get" action="/admin/table-tents/pdf" target="_blank" class="grid gap-3 rounded-xl border border-slate-soft bg-white p-4 shadow-card sm:grid-cols-[1fr_1fr_auto] sm:items-end">
+    <label><span class="mb-1 block text-xs font-black text-slate-muted">Batch starts at</span><input name="start" type="number" min="50001" max="99999" value="{{ .Page.Selected.Number }}" required class="min-h-11 w-full rounded-md border-slate-soft font-mono font-bold" /></label>
+    <label><span class="mb-1 block text-xs font-black text-slate-muted">Number of table tents</span><input name="count" type="number" min="1" max="100" value="1" required class="min-h-11 w-full rounded-md border-slate-soft" /></label>
+    <button class="min-h-11 rounded-lg bg-slate-deep px-6 text-sm font-black text-white">Open batch PDF</button>
+  </form>
+  {{ end }}
+</section>
+{{ end }}
