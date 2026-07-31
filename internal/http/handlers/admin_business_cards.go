@@ -280,14 +280,12 @@ func drawYoInfoBack(pdf *gopdf.GoPdf, logo gopdf.ImageHolder, card db.BusinessCa
 	pdf.SetFillColor(165, 7, 103)
 	pdf.RectFromUpperLeftWithStyle(x, y+height*0.82, width, height*0.18, "F")
 	pdf.SetTextColor(165, 7, 103)
-	if err := pdf.SetFont("print", "", 19); err != nil {
+	if err := drawPDFTextFitBold(pdf, textOr(card.Salutation, "Mushyitsi Mwiza,\nMurakaza Neza"), x+48, y+32, width-96, 48, 19, 10); err != nil {
 		return err
 	}
-	drawPDFLinesBold(pdf, textOr(card.Salutation, "Mushyitsi Mwiza,\nMurakaza Neza"), x+48, y+32, width-96, 20, 2)
-	if err := pdf.SetFont("print", "", 14); err != nil {
+	if err := drawPDFTextFitBold(pdf, textOr(card.BodyCopy, "Sikana QR Code kugira ngo ubone aho watubonera, utange aho twakubonera, usabe ibiciro, ubone katalogi yacu, ufate rendezvous, kandi dukomeze kuvugana na nyuma ya Expo."), x+48, y+88, width-96, 62, 14, 8); err != nil {
 		return err
 	}
-	drawPDFLinesBold(pdf, textOr(card.BodyCopy, "Sikana QR Code kugira ngo ubone aho watubonera, utange aho twakubonera, usabe ibiciro, ubone katalogi yacu, ufate rendezvous, kandi dukomeze kuvugana na nyuma ya Expo."), x+48, y+88, width-96, 16, 4)
 
 	bitmap, err := encodeQRBitmap(numberedCardURL(card.Number))
 	if err != nil {
@@ -312,7 +310,7 @@ func drawYoInfoBack(pdf *gopdf.GoPdf, logo gopdf.ImageHolder, card db.BusinessCa
 	pdf.SetTextColor(158, 7, 100)
 	pdf.SetXY(x+(width-w)/2, y+337)
 	_ = pdf.Text(number)
-	if err := pdf.ImageByHolder(logo, x+(width-225)/2, y+351, &gopdf.Rect{W: 225, H: 63}); err != nil {
+	if err := pdf.ImageByHolder(logo, x+(width-170)/2, y+358, &gopdf.Rect{W: 170, H: 48}); err != nil {
 		return err
 	}
 	return nil
@@ -325,28 +323,24 @@ func textOr(value, fallback string) string {
 	return value
 }
 
-func drawPDFLines(pdf *gopdf.GoPdf, value string, x, y, width, lineHeight float64, maxLines int) {
-	lines, err := pdf.SplitText(value, width)
-	if err != nil {
-		return
+func drawPDFTextFitBold(pdf *gopdf.GoPdf, value string, x, y, width, maxHeight, startSize, minSize float64) error {
+	fontSize := startSize
+	var lines []string
+	var err error
+	for {
+		if err = pdf.SetFont("print", "", fontSize); err != nil {
+			return err
+		}
+		lines, err = pdf.SplitText(value, width)
+		if err != nil {
+			return err
+		}
+		if float64(len(lines))*fontSize*1.15 <= maxHeight || fontSize <= minSize {
+			break
+		}
+		fontSize -= 0.5
 	}
-	if len(lines) > maxLines {
-		lines = lines[:maxLines]
-	}
-	for i, line := range lines {
-		pdf.SetXY(x, y+float64(i)*lineHeight)
-		_ = pdf.Text(line)
-	}
-}
-
-func drawPDFLinesBold(pdf *gopdf.GoPdf, value string, x, y, width, lineHeight float64, maxLines int) {
-	lines, err := pdf.SplitText(value, width)
-	if err != nil {
-		return
-	}
-	if len(lines) > maxLines {
-		lines = lines[:maxLines]
-	}
+	lineHeight := fontSize * 1.15
 	for i, line := range lines {
 		lineY := y + float64(i)*lineHeight
 		pdf.SetXY(x, lineY)
@@ -354,4 +348,5 @@ func drawPDFLinesBold(pdf *gopdf.GoPdf, value string, x, y, width, lineHeight fl
 		pdf.SetXY(x+0.35, lineY)
 		_ = pdf.Text(line)
 	}
+	return nil
 }
