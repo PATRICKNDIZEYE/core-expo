@@ -37,7 +37,7 @@
         <input type="hidden" name="csrf" value="{{ .CSRF }}" />
         <h2 class="font-black">Create table tents</h2><p class="mt-1 text-xs text-slate-muted">Each new merchant code starts with 50.</p>
         <div class="mt-4 grid grid-cols-2 gap-3">
-          <label><span class="mb-1 block text-[10px] font-black uppercase text-slate-muted">Business number</span><input name="start" type="number" min="50001" max="99999" value="{{ .Page.NextNumber }}" required class="min-h-11 w-full rounded-md border-slate-soft font-mono font-bold" /></label>
+          <label><span class="mb-1 block text-[10px] font-black uppercase text-slate-muted">yoInfo Business Number</span><input @input="number=Number($event.target.value)" name="start" type="number" min="50001" max="99999" value="{{ .Page.NextNumber }}" required class="min-h-11 w-full rounded-md border-slate-soft font-mono font-bold" /></label>
           <label><span class="mb-1 block text-[10px] font-black uppercase text-slate-muted">Quantity</span><input name="count" type="number" min="1" max="100" value="1" required class="min-h-11 w-full rounded-md border-slate-soft" /></label>
         </div>
         <button class="mt-3 min-h-11 w-full rounded-lg border border-brand-600 bg-brand-50 text-sm font-black text-brand-800">Generate and edit</button>
@@ -58,7 +58,7 @@
             <ol class="ml-[4%] mt-[.5%] list-decimal text-[clamp(6px,1.05vw,11px)] font-semibold leading-snug"><li>Scan the QR code below.</li><li>Type your offer—a discount, free gift, or anything that grabs attention.</li><li>Post it.</li></ol>
             <p class="mt-[1%] text-[clamp(6px,1vw,10px)] font-semibold leading-tight">Your offer goes live instantly and can be promoted across our selected media pages.</p>
           </div>
-          <div class="absolute left-1/2 top-[67%] w-[23%] -translate-x-1/2 bg-white p-[1%]"><img :src="'/admin/table-tents/qr/'+number" alt="Permanent QR" class="aspect-square w-full" /></div>
+          <div class="absolute left-1/2 top-[67%] w-[23%] -translate-x-1/2 bg-white p-[1%]"><img x-show="number >= 50001 && number <= 99999" :src="number >= 50001 && number <= 99999 ? '/admin/table-tents/qr/'+number : ''" alt="Permanent QR" class="aspect-square w-full" /></div>
           <p class="absolute inset-x-0 bottom-[1.5%] text-center text-[clamp(7px,1.25vw,13px)] font-black text-[#9e0764]">yoInfo Business Number <span class="font-mono" x-text="number"></span></p>
         </div>
 
