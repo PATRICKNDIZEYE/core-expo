@@ -1,0 +1,48 @@
+{{ define "content" }}
+<section class="mx-auto max-w-5xl" x-data="tableTentApproval('{{ .Page.PDFURL }}')">
+  <header class="mb-5 text-center">
+    <p class="text-xs font-black uppercase tracking-[.18em] text-brand-700">Public approval preview</p>
+    <h1 class="mt-1 text-2xl font-black text-slate-ink sm:text-3xl">eMo + yoInfo table tent <span class="font-mono text-brand-700">#{{ .Page.Number }}</span></h1>
+    <p class="mx-auto mt-2 max-w-2xl text-sm text-slate-muted">This preview is the generated A4 PDF itself, so its layout is identical to the downloaded and printed version.</p>
+  </header>
+
+  <div class="mb-5 grid gap-2 sm:grid-cols-3">
+    <a href="{{ .Page.PDFURL }}&download=1" class="inline-flex min-h-12 items-center justify-center rounded-lg bg-brand-600 px-5 text-sm font-black text-white shadow-card">Download PDF</a>
+    <button type="button" @click="printPDF" class="min-h-12 rounded-lg bg-slate-deep px-5 text-sm font-black text-white shadow-card">Print directly</button>
+    <button type="button" @click="sharePDF" class="min-h-12 rounded-lg border border-brand-600 bg-white px-5 text-sm font-black text-brand-800 shadow-card" x-text="shareLabel">Share PDF link</button>
+  </div>
+
+  <div class="overflow-hidden rounded-xl border border-slate-soft bg-slate-200 shadow-xl">
+    <iframe x-ref="pdf" src="{{ .Page.PDFURL }}" title="Table tent PDF preview" class="block h-[72vh] min-h-[620px] w-full bg-white"></iframe>
+  </div>
+  <p class="mt-3 text-center text-xs text-slate-muted">For accurate production, print at 100% on A4 paper and fold along the centre line.</p>
+</section>
+
+<script>
+function tableTentApproval(pdfPath) {
+  return {
+    shareLabel: 'Share PDF link',
+    pdfURL: new URL(pdfPath, window.location.origin).href,
+    printPDF() {
+      const frame = this.$refs.pdf;
+      try { frame.contentWindow.focus(); frame.contentWindow.print(); }
+      catch (_) { window.open(this.pdfURL, '_blank', 'noopener'); }
+    },
+    async sharePDF() {
+      try {
+        if (navigator.share) {
+          await navigator.share({ title: 'eMo + yoInfo table tent #{{ .Page.Number }}', url: this.pdfURL });
+          return;
+        }
+        await navigator.clipboard.writeText(this.pdfURL);
+        this.shareLabel = 'PDF link copied';
+        setTimeout(() => this.shareLabel = 'Share PDF link', 2200);
+      } catch (error) {
+        if (error && error.name === 'AbortError') return;
+        window.prompt('Copy this PDF link:', this.pdfURL);
+      }
+    }
+  }
+}
+</script>
+{{ end }}

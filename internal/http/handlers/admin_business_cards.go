@@ -41,6 +41,11 @@ type adminBusinessCardsData struct {
 	HasSelected bool
 }
 
+type publicTableTentData struct {
+	Number int
+	PDFURL string
+}
+
 func (d *Deps) AdminBusinessCards(w http.ResponseWriter, r *http.Request) {
 	rows, counts, err := d.DB.BusinessCards.List(r.Context(), 500)
 	if err != nil {
@@ -133,6 +138,28 @@ func allDigits(v string) bool {
 }
 
 func (d *Deps) AdminBusinessCardsPDF(w http.ResponseWriter, r *http.Request) {
+	d.serveBusinessCardsPDF(w, r, true)
+}
+
+func (d *Deps) PublicTableTent(w http.ResponseWriter, r *http.Request) {
+	number, _ := strconv.Atoi(r.URL.Query().Get("number"))
+	if number < 50001 || number > 99999 {
+		http.Error(w, "invalid table tent number", http.StatusBadRequest)
+		return
+	}
+	if _, err := d.DB.BusinessCards.One(r.Context(), number); err != nil {
+		http.NotFound(w, r)
+		return
+	}
+	pdfURL := fmt.Sprintf("/table-tents/pdf?start=%d&count=1", number)
+	d.Render(w, r, "table_tent_public", "Table tent approval", publicTableTentData{Number: number, PDFURL: pdfURL})
+}
+
+func (d *Deps) PublicTableTentPDF(w http.ResponseWriter, r *http.Request) {
+	d.serveBusinessCardsPDF(w, r, false)
+}
+
+func (d *Deps) serveBusinessCardsPDF(w http.ResponseWriter, r *http.Request, markPrinted bool) {
 	start, _ := strconv.Atoi(r.URL.Query().Get("start"))
 	count, _ := strconv.Atoi(r.URL.Query().Get("count"))
 	if count == 0 {
@@ -162,12 +189,22 @@ func (d *Deps) AdminBusinessCardsPDF(w http.ResponseWriter, r *http.Request) {
 	for _, card := range cards {
 		numbers = append(numbers, card.Number)
 	}
-	if err := d.DB.BusinessCards.MarkPrinted(r.Context(), numbers); err != nil {
-		d.Log.Warn("mark table tents printed", "err", err)
+	if markPrinted {
+		if err := d.DB.BusinessCards.MarkPrinted(r.Context(), numbers); err != nil {
+			d.Log.Warn("mark table tents printed", "err", err)
+		}
 	}
 	w.Header().Set("Content-Type", "application/pdf")
-	w.Header().Set("Content-Disposition", fmt.Sprintf(`inline; filename="emo-yoinfo-table-tents-%d-%d.pdf"`, cards[0].Number, cards[len(cards)-1].Number))
-	w.Header().Set("Cache-Control", "private, no-store")
+	disposition := "inline"
+	if r.URL.Query().Get("download") == "1" {
+		disposition = "attachment"
+	}
+	w.Header().Set("Content-Disposition", fmt.Sprintf(`%s; filename="emo-yoinfo-table-tents-%d-%d.pdf"`, disposition, cards[0].Number, cards[len(cards)-1].Number))
+	if markPrinted {
+		w.Header().Set("Cache-Control", "private, no-store")
+	} else {
+		w.Header().Set("Cache-Control", "public, no-cache")
+	}
 	_, _ = w.Write(pdfBytes)
 }
 
@@ -266,7 +303,7 @@ func drawEMOFields(pdf *gopdf.GoPdf, card db.BusinessCard, offsetX, offsetY, sca
 		if err := pdf.SetFont("print", "", float64(size)*scale); err != nil {
 			return err
 		}
-		pdf.SetXY(offsetX+58*scale, offsetY+480*scale)
+		pdf.SetXY(offsetX+70*scale, offsetY+480*scale)
 		if err := pdf.Text(name); err != nil {
 			return err
 		}

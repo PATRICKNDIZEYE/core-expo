@@ -38,6 +38,7 @@
         <div class="mt-4 grid gap-2 sm:grid-cols-2 xl:grid-cols-1 2xl:grid-cols-2">
           <button {{ if not .Page.HasSelected }}disabled{{ end }} class="min-h-11 rounded-lg bg-brand-600 px-5 text-sm font-black text-white disabled:opacity-40">Save changes</button>
           {{ if .Page.HasSelected }}<a :href="'/admin/table-tents/pdf?start='+number+'&count=1'" target="_blank" class="inline-flex min-h-11 items-center justify-center rounded-lg bg-slate-deep px-5 text-sm font-black text-white">Open A4 PDF</a>{{ end }}
+          {{ if .Page.HasSelected }}<a :href="'/table-tents?number='+number" target="_blank" class="inline-flex min-h-11 items-center justify-center rounded-lg border border-brand-600 bg-white px-5 text-sm font-black text-brand-800">Public approval page</a>{{ end }}
         </div>
       </form>
 
@@ -69,7 +70,7 @@
         <div class="relative h-1/2 w-full border-t border-dashed border-slate-500 overflow-hidden">
           <img src="/admin/table-tents/emo-front.png" alt="eMo payment face" class="absolute inset-0 h-full w-full object-fill" />
           <div class="absolute grid grid-cols-8" style="left:6.45%;right:6.45%;top:51.1%;height:13.2%;gap:.45%"><template x-for="(digit,index) in merchantCode.padEnd(8,' ').slice(0,8).split('')" :key="index"><span class="flex items-center justify-center pb-[4%] font-mono text-[clamp(12px,2.55vw,28px)] font-black text-[#1f3a74]" x-text="digit"></span></template></div>
-          <div class="absolute truncate font-black text-[#1f3a74]" style="left:6.6%;right:7%;top:71.6%;font-size:clamp(11px,2.1vw,24px)" x-text="merchantName || '{{ .Page.Selected.ExhibitorName }}'"></div>
+          <div class="absolute truncate font-black text-[#1f3a74]" style="left:7.7%;right:7%;top:71.6%;font-size:clamp(11px,2.1vw,24px)" x-text="merchantName || '{{ .Page.Selected.ExhibitorName }}'"></div>
         </div>
       </figure>
       <p class="mt-2 text-center text-xs text-slate-muted">Print at 100% on one A4 sheet, then fold across the centre line.</p>

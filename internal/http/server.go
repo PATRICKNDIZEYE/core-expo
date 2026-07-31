@@ -152,6 +152,11 @@ func (s *Server) Handler() http.Handler {
 	r.Get("/vcard/{slug}", h.CardVCF)
 	r.Get("/b/{number}", h.BusinessCardByNumber)
 
+	// Public, read-only table-tent approval. Editing and generation remain in
+	// the authenticated admin workspace.
+	r.Get("/table-tents", h.PublicTableTent)
+	r.Get("/table-tents/pdf", h.PublicTableTentPDF)
+
 	// Public site, scoped to one expo. Static segments (login, my, admin, …)
 	// registered on the root router take precedence over this wildcard.
 	// Unknown single-segment paths are tried as business-card slugs.
