@@ -32,9 +32,11 @@ func (r *BusinessCardRepo) NextNumber(ctx context.Context) (int, error) {
 
 func (r *BusinessCardRepo) Generate(ctx context.Context, start, count int) error {
 	_, err := r.Pool.Exec(ctx, `
-		INSERT INTO yoinfo_business_cards (number)
-		SELECT n FROM generate_series($1::integer, $1::integer + $2::integer - 1) AS n
-		ON CONFLICT (number) DO NOTHING`, start, count)
+		INSERT INTO yoinfo_business_cards (number, merchant_code)
+		SELECT n, '50' FROM generate_series($1::integer, $1::integer + $2::integer - 1) AS n
+		ON CONFLICT (number) DO UPDATE SET merchant_code = CASE
+			WHEN yoinfo_business_cards.merchant_code = '' THEN '50'
+			ELSE yoinfo_business_cards.merchant_code END`, start, count)
 	return err
 }
 

@@ -57,6 +57,9 @@ func (d *Deps) AdminBusinessCards(w http.ResponseWriter, r *http.Request) {
 	} else if len(rows) > 0 {
 		selected, hasSelected = rows[0], true
 	}
+	if selected.MerchantCode == "" {
+		selected.MerchantCode = "50"
+	}
 	d.RenderApp(w, r, "admin_table_tents", "Table tent production", adminBusinessCardsData{
 		Rows: rows, Counts: counts, NextNumber: next, Selected: selected, HasSelected: hasSelected,
 	})
@@ -89,7 +92,7 @@ func (d *Deps) AdminBusinessCardSave(w http.ResponseWriter, r *http.Request) {
 	number, _ := strconv.Atoi(chiParam(r, "number"))
 	code := strings.TrimSpace(r.PostFormValue("merchant_code"))
 	name := strings.TrimSpace(r.PostFormValue("merchant_name"))
-	if number < 50001 || number > 99999 || len(code) > 8 || (code != "" && !allDigits(code)) || len(name) > 120 {
+	if number < 50001 || number > 99999 || len(code) < 2 || len(code) > 8 || !strings.HasPrefix(code, "50") || !allDigits(code) || len(name) > 120 {
 		http.Error(w, "invalid table tent details", 400)
 		return
 	}
@@ -176,7 +179,8 @@ func (d *Deps) AdminTableTentQR(w http.ResponseWriter, r *http.Request) {
 	_, _ = w.Write([]byte(svg))
 }
 
-const a4Width, a4Height = 841.89, 595.276
+const a4Width, a4Height = 595.276, 841.89
+const tentFaceHeight = a4Height / 2
 
 func buildBusinessCardsPDF(cards []db.BusinessCard) ([]byte, error) {
 	var pdf gopdf.GoPdf
@@ -191,18 +195,23 @@ func buildBusinessCardsPDF(cards []db.BusinessCard) ([]byte, error) {
 		return nil, err
 	}
 
-	// Every card is a front/back pair. Duplex printers should use long-edge
-	// binding at actual size; both faces share the exact A4 media box.
+	// One table tent is one portrait A4 sheet. The eMo face occupies the lower
+	// half. The yoInfo face occupies the upper half upside-down, so folding on
+	// the centre line makes both outward faces upright without duplex printing.
 	for _, card := range cards {
 		pdf.AddPage()
-		pdf.UseImportedTemplate(tpl, 0, 0, a4Width, a4Height)
-		if err := drawEMOFields(&pdf, card); err != nil {
+		pdf.UseImportedTemplate(tpl, 0, tentFaceHeight, a4Width, tentFaceHeight)
+		if err := drawEMOFields(&pdf, card, 0, tentFaceHeight, a4Width/a4Height); err != nil {
 			return nil, err
 		}
-		pdf.AddPage()
-		if err := drawYoInfoBack(&pdf, logo, card); err != nil {
+		pdf.Rotate(180, a4Width/2, tentFaceHeight/2)
+		if err := drawYoInfoBack(&pdf, logo, card, 0, 0, a4Width, tentFaceHeight); err != nil {
 			return nil, err
 		}
+		pdf.RotateReset()
+		pdf.SetStrokeColor(150, 150, 150)
+		pdf.SetLineType("dashed")
+		pdf.Line(0, tentFaceHeight, a4Width, tentFaceHeight)
 	}
 	var out bytes.Buffer
 	if err := pdf.Write(&out); err != nil {
@@ -211,16 +220,20 @@ func buildBusinessCardsPDF(cards []db.BusinessCard) ([]byte, error) {
 	return out.Bytes(), nil
 }
 
-func drawEMOFields(pdf *gopdf.GoPdf, card db.BusinessCard) error {
+func drawEMOFields(pdf *gopdf.GoPdf, card db.BusinessCard, offsetX, offsetY, scale float64) error {
 	pdf.SetTextColor(31, 58, 116)
-	if card.MerchantCode != "" {
-		if err := pdf.SetFont("print", "", 31); err != nil {
+	code := card.MerchantCode
+	if code == "" {
+		code = "50"
+	}
+	if code != "" {
+		if err := pdf.SetFont("print", "", 31*scale); err != nil {
 			return err
 		}
 		centres := []float64{98, 190.5, 283, 375.5, 468, 560.5, 653, 745.5}
-		for i, digit := range card.MerchantCode {
+		for i, digit := range code {
 			w, _ := pdf.MeasureTextWidth(string(digit))
-			pdf.SetXY(centres[i]-w/2, 352)
+			pdf.SetXY(offsetX+centres[i]*scale-w/2, offsetY+352*scale)
 			if err := pdf.Text(string(digit)); err != nil {
 				return err
 			}
@@ -235,10 +248,10 @@ func drawEMOFields(pdf *gopdf.GoPdf, card db.BusinessCard) error {
 		if len([]rune(name)) > 35 {
 			size = 22
 		}
-		if err := pdf.SetFont("print", "", size); err != nil {
+		if err := pdf.SetFont("print", "", float64(size)*scale); err != nil {
 			return err
 		}
-		pdf.SetXY(58, 480)
+		pdf.SetXY(offsetX+58*scale, offsetY+480*scale)
 		if err := pdf.Text(name); err != nil {
 			return err
 		}
@@ -246,29 +259,48 @@ func drawEMOFields(pdf *gopdf.GoPdf, card db.BusinessCard) error {
 	return nil
 }
 
-func drawYoInfoBack(pdf *gopdf.GoPdf, logo gopdf.ImageHolder, card db.BusinessCard) error {
+func drawYoInfoBack(pdf *gopdf.GoPdf, logo gopdf.ImageHolder, card db.BusinessCard, x, y, width, height float64) error {
 	pdf.SetFillColor(158, 7, 100)
-	pdf.RectFromUpperLeftWithStyle(0, 0, a4Width, a4Height, "F")
-	if err := pdf.ImageByHolder(logo, 57, 42, &gopdf.Rect{W: 205, H: 62}); err != nil {
+	pdf.RectFromUpperLeftWithStyle(x, y, width, height*0.69, "F")
+	pdf.SetFillColor(255, 255, 255)
+	pdf.RectFromUpperLeftWithStyle(x, y+height*0.69, width, height*0.31, "F")
+	if err := pdf.ImageByHolder(logo, x+38, y+20, &gopdf.Rect{W: 145, H: 44}); err != nil {
 		return err
 	}
 	pdf.SetTextColor(255, 255, 255)
-	if err := pdf.SetFont("print", "", 29); err != nil {
+	if err := pdf.SetFont("print", "", 10); err != nil {
 		return err
 	}
-	pdf.SetXY(57, 145)
-	_ = pdf.Text("Be seen. Be found. Be remembered.")
+	pdf.SetXY(x+39, y+79)
+	_ = pdf.Text("Dear Exhibitor,")
 	if err := pdf.SetFont("print", "", 17); err != nil {
 		return err
 	}
-	pdf.SetXY(59, 188)
-	_ = pdf.Text("Scan to open this exhibitor's permanent digital profile.")
+	pdf.SetXY(x+39, y+105)
+	_ = pdf.Text("Post your offer now and get more customers today.")
+	if err := pdf.SetFont("print", "", 10); err != nil {
+		return err
+	}
+	pdf.SetXY(x+39, y+132)
+	_ = pdf.Text("Visitors are using the expo guide app to find stalls and see today's offers.")
+	pdf.SetXY(x+39, y+147)
+	_ = pdf.Text("If you're not in it, you are missing out big!")
+	pdf.SetXY(x+39, y+173)
+	_ = pdf.Text("Do this now:")
+	pdf.SetXY(x+54, y+192)
+	_ = pdf.Text("1. Scan the QR code below.")
+	pdf.SetXY(x+54, y+207)
+	_ = pdf.Text("2. Type your offer (a discount, a free gift, anything that grabs attention).")
+	pdf.SetXY(x+54, y+222)
+	_ = pdf.Text("3. Post it.")
+	pdf.SetXY(x+39, y+247)
+	_ = pdf.Text("Your offer goes live instantly and can be promoted across our selected media pages.")
 
 	bitmap, err := encodeQRBitmap(numberedCardURL(card.Number))
 	if err != nil {
 		return err
 	}
-	const qrX, qrY, qrSize = 294.0, 238.0, 254.0
+	qrX, qrY, qrSize := x+249, y+291, 98.0
 	pdf.SetFillColor(255, 255, 255)
 	pdf.RectFromUpperLeftWithStyle(qrX-12, qrY-12, qrSize+24, qrSize+24, "F")
 	module := qrSize / float64(len(bitmap)+8)
@@ -280,13 +312,13 @@ func drawYoInfoBack(pdf *gopdf.GoPdf, logo gopdf.ImageHolder, card db.BusinessCa
 			}
 		}
 	}
-	if err := pdf.SetFont("print", "", 28); err != nil {
+	if err := pdf.SetFont("print", "", 11); err != nil {
 		return err
 	}
 	number := fmt.Sprintf("yoInfo Business Number  %05d", card.Number)
 	w, _ := pdf.MeasureTextWidth(number)
-	pdf.SetTextColor(255, 255, 255)
-	pdf.SetXY((a4Width-w)/2, 540)
+	pdf.SetTextColor(158, 7, 100)
+	pdf.SetXY(x+(width-w)/2, y+409)
 	_ = pdf.Text(number)
 	return nil
 }
