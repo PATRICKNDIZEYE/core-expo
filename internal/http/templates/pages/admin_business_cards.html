@@ -1,0 +1,62 @@
+{{ define "content" }}
+<section class="space-y-6">
+  <header>
+    <p class="text-xs font-black uppercase tracking-[.18em] text-brand-700">Print production</p>
+    <h1 class="mt-1 text-2xl font-black text-slate-ink">eMo + yoInfo business cards</h1>
+    <p class="mt-1 max-w-3xl text-sm text-slate-muted">Generate permanent numbers, add eMo merchant details, and download an A4 duplex PDF. Print at actual size with long-edge binding.</p>
+  </header>
+
+  <div class="grid grid-cols-2 gap-3 lg:grid-cols-4">
+    <div class="rounded-xl border border-slate-soft bg-white p-4 shadow-card"><p class="text-[10px] font-black uppercase tracking-wider text-slate-muted">Generated</p><p class="mt-1 text-3xl font-black">{{ .Page.Counts.Total }}</p></div>
+    <div class="rounded-xl border border-slate-soft bg-white p-4 shadow-card"><p class="text-[10px] font-black uppercase tracking-wider text-slate-muted">Available</p><p class="mt-1 text-3xl font-black text-emerald-700">{{ .Page.Counts.Available }}</p></div>
+    <div class="rounded-xl border border-slate-soft bg-white p-4 shadow-card"><p class="text-[10px] font-black uppercase tracking-wider text-slate-muted">Assigned</p><p class="mt-1 text-3xl font-black text-brand-700">{{ .Page.Counts.Assigned }}</p></div>
+    <div class="rounded-xl border border-slate-soft bg-white p-4 shadow-card"><p class="text-[10px] font-black uppercase tracking-wider text-slate-muted">PDF created</p><p class="mt-1 text-3xl font-black">{{ .Page.Counts.Printed }}</p></div>
+  </div>
+
+  <div class="grid gap-4 xl:grid-cols-2">
+    <form method="post" action="/admin/business-cards/generate" class="rounded-xl border border-slate-soft bg-white p-5 shadow-card">
+      <input type="hidden" name="csrf" value="{{ .CSRF }}" />
+      <h2 class="font-black text-slate-ink">Generate a numbered batch</h2>
+      <p class="mt-1 text-xs text-slate-muted">Existing numbers are never overwritten.</p>
+      <div class="mt-4 grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
+        <label><span class="mb-1.5 block text-xs font-bold text-slate-muted">Starting number</span><input name="start" type="number" min="50001" max="99999" value="{{ .Page.NextNumber }}" required class="min-h-11 w-full rounded-md border-slate-soft font-mono font-bold" /></label>
+        <label><span class="mb-1.5 block text-xs font-bold text-slate-muted">Quantity</span><input name="count" type="number" min="1" max="100" value="10" required class="min-h-11 w-full rounded-md border-slate-soft" /></label>
+        <button class="min-h-11 rounded-md bg-brand-600 px-5 text-sm font-black text-white hover:bg-brand-700">Generate</button>
+      </div>
+    </form>
+
+    <form method="get" action="/admin/business-cards/pdf" target="_blank" class="rounded-xl border border-slate-soft bg-white p-5 shadow-card">
+      <h2 class="font-black text-slate-ink">Download a duplex batch</h2>
+      <p class="mt-1 text-xs text-slate-muted">Pages alternate eMo front, yoInfo back for each number.</p>
+      <div class="mt-4 grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
+        <label><span class="mb-1.5 block text-xs font-bold text-slate-muted">Starting number</span><input name="start" type="number" min="50001" max="99999" value="50001" required class="min-h-11 w-full rounded-md border-slate-soft font-mono font-bold" /></label>
+        <label><span class="mb-1.5 block text-xs font-bold text-slate-muted">Quantity</span><input name="count" type="number" min="1" max="100" value="1" required class="min-h-11 w-full rounded-md border-slate-soft" /></label>
+        <button class="min-h-11 rounded-md bg-slate-deep px-5 text-sm font-black text-white hover:bg-slate-800">Open PDF</button>
+      </div>
+    </form>
+  </div>
+
+  <div class="space-y-3">
+    {{ range .Page.Rows }}
+    <article class="rounded-xl border border-slate-soft bg-white p-4 shadow-card">
+      <div class="flex flex-col gap-4 lg:flex-row lg:items-center">
+        <div class="flex items-center gap-3 lg:w-56">
+          <span class="rounded-lg bg-fuchsia-50 px-3 py-2 font-mono text-xl font-black text-fuchsia-800">{{ .Number }}</span>
+          <span class="rounded-full px-2.5 py-1 text-[10px] font-black uppercase {{ if .Assigned }}bg-brand-100 text-brand-800{{ else }}bg-emerald-100 text-emerald-800{{ end }}">{{ if .Assigned }}Assigned{{ else }}Available{{ end }}</span>
+        </div>
+        <form method="post" action="/admin/business-cards/{{ .Number }}" class="grid min-w-0 flex-1 gap-3 sm:grid-cols-[170px_1fr_auto] sm:items-end">
+          <input type="hidden" name="csrf" value="{{ $.CSRF }}" />
+          <label><span class="mb-1 block text-[10px] font-black uppercase tracking-wider text-slate-muted">eMo merchant code</span><input name="merchant_code" value="{{ .MerchantCode }}" inputmode="numeric" pattern="[0-9]{0,8}" maxlength="8" placeholder="8 digits" class="min-h-10 w-full rounded-md border-slate-soft font-mono tracking-widest" /></label>
+          <label><span class="mb-1 block text-[10px] font-black uppercase tracking-wider text-slate-muted">Merchant name</span><input name="merchant_name" value="{{ .MerchantName }}" maxlength="120" placeholder="{{ if .ExhibitorName }}{{ .ExhibitorName }}{{ else }}Optional — can remain blank{{ end }}" class="min-h-10 w-full rounded-md border-slate-soft" /></label>
+          <button class="min-h-10 rounded-md border border-slate-soft px-4 text-xs font-black hover:bg-slate-bg">Save</button>
+        </form>
+        <a href="/admin/business-cards/pdf?start={{ .Number }}&count=1" target="_blank" class="inline-flex min-h-10 items-center justify-center rounded-md bg-brand-600 px-4 text-xs font-black text-white hover:bg-brand-700">PDF</a>
+      </div>
+      {{ if .Assigned }}<p class="mt-2 text-xs text-slate-muted lg:pl-0">Assigned to <strong class="text-slate-ink">{{ .ExhibitorName }}</strong></p>{{ end }}
+    </article>
+    {{ else }}
+    <div class="rounded-xl border border-dashed border-slate-soft bg-white px-5 py-12 text-center text-sm text-slate-muted">No cards generated yet. Start with 50001 above.</div>
+    {{ end }}
+  </div>
+</section>
+{{ end }}

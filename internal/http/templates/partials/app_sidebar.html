@@ -30,6 +30,7 @@
           <div class="px-2 pb-1 text-[10px] uppercase tracking-widest text-slate-500 font-bold">{{ t .Lang "app.sec_org" }}</div>
           {{ template "sidebar_link" (dict "path" "/admin"                "label" (t .Lang "nav.overview")   "current" .Path "icon" "grid") }}
           {{ template "sidebar_link" (dict "path" "/admin/exhibitors"     "label" (t .Lang "nav.exhibitors") "current" .Path "icon" "users") }}
+          {{ template "sidebar_link" (dict "path" "/admin/business-cards" "label" "Business card printing"    "current" .Path "icon" "qrcode") }}
           {{ template "sidebar_link" (dict "path" "/admin/payments"       "label" (t .Lang "nav.payments")   "current" .Path "icon" "card") }}
           {{ template "sidebar_link" (dict "path" "/admin/registrars"     "label" "Registration team"        "current" .Path "icon" "users") }}
           {{ template "sidebar_link" (dict "path" "/admin/boosts"         "label" "Deal boosts"               "current" .Path "icon" "zap") }}

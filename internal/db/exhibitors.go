@@ -33,7 +33,14 @@ func scanExhibitor(row pgx.Row, e *domain.Exhibitor) error {
 func (r *ExhibitorRepo) Create(ctx context.Context, expoID string, userID uuid.UUID, name, slug, contactRole string, businessNumber *int) (domain.Exhibitor, error) {
 	var e domain.Exhibitor
 	err := scanExhibitor(r.Pool.QueryRow(ctx,
-		`INSERT INTO exhibitors AS e (expo_id, user_id, name, slug, contact_role, yoinfo_business_number) VALUES ($1,$2,$3,$4,$5,$6)
+		`WITH card AS (
+			INSERT INTO yoinfo_business_cards (number, merchant_name)
+			SELECT $6, $3 WHERE $6 IS NOT NULL
+			ON CONFLICT (number) DO UPDATE SET merchant_name = CASE
+				WHEN yoinfo_business_cards.merchant_name = '' THEN EXCLUDED.merchant_name
+				ELSE yoinfo_business_cards.merchant_name END
+		)
+		 INSERT INTO exhibitors AS e (expo_id, user_id, name, slug, contact_role, yoinfo_business_number) VALUES ($1,$2,$3,$4,$5,$6)
 		 RETURNING `+exhibitorCols, expoID, userID, name, slug, contactRole, businessNumber), &e)
 	return e, err
 }
