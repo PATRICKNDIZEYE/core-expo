@@ -61,8 +61,8 @@
             <p class="whitespace-pre-line text-[clamp(9px,1.5vw,17px)] font-black leading-tight" x-text="salutation"></p>
             <p class="mt-[5%] text-[clamp(8px,1.35vw,15px)] font-semibold leading-snug" x-text="bodyCopy"></p>
           </div>
-          <div class="absolute left-1/2 top-[53%] w-[28%] -translate-x-1/2"><img x-show="number >= 50001 && number <= 99999" :src="number >= 50001 && number <= 99999 ? '/admin/table-tents/qr/'+number : ''" alt="Permanent QR" class="aspect-square w-full" /></div>
-          <p class="absolute inset-x-0 top-[82%] text-center font-mono text-[clamp(7px,1.15vw,12px)] font-black text-[#9e0764]" x-text="number"></p>
+          <div class="absolute left-1/2 top-[53%] w-[20%] -translate-x-1/2"><img x-show="number >= 50001 && number <= 99999" :src="number >= 50001 && number <= 99999 ? '/admin/table-tents/qr/'+number : ''" alt="Permanent QR" class="aspect-square w-full" /></div>
+          <p class="absolute inset-x-0 top-[80%] text-center font-mono text-[clamp(7px,1.15vw,12px)] font-black leading-none text-[#9e0764]" x-text="number"></p>
           <div class="absolute inset-x-0 bottom-0 flex h-[12%] items-center justify-center bg-[#a50767]"><img src="/static/img/brand/yoinfo-logo-white.png" alt="yoInfo" class="h-[66%] w-auto" /></div>
         </div>
 
