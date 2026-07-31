@@ -24,6 +24,9 @@ var emoFrontPDF []byte
 //go:embed printassets/yoinfo-logo-white.png
 var yoInfoLogo []byte
 
+//go:embed printassets/yoinfo-logo.png
+var yoInfoPrintLogo []byte
+
 //go:embed printassets/print-regular.ttf
 var printFont []byte
 
@@ -202,7 +205,7 @@ func buildBusinessCardsPDF(cards []db.BusinessCard) ([]byte, error) {
 	}
 	var front io.ReadSeeker = bytes.NewReader(emoFrontPDF)
 	tpl := pdf.ImportPageStream(&front, 1, "/MediaBox")
-	logo, err := gopdf.ImageHolderByBytes(yoInfoLogo)
+	logo, err := gopdf.ImageHolderByBytes(yoInfoPrintLogo)
 	if err != nil {
 		return nil, err
 	}
@@ -272,48 +275,15 @@ func drawEMOFields(pdf *gopdf.GoPdf, card db.BusinessCard, offsetX, offsetY, sca
 }
 
 func drawYoInfoBack(pdf *gopdf.GoPdf, logo gopdf.ImageHolder, card db.BusinessCard, x, y, width, height float64) error {
-	salutation := textOr(card.Salutation, "Dear Exhibitor,")
-	headline := textOr(card.Headline, "Post your offer now and get more customers today.")
-	body := textOr(card.BodyCopy, "Visitors are using the expo guide app to find stalls and see today's offers. If you're not in it, you are missing out big!")
-	stepOne := textOr(card.InstructionOne, "Scan the QR code below.")
-	stepTwo := textOr(card.InstructionTwo, "Type your offer—a discount, free gift, or anything that grabs attention.")
-	stepThree := textOr(card.InstructionThree, "Post it.")
-	footer := textOr(card.FooterCopy, "Your offer goes live instantly and can be promoted across our selected media pages.")
-	pdf.SetFillColor(158, 7, 100)
-	pdf.RectFromUpperLeftWithStyle(x, y, width, height*0.69, "F")
 	pdf.SetFillColor(255, 255, 255)
-	pdf.RectFromUpperLeftWithStyle(x, y+height*0.69, width, height*0.31, "F")
-	if err := pdf.ImageByHolder(logo, x+38, y+20, &gopdf.Rect{W: 145, H: 44}); err != nil {
-		return err
-	}
-	pdf.SetTextColor(255, 255, 255)
-	if err := pdf.SetFont("print", "", 10); err != nil {
-		return err
-	}
-	pdf.SetXY(x+39, y+79)
-	_ = pdf.Text(salutation)
-	if err := pdf.SetFont("print", "", 17); err != nil {
-		return err
-	}
-	drawPDFLines(pdf, headline, x+39, y+105, width-78, 18, 2)
-	if err := pdf.SetFont("print", "", 10); err != nil {
-		return err
-	}
-	drawPDFLines(pdf, body, x+39, y+142, width-78, 13, 3)
-	pdf.SetXY(x+39, y+173)
-	_ = pdf.Text("Do this now:")
-	drawPDFLines(pdf, "1. "+stepOne, x+54, y+192, width-95, 12, 1)
-	drawPDFLines(pdf, "2. "+stepTwo, x+54, y+207, width-95, 12, 2)
-	drawPDFLines(pdf, "3. "+stepThree, x+54, y+231, width-95, 12, 1)
-	drawPDFLines(pdf, footer, x+39, y+252, width-78, 12, 2)
+	pdf.RectFromUpperLeftWithStyle(x, y, width, height, "F")
 
 	bitmap, err := encodeQRBitmap(numberedCardURL(card.Number))
 	if err != nil {
 		return err
 	}
-	qrX, qrY, qrSize := x+249, y+291, 98.0
-	pdf.SetFillColor(255, 255, 255)
-	pdf.RectFromUpperLeftWithStyle(qrX-12, qrY-12, qrSize+24, qrSize+24, "F")
+	qrSize := 180.0
+	qrX, qrY := x+(width-qrSize)/2, y+58
 	module := qrSize / float64(len(bitmap)+8)
 	pdf.SetFillColor(0, 0, 0)
 	for y, row := range bitmap {
@@ -323,34 +293,16 @@ func drawYoInfoBack(pdf *gopdf.GoPdf, logo gopdf.ImageHolder, card db.BusinessCa
 			}
 		}
 	}
-	if err := pdf.SetFont("print", "", 11); err != nil {
+	if err := pdf.SetFont("print", "", 15); err != nil {
 		return err
 	}
 	number := fmt.Sprintf("yoInfo Business Number  %05d", card.Number)
 	w, _ := pdf.MeasureTextWidth(number)
 	pdf.SetTextColor(158, 7, 100)
-	pdf.SetXY(x+(width-w)/2, y+409)
+	pdf.SetXY(x+(width-w)/2, y+267)
 	_ = pdf.Text(number)
+	if err := pdf.ImageByHolder(logo, x+(width-166)/2, y+342, &gopdf.Rect{W: 166, H: 47}); err != nil {
+		return err
+	}
 	return nil
-}
-
-func textOr(value, fallback string) string {
-	if strings.TrimSpace(value) == "" {
-		return fallback
-	}
-	return value
-}
-
-func drawPDFLines(pdf *gopdf.GoPdf, value string, x, y, width, lineHeight float64, maxLines int) {
-	lines, err := pdf.SplitText(value, width)
-	if err != nil {
-		return
-	}
-	if len(lines) > maxLines {
-		lines = lines[:maxLines]
-	}
-	for i, line := range lines {
-		pdf.SetXY(x, y+float64(i)*lineHeight)
-		_ = pdf.Text(line)
-	}
 }
