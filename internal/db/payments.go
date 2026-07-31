@@ -222,8 +222,8 @@ func (r *PaymentRepo) CountFiltered(ctx context.Context, expoID, status string) 
 func (r *PaymentRepo) ListAdmin(ctx context.Context, expoID, status string, limit, offset int) ([]AdminPaymentRow, error) {
 	rows, err := r.Pool.Query(ctx,
 		`SELECT p.id,
-		        COALESCE(e.name, u.display_name),
-		        u.display_name, u.email,
+		        COALESCE(e.name, u.display_name, ''),
+		        COALESCE(u.display_name, ''), COALESCE(u.email, ''),
 		        p.msisdn,
 		        to_char(p.amount, 'FM999,999,999'),
 		        p.package_code, p.currency, p.method, p.refid, p.status,
