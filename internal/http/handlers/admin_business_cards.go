@@ -277,13 +277,30 @@ func drawEMOFields(pdf *gopdf.GoPdf, card db.BusinessCard, offsetX, offsetY, sca
 func drawYoInfoBack(pdf *gopdf.GoPdf, logo gopdf.ImageHolder, card db.BusinessCard, x, y, width, height float64) error {
 	pdf.SetFillColor(255, 255, 255)
 	pdf.RectFromUpperLeftWithStyle(x, y, width, height, "F")
+	pdf.SetTextColor(97, 16, 71)
+	if err := pdf.SetFont("print", "", 9); err != nil {
+		return err
+	}
+	drawPDFLines(pdf, textOr(card.Salutation, "Dear Exhibitor,"), x+38, y+24, width-76, 10, 1)
+	if err := pdf.SetFont("print", "", 14); err != nil {
+		return err
+	}
+	drawPDFLines(pdf, textOr(card.Headline, "Post your offer now and get more customers today."), x+38, y+45, width-76, 15, 2)
+	if err := pdf.SetFont("print", "", 8); err != nil {
+		return err
+	}
+	drawPDFLines(pdf, textOr(card.BodyCopy, "Visitors are using the expo guide app to find stalls and see today's offers. If you're not in it, you are missing out big!"), x+38, y+77, width-76, 9, 2)
+	drawPDFLines(pdf, "1. "+textOr(card.InstructionOne, "Scan the QR code below."), x+50, y+101, width-100, 9, 1)
+	drawPDFLines(pdf, "2. "+textOr(card.InstructionTwo, "Type your offer—a discount, free gift, or anything that grabs attention."), x+50, y+112, width-100, 9, 2)
+	drawPDFLines(pdf, "3. "+textOr(card.InstructionThree, "Post it."), x+50, y+132, width-100, 9, 1)
+	drawPDFLines(pdf, textOr(card.FooterCopy, "Your offer goes live instantly and can be promoted across our selected media pages."), x+38, y+148, width-76, 9, 2)
 
 	bitmap, err := encodeQRBitmap(numberedCardURL(card.Number))
 	if err != nil {
 		return err
 	}
-	qrSize := 180.0
-	qrX, qrY := x+(width-qrSize)/2, y+58
+	qrSize := 110.0
+	qrX, qrY := x+(width-qrSize)/2, y+181
 	module := qrSize / float64(len(bitmap)+8)
 	pdf.SetFillColor(0, 0, 0)
 	for y, row := range bitmap {
@@ -296,13 +313,34 @@ func drawYoInfoBack(pdf *gopdf.GoPdf, logo gopdf.ImageHolder, card db.BusinessCa
 	if err := pdf.SetFont("print", "", 15); err != nil {
 		return err
 	}
-	number := fmt.Sprintf("yoInfo Business Number  %05d", card.Number)
+	number := fmt.Sprintf("%05d", card.Number)
 	w, _ := pdf.MeasureTextWidth(number)
 	pdf.SetTextColor(158, 7, 100)
-	pdf.SetXY(x+(width-w)/2, y+267)
+	pdf.SetXY(x+(width-w)/2, y+310)
 	_ = pdf.Text(number)
-	if err := pdf.ImageByHolder(logo, x+(width-166)/2, y+342, &gopdf.Rect{W: 166, H: 47}); err != nil {
+	if err := pdf.ImageByHolder(logo, x+(width-150)/2, y+354, &gopdf.Rect{W: 150, H: 42}); err != nil {
 		return err
 	}
 	return nil
+}
+
+func textOr(value, fallback string) string {
+	if strings.TrimSpace(value) == "" {
+		return fallback
+	}
+	return value
+}
+
+func drawPDFLines(pdf *gopdf.GoPdf, value string, x, y, width, lineHeight float64, maxLines int) {
+	lines, err := pdf.SplitText(value, width)
+	if err != nil {
+		return
+	}
+	if len(lines) > maxLines {
+		lines = lines[:maxLines]
+	}
+	for i, line := range lines {
+		pdf.SetXY(x, y+float64(i)*lineHeight)
+		_ = pdf.Text(line)
+	}
 }
