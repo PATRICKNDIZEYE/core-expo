@@ -522,7 +522,15 @@ func (r *ExhibitorRepo) AdminOne(ctx context.Context, id uuid.UUID) (AdminListRo
 	return row, err
 }
 
-func (r *ExhibitorRepo) ListAdmin(ctx context.Context, expoID string, limit, offset int) ([]AdminListRow, error) {
+type AdminListFilter struct {
+	Query  string
+	Status string // all, approved, pending
+	Booth  string // all, assigned, unassigned
+	Limit  int
+	Offset int
+}
+
+func (r *ExhibitorRepo) ListAdmin(ctx context.Context, expoID string, f AdminListFilter) ([]AdminListRow, error) {
 	rows, err := r.Pool.Query(ctx,
 		`SELECT e.id, e.user_id, e.name, e.slug,
 		        e.approved_at IS NOT NULL AS approved,
@@ -534,8 +542,14 @@ func (r *ExhibitorRepo) ListAdmin(ctx context.Context, expoID string, limit, off
 		 LEFT JOIN exhibitor_booths eb ON eb.exhibitor_id = e.id
 		 LEFT JOIN booths b ON b.id = eb.booth_id
 		 WHERE e.expo_id = $1
+		   AND ($2::text = '' OR e.name ILIKE '%' || $2 || '%' OR e.slug ILIKE '%' || $2 || '%'
+		        OR COALESCE(u.email,'') ILIKE '%' || $2 || '%' OR u.display_name ILIKE '%' || $2 || '%'
+		        OR e.phone ILIKE '%' || $2 || '%' OR COALESCE(b.code,'') ILIKE '%' || $2 || '%'
+		        OR COALESCE(e.yoinfo_business_number::text,'') ILIKE '%' || $2 || '%')
+		   AND ($3::text = 'all' OR ($3 = 'approved' AND e.approved_at IS NOT NULL) OR ($3 = 'pending' AND e.approved_at IS NULL))
+		   AND ($4::text = 'all' OR ($4 = 'assigned' AND b.id IS NOT NULL) OR ($4 = 'unassigned' AND b.id IS NULL))
 		 ORDER BY (e.approved_at IS NULL) DESC, e.submitted_at DESC
-		 LIMIT $2 OFFSET $3`, expoID, limit, offset)
+		 LIMIT $5 OFFSET $6`, expoID, f.Query, f.Status, f.Booth, f.Limit, f.Offset)
 	if err != nil {
 		return nil, err
 	}
@@ -549,6 +563,25 @@ func (r *ExhibitorRepo) ListAdmin(ctx context.Context, expoID string, limit, off
 		out = append(out, r)
 	}
 	return out, rows.Err()
+}
+
+func (r *ExhibitorRepo) CountAdmin(ctx context.Context, expoID string, f AdminListFilter) (int64, error) {
+	var total int64
+	err := r.Pool.QueryRow(ctx, `
+		SELECT COUNT(*)::bigint
+		FROM exhibitors e
+		JOIN users u ON u.id = e.user_id
+		LEFT JOIN exhibitor_booths eb ON eb.exhibitor_id = e.id
+		LEFT JOIN booths b ON b.id = eb.booth_id
+		WHERE e.expo_id = $1
+		  AND ($2::text = '' OR e.name ILIKE '%' || $2 || '%' OR e.slug ILIKE '%' || $2 || '%'
+		       OR COALESCE(u.email,'') ILIKE '%' || $2 || '%' OR u.display_name ILIKE '%' || $2 || '%'
+		       OR e.phone ILIKE '%' || $2 || '%' OR COALESCE(b.code,'') ILIKE '%' || $2 || '%'
+		       OR COALESCE(e.yoinfo_business_number::text,'') ILIKE '%' || $2 || '%')
+		  AND ($3::text = 'all' OR ($3 = 'approved' AND e.approved_at IS NOT NULL) OR ($3 = 'pending' AND e.approved_at IS NULL))
+		  AND ($4::text = 'all' OR ($4 = 'assigned' AND b.id IS NOT NULL) OR ($4 = 'unassigned' AND b.id IS NULL))`,
+		expoID, f.Query, f.Status, f.Booth).Scan(&total)
+	return total, err
 }
 
 type ExhibitorCounts struct {

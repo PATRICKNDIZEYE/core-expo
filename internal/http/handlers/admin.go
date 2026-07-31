@@ -95,6 +95,9 @@ type adminExhibitorsData struct {
 	Rows      []db.AdminListRow
 	Available []domain.Booth // for quick assign dropdown
 	Pager     PageMeta
+	Query     string
+	Status    string
+	Booth     string
 }
 
 func (d *Deps) AdminExhibitors(w http.ResponseWriter, r *http.Request) {
@@ -105,10 +108,26 @@ func (d *Deps) AdminExhibitors(w http.ResponseWriter, r *http.Request) {
 	const size = 30
 
 	expoID := d.Expo(r).ID
-	counts, _ := d.DB.Exhibitors.Counts(r.Context(), expoID)
-	pager := BuildPageMeta(r, page, size, counts.Total)
+	query := strings.TrimSpace(r.URL.Query().Get("q"))
+	status := strings.ToLower(strings.TrimSpace(r.URL.Query().Get("status")))
+	if status != "approved" && status != "pending" {
+		status = "all"
+	}
+	booth := strings.ToLower(strings.TrimSpace(r.URL.Query().Get("booth")))
+	if booth != "assigned" && booth != "unassigned" {
+		booth = "all"
+	}
+	filter := db.AdminListFilter{Query: query, Status: status, Booth: booth, Limit: size}
+	total, err := d.DB.Exhibitors.CountAdmin(r.Context(), expoID, filter)
+	if err != nil {
+		d.Log.Error("count filtered exhibitors", "err", err)
+		http.Error(w, "server error", 500)
+		return
+	}
+	pager := BuildPageMeta(r, page, size, total, "q", "status", "booth")
+	filter.Offset = (pager.Page - 1) * size
 
-	rows, err := d.DB.Exhibitors.ListAdmin(r.Context(), expoID, size, (pager.Page-1)*size)
+	rows, err := d.DB.Exhibitors.ListAdmin(r.Context(), expoID, filter)
 	if err != nil {
 		d.Log.Error("admin list", "err", err)
 		http.Error(w, "server error", 500)
@@ -116,7 +135,7 @@ func (d *Deps) AdminExhibitors(w http.ResponseWriter, r *http.Request) {
 	}
 	avail, _ := d.DB.Venue.ListAvailableBooths(r.Context(), expoID)
 	d.RenderApp(w, r, "admin_exhibitors", "Exhibitors", adminExhibitorsData{
-		Rows: rows, Available: avail, Pager: pager,
+		Rows: rows, Available: avail, Pager: pager, Query: query, Status: status, Booth: booth,
 	})
 }
 
