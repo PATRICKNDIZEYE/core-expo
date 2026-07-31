@@ -278,7 +278,7 @@ func drawYoInfoBack(pdf *gopdf.GoPdf, logo gopdf.ImageHolder, card db.BusinessCa
 	pdf.SetFillColor(255, 255, 255)
 	pdf.RectFromUpperLeftWithStyle(x, y, width, height, "F")
 	pdf.SetFillColor(165, 7, 103)
-	pdf.RectFromUpperLeftWithStyle(x, y+height*0.78, width, height*0.22, "F")
+	pdf.RectFromUpperLeftWithStyle(x, y+height*0.82, width, height*0.18, "F")
 	pdf.SetTextColor(165, 7, 103)
 	if err := pdf.SetFont("print", "", 16); err != nil {
 		return err
@@ -312,7 +312,7 @@ func drawYoInfoBack(pdf *gopdf.GoPdf, logo gopdf.ImageHolder, card db.BusinessCa
 	pdf.SetTextColor(158, 7, 100)
 	pdf.SetXY(x+(width-w)/2, y+319)
 	_ = pdf.Text(number)
-	if err := pdf.ImageByHolder(logo, x+(width-225)/2, y+342, &gopdf.Rect{W: 225, H: 63}); err != nil {
+	if err := pdf.ImageByHolder(logo, x+(width-225)/2, y+351, &gopdf.Rect{W: 225, H: 63}); err != nil {
 		return err
 	}
 	return nil
