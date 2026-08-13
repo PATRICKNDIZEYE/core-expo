@@ -11,6 +11,20 @@
     {{ end }}
   </div>
 
+  <form method="get" action="/admin/exhibitors" class="grid gap-3 rounded-xl border border-slate-soft bg-white p-4 shadow-card md:grid-cols-[minmax(240px,1fr)_180px_190px_auto] md:items-end">
+    <label>
+      <span class="mb-1.5 block text-xs font-bold text-slate-muted">Search exhibitors</span>
+      <div class="relative">
+        <svg class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-muted" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input name="q" value="{{ .Page.Query }}" type="search" autocomplete="off" placeholder="Business, contact, email, booth or yoInfo number"
+               class="min-h-11 w-full rounded-lg border-slate-soft pl-10 text-sm" />
+      </div>
+    </label>
+    <label><span class="mb-1.5 block text-xs font-bold text-slate-muted">Approval status</span><select name="status" onchange="this.form.submit()" class="min-h-11 w-full rounded-lg border-slate-soft text-sm font-semibold"><option value="all" {{ if eq .Page.Status "all" }}selected{{ end }}>All statuses</option><option value="pending" {{ if eq .Page.Status "pending" }}selected{{ end }}>Pending</option><option value="approved" {{ if eq .Page.Status "approved" }}selected{{ end }}>Approved</option></select></label>
+    <label><span class="mb-1.5 block text-xs font-bold text-slate-muted">Booth assignment</span><select name="booth" onchange="this.form.submit()" class="min-h-11 w-full rounded-lg border-slate-soft text-sm font-semibold"><option value="all" {{ if eq .Page.Booth "all" }}selected{{ end }}>All exhibitors</option><option value="assigned" {{ if eq .Page.Booth "assigned" }}selected{{ end }}>Booth assigned</option><option value="unassigned" {{ if eq .Page.Booth "unassigned" }}selected{{ end }}>No booth assigned</option></select></label>
+    <div class="flex gap-2"><button class="min-h-11 flex-1 rounded-lg bg-slate-deep px-5 text-sm font-black text-white">Search</button>{{ if or .Page.Query (ne .Page.Status "all") (ne .Page.Booth "all") }}<a href="/admin/exhibitors" class="inline-flex min-h-11 items-center justify-center rounded-lg border border-slate-soft px-4 text-sm font-bold text-slate-muted hover:bg-slate-bg">Clear</a>{{ end }}</div>
+  </form>
+
   {{ if .Page.Rows }}
   <div class="rounded-lg bg-white border border-slate-soft shadow-card overflow-hidden">
     <div class="overflow-x-auto">
@@ -37,8 +51,13 @@
   {{ else }}
   <div class="rounded-lg border border-dashed border-slate-ring bg-white p-10 text-center">
     <svg class="mx-auto h-8 w-8 text-slate-ring" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+    {{ if or .Page.Query (ne .Page.Status "all") (ne .Page.Booth "all") }}
+    <div class="font-bold text-slate-ink mt-3">No exhibitors match these filters</div>
+    <p class="text-slate-muted text-sm mt-1">Try another search or <a class="text-brand-700 font-semibold" href="/admin/exhibitors">clear all filters</a>.</p>
+    {{ else }}
     <div class="font-bold text-slate-ink mt-3">No exhibitors yet</div>
     <p class="text-slate-muted text-sm mt-1">Share the <a class="text-brand-700 font-semibold hover:text-brand-800" href="/register?expo={{ .Expo.ID }}">registration link</a> so businesses can sign up.</p>
+    {{ end }}
   </div>
   {{ end }}
 </section>

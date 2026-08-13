@@ -4,7 +4,7 @@
     <div>
       <div class="text-[11px] uppercase tracking-widest text-slate-muted font-bold">Finance</div>
       <h1 class="mt-1 text-xl font-black tracking-tight text-slate-ink">Payments</h1>
-      <p class="text-sm text-slate-muted mt-0.5">Registration fee collections via XentriPay — who paid, how much, and when.</p>
+      <p class="text-sm text-slate-muted mt-0.5">YoExpoGuide visibility-package collections — who paid, how much, and when.</p>
     </div>
     {{ if .Page.Rows }}
     <span class="text-xs text-slate-muted">Showing <strong class="text-slate-ink font-semibold">{{ .Page.Pager.From }}–{{ .Page.Pager.To }}</strong> of <strong class="text-slate-ink font-semibold">{{ .Page.Pager.Total }}</strong></span>
@@ -47,6 +47,7 @@
             <th class="text-left px-5 py-3 font-bold">Contact</th>
             <th class="text-left px-5 py-3 font-bold">Phone</th>
             <th class="text-right px-5 py-3 font-bold">Amount</th>
+            <th class="text-left px-5 py-3 font-bold">Package</th>
             <th class="text-left px-5 py-3 font-bold">Method</th>
             <th class="text-left px-5 py-3 font-bold">Reference</th>
             <th class="text-left px-5 py-3 font-bold">When</th>
@@ -63,6 +64,7 @@
             </td>
             <td class="px-5 py-3 text-slate-muted">{{ .MSISDN }}</td>
             <td class="px-5 py-3 text-right font-black text-slate-ink whitespace-nowrap">{{ .AmountFmt }} <span class="text-xs font-semibold text-slate-muted">{{ .Currency }}</span></td>
+            <td class="px-5 py-3"><span class="rounded-full bg-brand-50 px-2.5 py-1 text-[10px] font-black uppercase text-brand-700">{{ upper .PackageCode }}</span></td>
             <td class="px-5 py-3">
               {{ if eq .Method "momo" }}<span class="text-slate-ink font-semibold">MoMo</span>{{ else }}<span class="text-slate-ink font-semibold">Card</span>{{ end }}
             </td>

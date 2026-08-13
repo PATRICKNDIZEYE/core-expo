@@ -2,6 +2,8 @@ package handlers
 
 import (
 	"net/http"
+	"os"
+	"path/filepath"
 	"strconv"
 	"strings"
 
@@ -93,6 +95,9 @@ type adminExhibitorsData struct {
 	Rows      []db.AdminListRow
 	Available []domain.Booth // for quick assign dropdown
 	Pager     PageMeta
+	Query     string
+	Status    string
+	Booth     string
 }
 
 func (d *Deps) AdminExhibitors(w http.ResponseWriter, r *http.Request) {
@@ -103,10 +108,26 @@ func (d *Deps) AdminExhibitors(w http.ResponseWriter, r *http.Request) {
 	const size = 30
 
 	expoID := d.Expo(r).ID
-	counts, _ := d.DB.Exhibitors.Counts(r.Context(), expoID)
-	pager := BuildPageMeta(r, page, size, counts.Total)
+	query := strings.TrimSpace(r.URL.Query().Get("q"))
+	status := strings.ToLower(strings.TrimSpace(r.URL.Query().Get("status")))
+	if status != "approved" && status != "pending" {
+		status = "all"
+	}
+	booth := strings.ToLower(strings.TrimSpace(r.URL.Query().Get("booth")))
+	if booth != "assigned" && booth != "unassigned" {
+		booth = "all"
+	}
+	filter := db.AdminListFilter{Query: query, Status: status, Booth: booth, Limit: size}
+	total, err := d.DB.Exhibitors.CountAdmin(r.Context(), expoID, filter)
+	if err != nil {
+		d.Log.Error("count filtered exhibitors", "err", err)
+		http.Error(w, "server error", 500)
+		return
+	}
+	pager := BuildPageMeta(r, page, size, total, "q", "status", "booth")
+	filter.Offset = (pager.Page - 1) * size
 
-	rows, err := d.DB.Exhibitors.ListAdmin(r.Context(), expoID, size, (pager.Page-1)*size)
+	rows, err := d.DB.Exhibitors.ListAdmin(r.Context(), expoID, filter)
 	if err != nil {
 		d.Log.Error("admin list", "err", err)
 		http.Error(w, "server error", 500)
@@ -114,8 +135,37 @@ func (d *Deps) AdminExhibitors(w http.ResponseWriter, r *http.Request) {
 	}
 	avail, _ := d.DB.Venue.ListAvailableBooths(r.Context(), expoID)
 	d.RenderApp(w, r, "admin_exhibitors", "Exhibitors", adminExhibitorsData{
-		Rows: rows, Available: avail, Pager: pager,
+		Rows: rows, Available: avail, Pager: pager, Query: query, Status: status, Booth: booth,
 	})
+}
+
+func (d *Deps) AdminDeleteExhibitor(w http.ResponseWriter, r *http.Request) {
+	id, err := uuid.Parse(chi.URLParam(r, "id"))
+	if err != nil {
+		http.Error(w, "bad id", http.StatusBadRequest)
+		return
+	}
+
+	e, err := d.DB.Exhibitors.ByID(r.Context(), id)
+	if err != nil || e.ExpoID != d.Expo(r).ID {
+		http.Error(w, "exhibitor not found", http.StatusNotFound)
+		return
+	}
+	u, err := d.DB.Users.ByID(r.Context(), e.UserID)
+	if err != nil || u.Role != domain.RoleExhibitor {
+		http.Error(w, "exhibitor account not found", http.StatusNotFound)
+		return
+	}
+
+	if err := d.DB.Exhibitors.DeleteAdmin(r.Context(), e.ID, e.UserID); err != nil {
+		d.Log.Error("delete exhibitor", "err", err, "exhibitor_id", e.ID)
+		http.Error(w, "could not delete exhibitor", http.StatusInternalServerError)
+		return
+	}
+	if err := os.RemoveAll(filepath.Join(d.Cfg.UploadDir, e.ID.String())); err != nil {
+		d.Log.Warn("remove deleted exhibitor uploads", "err", err, "exhibitor_id", e.ID)
+	}
+	http.Redirect(w, r, "/admin/exhibitors?flash=Exhibitor+deleted", http.StatusSeeOther)
 }
 
 // renderExhibitorRow returns either the single-row partial (HTMX) or a
@@ -241,6 +291,11 @@ type adminAnalyticsData struct {
 	TopCats   []db.CategoryRank
 	Terms     []db.SearchTerm
 	Hourly    []db.HourBucket
+	Devices   []db.DeviceRank
+	Sources   []db.SourceRank
+	First     []db.ActionRank
+	Widget    []db.WidgetRank
+	Recent    []db.RecentVisitor
 }
 
 func (d *Deps) AdminAnalytics(w http.ResponseWriter, r *http.Request) {
@@ -250,7 +305,13 @@ func (d *Deps) AdminAnalytics(w http.ResponseWriter, r *http.Request) {
 	cats, _ := d.DB.Analytics.TopCategories24h(r.Context(), expoID, 12)
 	terms, _ := d.DB.Analytics.TopSearchTerms24h(r.Context(), expoID, 25)
 	hourly, _ := d.DB.Analytics.TrafficByHour(r.Context(), expoID)
+	devices, _ := d.DB.Analytics.Devices24h(r.Context(), expoID)
+	sources, _ := d.DB.Analytics.Sources24h(r.Context(), expoID)
+	first, _ := d.DB.Analytics.FirstActions24h(r.Context(), expoID)
+	widget, _ := d.DB.Analytics.WidgetPerformance24h(r.Context(), expoID, 25)
+	recent, _ := d.DB.Analytics.RecentVisitors(r.Context(), expoID, 40)
 	d.RenderApp(w, r, "admin_analytics", "Analytics", adminAnalyticsData{
 		KPIs: kpis, TopBooths: top, TopCats: cats, Terms: terms, Hourly: hourly,
+		Devices: devices, Sources: sources, First: first, Widget: widget, Recent: recent,
 	})
 }

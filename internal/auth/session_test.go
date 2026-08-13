@@ -3,7 +3,9 @@ package auth
 import (
 	"bytes"
 	"crypto/sha256"
+	"net/http/httptest"
 	"testing"
+	"time"
 )
 
 func TestNewSessionToken_ClientAndHashConsistent(t *testing.T) {
@@ -40,6 +42,30 @@ func TestNewCSRFToken_LengthAndUniqueness(t *testing.T) {
 			t.Fatalf("csrf token collision after %d iterations", i)
 		}
 		seen[tok] = true
+	}
+}
+
+func TestSessionCookieCoversFullExpoSeason(t *testing.T) {
+	if SessionDuration < 180*24*time.Hour {
+		t.Fatalf("SessionDuration = %s, want at least 180 days", SessionDuration)
+	}
+
+	rec := httptest.NewRecorder()
+	before := time.Now()
+	SetSessionCookie(rec, "test-token", true)
+	cookies := rec.Result().Cookies()
+	if len(cookies) != 1 {
+		t.Fatalf("SetSessionCookie wrote %d cookies, want 1", len(cookies))
+	}
+	cookie := cookies[0]
+	if cookie.MaxAge != int(SessionDuration.Seconds()) {
+		t.Fatalf("cookie MaxAge = %d, want %d", cookie.MaxAge, int(SessionDuration.Seconds()))
+	}
+	if cookie.Expires.Before(before.Add(SessionDuration - time.Minute)) {
+		t.Fatalf("cookie expiry %s does not cover SessionDuration %s", cookie.Expires, SessionDuration)
+	}
+	if !cookie.HttpOnly || !cookie.Secure {
+		t.Fatal("long-lived session cookie must remain HttpOnly and Secure")
 	}
 }
 

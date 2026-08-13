@@ -1,0 +1,37 @@
+{{ define "checkout" }}<!doctype html>
+<html lang="{{ .Lang }}">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#111827" />
+  <title>{{ .Title }}</title>
+  {{ template "favicons" }}
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com?plugins=forms"></script>
+  <script>
+    tailwind.config={theme:{extend:{colors:{brand:{50:'#f0f7f4',100:'#dceee6',500:'#31785c',600:'#245f49',700:'#194a38'},slate:{bg:'#f5f6f8',surface:'#ffffff',muted:'#657080',soft:'#dfe3e8',ring:'#9aa3af',ink:'#18202b',deep:'#0f1720'},state:{success:'#20734d',warning:'#a45f08',danger:'#b42318'}},fontFamily:{sans:['Montserrat','ui-sans-serif','system-ui'],mono:['JetBrains Mono','monospace']},boxShadow:{card:'0 16px 45px rgba(15,23,32,.08)'}}}};
+  </script>
+  <style>html,body{font-family:Montserrat,ui-sans-serif,system-ui,sans-serif;background:#f5f6f8;color:#18202b}input,select{font-size:16px!important}[x-cloak]{display:none!important}</style>
+  <script src="https://unpkg.com/htmx.org@2.0.3/dist/htmx.min.js" defer crossorigin></script>
+  <script src="https://unpkg.com/alpinejs@3.14.1/dist/cdn.min.js" defer crossorigin></script>
+</head>
+<body class="min-h-screen bg-slate-bg antialiased">
+  <header class="border-b border-slate-soft bg-white">
+    <div class="mx-auto grid max-w-6xl grid-cols-[1fr_auto] items-center gap-3 px-4 py-3 sm:grid-cols-[1fr_auto_1fr] sm:px-6">
+      <div class="flex items-center gap-2"><a href="{{ if .Page.BackURL }}{{ .Page.BackURL }}{{ else }}/my/onboarding?step=5{{ end }}" class="inline-flex min-h-10 items-center gap-1.5 rounded-lg px-1 text-xs font-bold text-slate-muted hover:text-slate-ink sm:text-sm"><span aria-hidden="true">←</span><span>{{ t .Lang "ob.back" }}</span></a><a href="{{ if .Page.HomeURL }}{{ .Page.HomeURL }}{{ else }}/ritf{{ end }}" class="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-slate-soft px-2.5 text-xs font-bold text-slate-ink hover:border-brand-500 sm:text-sm"><svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 11 9-8 9 8"/><path d="M5 10v10h14V10M9 20v-6h6v6"/></svg>{{ t .Lang "nav.home" }}</a></div>
+      <div class="hidden text-center sm:block"><div class="text-sm font-black text-slate-ink">{{ t .Lang "pay.secure_checkout" }}</div><div class="text-[10px] font-bold uppercase tracking-[.18em] text-slate-muted">RITF 2026</div></div>
+      <nav class="flex rounded-full bg-slate-bg p-1 text-[11px] font-extrabold" aria-label="Language">
+        <a href="{{ index .LangURL "rw" }}" class="rounded-full px-2 py-1.5 {{ if eq .Lang "rw" }}bg-slate-deep text-white{{ else }}text-slate-muted{{ end }}">RW</a>
+        <a href="{{ index .LangURL "en" }}" class="rounded-full px-2 py-1.5 {{ if eq .Lang "en" }}bg-slate-deep text-white{{ else }}text-slate-muted{{ end }}">EN</a>
+        <a href="{{ index .LangURL "fr" }}" class="rounded-full px-2 py-1.5 {{ if eq .Lang "fr" }}bg-slate-deep text-white{{ else }}text-slate-muted{{ end }}">FR</a>
+      </nav>
+    </div>
+  </header>
+  <main class="mx-auto max-w-6xl px-4 py-6 pb-12 sm:px-6 sm:py-10">
+    {{ if .Flash }}<div class="mb-5 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm font-semibold text-amber-900">{{ t .Lang .Flash }}</div>{{ end }}
+    {{ template "content" . }}
+  </main>
+</body>
+</html>{{ end }}

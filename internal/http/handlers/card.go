@@ -1,12 +1,15 @@
 package handlers
 
 import (
+	"errors"
 	"net/http"
+	"strconv"
 	"strings"
 
 	"github.com/go-chi/chi/v5"
 
 	"github.com/patrickndizeye/expo-hub/internal/db"
+	"github.com/patrickndizeye/expo-hub/internal/domain"
 )
 
 // Digital business cards: every approved exhibitor gets a bare, chrome-less
@@ -20,6 +23,15 @@ const cardBase = "https://expo.yoguide.africa"
 
 func cardURL(slug string) string {
 	return cardBase + "/" + slug
+}
+
+func numberedCardURL(number int) string { return cardBase + "/b/" + strconv.Itoa(number) }
+
+func exhibitorCardURL(e domain.Exhibitor) string {
+	if e.YoInfoBusinessNumber != nil {
+		return numberedCardURL(*e.YoInfoBusinessNumber)
+	}
+	return cardURL(e.Slug)
 }
 
 type cardPageData struct {
@@ -45,6 +57,41 @@ func (d *Deps) CardOrNotFound(w http.ResponseWriter, r *http.Request) {
 		d.NotFound(w, r)
 		return
 	}
+	if slug != c.Slug {
+		target := "/" + c.Slug
+		if r.URL.RawQuery != "" {
+			target += "?" + r.URL.RawQuery
+		}
+		http.Redirect(w, r, target, http.StatusMovedPermanently)
+		return
+	}
+	// The card carries its own QR on the flip side for in-person exchanges;
+	// if encoding ever fails the card still renders, just without the flip.
+	d.renderBusinessCard(w, r, c)
+}
+
+func (d *Deps) BusinessCardByNumber(w http.ResponseWriter, r *http.Request) {
+	raw := chi.URLParam(r, "number")
+	number, err := strconv.Atoi(raw)
+	if err != nil || len(raw) != 5 || number < 50001 || number > 99999 {
+		d.NotFound(w, r)
+		return
+	}
+	c, err := d.DB.Exhibitors.CardByBusinessNumber(r.Context(), number)
+	if err != nil {
+		if !errors.Is(err, db.ErrNotFound) {
+			http.Error(w, "card unavailable", http.StatusInternalServerError)
+			return
+		}
+		w.Header().Set("Cache-Control", "no-store")
+		d.RenderWith(w, r, "business_number_pending", "yoInfo Business Number", struct{ Number int }{number}, "bare", nil)
+		return
+	}
+	d.renderBusinessCard(w, r, c)
+}
+
+func (d *Deps) renderBusinessCard(w http.ResponseWriter, r *http.Request, c db.CardRow) {
+	canonical := exhibitorCardURL(c.Exhibitor)
 	logoAbs := ""
 	if c.LogoURL != "" {
 		logoAbs = c.LogoURL
@@ -52,12 +99,10 @@ func (d *Deps) CardOrNotFound(w http.ResponseWriter, r *http.Request) {
 			logoAbs = publicBaseURL(r) + logoAbs
 		}
 	}
-	// The card carries its own QR on the flip side for in-person exchanges;
-	// if encoding ever fails the card still renders, just without the flip.
-	svg, _ := renderQRSVG(cardURL(c.Slug), 220)
+	svg, _ := renderQRSVG(canonical, 220)
 	d.RenderWith(w, r, "card", c.Name, cardPageData{
 		C:        c,
-		URL:      cardURL(c.Slug),
+		URL:      canonical,
 		VCF:      "/vcard/" + c.Slug,
 		LogoAbs:  logoAbs,
 		WhatsApp: waDigits(c.WhatsApp),

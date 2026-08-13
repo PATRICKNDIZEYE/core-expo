@@ -1,5 +1,5 @@
 // Package payments integrates the XentriPay gateway: MoMo and card
-// collections for the exhibitor registration fee. The client is disabled
+// collections for YoExpoGuide visibility packages. The client is disabled
 // (Enabled() == false) when no API key is configured, so the rest of the app
 // can keep working in dev without credentials.
 package payments
@@ -58,9 +58,109 @@ type InitiateReq struct {
 	Currency        string `json:"currency"`
 	PMethod         string `json:"pmethod"` // "momo" | "cc"
 	CustomerRef     string `json:"customerRef,omitempty"`
+	Details         string `json:"details,omitempty"`
 	ChargesIncluded bool   `json:"chargesIncluded"`
 	RedirectURL     string `json:"redirecturl,omitempty"`
 	RetURL          string `json:"returl,omitempty"`
+}
+
+// StartResp is the gateway-neutral result used by handlers. Mobile Money
+// returns a collection reference; card checkout returns a session ID and a
+// secure hosted card URL. In both cases our price and customer reference were
+// fixed server-side before this value is returned.
+type StartResp struct {
+	RefID string
+	TID   string
+	URL   string
+}
+
+// Start uses direct collection for Mobile Money and XentriPay's session flow
+// for cards. Session checkout is required for a reliable handoff to the hosted
+// bank-card page and gives us a durable ID to reconcile after the redirect.
+func (c *Client) Start(ctx context.Context, req InitiateReq) (StartResp, error) {
+	if req.PMethod != "cc" {
+		out, err := c.Initiate(ctx, req)
+		if err != nil {
+			return StartResp{}, err
+		}
+		return StartResp{RefID: out.RefID, TID: out.TID, URL: out.URL}, nil
+	}
+	return c.startCardCheckout(ctx, req)
+}
+
+type checkoutSessionResp struct {
+	ID          string `json:"id"`
+	SessionID   string `json:"sessionId"`
+	CheckoutURL string `json:"checkoutUrl"`
+	Status      string `json:"status"`
+}
+
+type checkoutPayResp struct {
+	Status        string `json:"status"`
+	RedirectTo    string `json:"redirectTo"`
+	GatewayURL    string `json:"gatewayUrl"`
+	PaymentMethod string `json:"paymentMethod"`
+}
+
+func (c *Client) startCardCheckout(ctx context.Context, req InitiateReq) (StartResp, error) {
+	if !c.Enabled() {
+		return StartResp{}, ErrDisabled
+	}
+	returnURL := req.RetURL
+	if returnURL == "" {
+		returnURL = req.RedirectURL
+	}
+	if returnURL == "" {
+		return StartResp{}, errors.New("xentripay: card return URL is required")
+	}
+	createBody, err := json.Marshal(map[string]any{
+		"cname": req.CName, "cnumber": req.CNumber, "currency": req.Currency,
+		"customerRef": req.CustomerRef, "details": req.Details, "email": req.Email,
+		"msisdn": req.MSISDN, "pmethod": "cc", "customerFinalUrl": returnURL,
+		"amount": req.Amount,
+	})
+	if err != nil {
+		return StartResp{}, err
+	}
+	var session checkoutSessionResp
+	if err := c.do(ctx, http.MethodPost, "/api/checkout/sessions", createBody, &session); err != nil {
+		return StartResp{}, err
+	}
+	sessionID := session.ID
+	if sessionID == "" {
+		sessionID = session.SessionID
+	}
+	if !strings.HasPrefix(sessionID, "cs_") {
+		return StartResp{}, errors.New("xentripay: checkout session was not returned")
+	}
+	payBody, err := json.Marshal(map[string]string{
+		"cname": req.CName, "cnumber": req.CNumber, "currency": req.Currency,
+		"customerRef": req.CustomerRef, "details": req.Details, "email": req.Email,
+		"msisdn": req.MSISDN, "pmethod": "cc", "gatewayRedirectUrl": returnURL,
+	})
+	if err != nil {
+		return StartResp{}, err
+	}
+	var paid checkoutPayResp
+	if err := c.do(ctx, http.MethodPost, "/api/checkout/sessions/"+url.PathEscape(sessionID)+"/pay", payBody, &paid); err != nil {
+		return StartResp{}, err
+	}
+	gatewayURL := paid.GatewayURL
+	if gatewayURL == "" {
+		gatewayURL = session.CheckoutURL
+	}
+	if _, err := secureHostedURL(gatewayURL); err != nil {
+		return StartResp{}, err
+	}
+	return StartResp{TID: sessionID, URL: gatewayURL}, nil
+}
+
+func secureHostedURL(raw string) (*url.URL, error) {
+	u, err := url.Parse(strings.TrimSpace(raw))
+	if err != nil || u.Scheme != "https" || u.Host == "" {
+		return nil, errors.New("xentripay: secure card page was not returned")
+	}
+	return u, nil
 }
 
 type InitiateResp struct {
@@ -114,6 +214,39 @@ func (c *Client) CollectionStatus(ctx context.Context, refid string) (StatusResp
 	}
 	err := c.do(ctx, http.MethodGet, "/api/collections/status/"+url.PathEscape(refid), nil, &out)
 	return out, err
+}
+
+type checkoutStatusResp struct {
+	CustomerRef string `json:"customerRef"`
+	RefID       string `json:"refid"`
+	Status      string `json:"status"`
+}
+
+// PaymentStatus reconciles both direct Mobile Money attempts and card checkout
+// sessions. Card sessions are identified by their cs_ transaction ID.
+func (c *Client) PaymentStatus(ctx context.Context, refid, tid string) (StatusResp, error) {
+	if strings.HasPrefix(tid, "cs_") {
+		var out checkoutStatusResp
+		err := c.do(ctx, http.MethodGet, "/api/checkout/sessions/status/"+url.PathEscape(tid), nil, &out)
+		return StatusResp{CustomerRef: out.CustomerRef, RID: out.RefID, Status: normalizeStatus(out.Status)}, err
+	}
+	if refid == "" {
+		return StatusResp{}, errors.New("xentripay: payment reference is missing")
+	}
+	out, err := c.CollectionStatus(ctx, refid)
+	out.Status = normalizeStatus(out.Status)
+	return out, err
+}
+
+func normalizeStatus(status string) string {
+	switch strings.ToUpper(strings.TrimSpace(status)) {
+	case "SUCCESS", "SUCCESSFUL", "PAID", "COMPLETED":
+		return StatusSuccess
+	case "FAILED", "FAILURE", "CANCELLED", "CANCELED", "EXPIRED":
+		return StatusFailed
+	default:
+		return StatusPending
+	}
 }
 
 func (c *Client) do(ctx context.Context, method, path string, body []byte, out any) error {

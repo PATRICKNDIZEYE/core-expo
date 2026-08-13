@@ -18,11 +18,11 @@ type PaymentRepo struct {
 
 func NewPaymentRepo(pool *pgxpool.Pool) *PaymentRepo { return &PaymentRepo{Pool: pool} }
 
-const paymentCols = `id, user_id, expo_id, exhibitor_id, amount, currency, method, msisdn,
+const paymentCols = `id, user_id, expo_id, exhibitor_id, boost_order_id, amount, package_code, currency, method, msisdn,
 	refid, tid, customer_ref, status, created_at, updated_at`
 
 func scanPayment(row pgx.Row, p *domain.Payment) error {
-	return row.Scan(&p.ID, &p.UserID, &p.ExpoID, &p.ExhibitorID, &p.Amount, &p.Currency, &p.Method,
+	return row.Scan(&p.ID, &p.UserID, &p.ExpoID, &p.ExhibitorID, &p.BoostOrderID, &p.Amount, &p.PackageCode, &p.Currency, &p.Method,
 		&p.MSISDN, &p.RefID, &p.TID, &p.CustomerRef, &p.Status, &p.CreatedAt, &p.UpdatedAt)
 }
 
@@ -30,10 +30,10 @@ func scanPayment(row pgx.Row, p *domain.Payment) error {
 func (r *PaymentRepo) Create(ctx context.Context, p domain.Payment) (domain.Payment, error) {
 	var out domain.Payment
 	err := scanPayment(r.Pool.QueryRow(ctx,
-		`INSERT INTO payments (user_id, expo_id, exhibitor_id, amount, currency, method, msisdn, customer_ref)
-		 VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+		`INSERT INTO payments (user_id, expo_id, exhibitor_id, boost_order_id, amount, package_code, currency, method, msisdn, customer_ref)
+		 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
 		 RETURNING `+paymentCols,
-		p.UserID, p.ExpoID, p.ExhibitorID, p.Amount, p.Currency, p.Method, p.MSISDN, p.CustomerRef), &out)
+		p.UserID, p.ExpoID, p.ExhibitorID, p.BoostOrderID, p.Amount, p.PackageCode, p.Currency, p.Method, p.MSISDN, p.CustomerRef), &out)
 	return out, err
 }
 
@@ -59,23 +59,66 @@ func (r *PaymentRepo) ExpireSilentPending(ctx context.Context, age time.Duration
 	return tag.RowsAffected(), nil
 }
 
-// MarkSuccess settles a payment and, in the same statement, publishes the
-// exhibitor it belongs to: payment is the activation gate for the digital
-// catalogue listing, so a successful payment auto-approves the profile
-// (approved_at drives public visibility). COALESCE preserves an earlier
-// approval; a NULL exhibitor_id just settles the payment.
+// MarkSuccess settles a server-priced checkout atomically. A normal package
+// activates the exhibitor and closes onboarding. When the checkout included a
+// boost, the same settlement also marks that exact frozen boost order paid and
+// creates its KT fulfilment request. A boost-only checkout is allowed only for
+// an already-active exhibitor and therefore never grants visibility itself.
 func (r *PaymentRepo) MarkSuccess(ctx context.Context, id uuid.UUID) error {
-	_, err := r.Pool.Exec(ctx,
-		`WITH pay AS (
-		     UPDATE payments SET status = 'SUCCESS', updated_at = now()
-		     WHERE id = $1
-		     RETURNING exhibitor_id
-		 )
-		 UPDATE exhibitors e
-		    SET approved_at = COALESCE(e.approved_at, now()), updated_at = now()
-		   FROM pay
-		  WHERE pay.exhibitor_id IS NOT NULL AND e.id = pay.exhibitor_id`, id)
-	return err
+	tx, err := r.Pool.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback(ctx)
+
+	var exhibitorID *uuid.UUID
+	var boostOrderID *uuid.UUID
+	var packageCode string
+	if err := tx.QueryRow(ctx, `
+		UPDATE payments SET status='SUCCESS', updated_at=now()
+		WHERE id=$1
+		RETURNING exhibitor_id, boost_order_id, package_code`, id,
+	).Scan(&exhibitorID, &boostOrderID, &packageCode); err != nil {
+		return err
+	}
+
+	if exhibitorID != nil && packageCode != "boost_only" {
+		if _, err := tx.Exec(ctx, `
+			UPDATE exhibitors
+			SET approved_at=COALESCE(approved_at, now()), updated_at=now()
+			WHERE id=$1`, *exhibitorID); err != nil {
+			return err
+		}
+		if _, err := tx.Exec(ctx, `
+			UPDATE exhibitor_onboarding
+			SET current_step=5, completed_at=COALESCE(completed_at, now()), updated_at=now()
+			WHERE exhibitor_id=$1`, *exhibitorID); err != nil {
+			return err
+		}
+	}
+
+	if boostOrderID != nil {
+		var offerID *int
+		var channels []string
+		if err := tx.QueryRow(ctx, `
+			UPDATE deal_boost_orders
+			SET payment_status='SUCCESS', fulfilment_status='ready', paid_at=COALESCE(paid_at, now()), updated_at=now()
+			WHERE id=$1
+			RETURNING offer_id, channels`, *boostOrderID,
+		).Scan(&offerID, &channels); err != nil {
+			return err
+		}
+		if offerID != nil {
+			if _, err := tx.Exec(ctx, `
+				INSERT INTO offer_boost_requests (offer_id, channels, status)
+				VALUES ($1,$2,'requested')
+				ON CONFLICT (offer_id) DO NOTHING`, *offerID, channels); err != nil {
+				return err
+			}
+		}
+	}
+
+	return tx.Commit(ctx)
 }
 
 // LatestByUser returns the user's most recent attempt for one expo,
@@ -97,7 +140,7 @@ func (r *PaymentRepo) SuccessByUser(ctx context.Context, userID uuid.UUID, expoI
 	err := scanPayment(r.Pool.QueryRow(ctx,
 		`SELECT `+paymentCols+` FROM payments
 		 WHERE user_id = $1 AND expo_id = $2 AND status = 'SUCCESS'
-		   AND (amount <> 20000 OR created_at > now() - interval '7 days')
+		   AND package_code <> 'boost_only'
 		 ORDER BY created_at DESC LIMIT 1`, userID, expoID), &p)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return p, ErrNotFound
@@ -110,7 +153,7 @@ func (r *PaymentRepo) SuccessByUser(ctx context.Context, userID uuid.UUID, expoI
 func (r *PaymentRepo) ListPending(ctx context.Context, limit int) ([]domain.Payment, error) {
 	rows, err := r.Pool.Query(ctx,
 		`SELECT `+paymentCols+` FROM payments
-		 WHERE status = 'PENDING' AND refid <> ''
+		 WHERE status = 'PENDING' AND (refid <> '' OR tid LIKE 'cs_%')
 		   AND created_at > now() - interval '48 hours'
 		 ORDER BY created_at
 		 LIMIT $1`, limit)
@@ -139,6 +182,7 @@ type AdminPaymentRow struct {
 	Email       string
 	MSISDN      string
 	AmountFmt   string // "147,000"
+	PackageCode string
 	Currency    string
 	Method      string
 	RefID       string
@@ -178,11 +222,11 @@ func (r *PaymentRepo) CountFiltered(ctx context.Context, expoID, status string) 
 func (r *PaymentRepo) ListAdmin(ctx context.Context, expoID, status string, limit, offset int) ([]AdminPaymentRow, error) {
 	rows, err := r.Pool.Query(ctx,
 		`SELECT p.id,
-		        COALESCE(e.name, u.display_name),
-		        u.display_name, u.email,
+		        COALESCE(e.name, u.display_name, ''),
+		        COALESCE(u.display_name, ''), COALESCE(u.email, ''),
 		        p.msisdn,
 		        to_char(p.amount, 'FM999,999,999'),
-		        p.currency, p.method, p.refid, p.status,
+		        p.package_code, p.currency, p.method, p.refid, p.status,
 		        to_char(p.created_at, 'YYYY-MM-DD HH24:MI')
 		 FROM payments p
 		 JOIN users u ON u.id = p.user_id
@@ -198,7 +242,7 @@ func (r *PaymentRepo) ListAdmin(ctx context.Context, expoID, status string, limi
 	for rows.Next() {
 		var r AdminPaymentRow
 		if err := rows.Scan(&r.ID, &r.Business, &r.DisplayName, &r.Email, &r.MSISDN,
-			&r.AmountFmt, &r.Currency, &r.Method, &r.RefID, &r.Status, &r.CreatedAt); err != nil {
+			&r.AmountFmt, &r.PackageCode, &r.Currency, &r.Method, &r.RefID, &r.Status, &r.CreatedAt); err != nil {
 			return nil, err
 		}
 		out = append(out, r)

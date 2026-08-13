@@ -24,7 +24,7 @@ func (d *Deps) MyQR(w http.ResponseWriter, r *http.Request) {
 	}
 	// The QR is the exhibitor's digital business card — it exists with or
 	// without a stand assignment; the booth code is just label garnish.
-	data := myQRData{E: e, Target: cardURL(e.Slug)}
+	data := myQRData{E: e, Target: exhibitorCardURL(e)}
 	if code, _, found, err := d.DB.Venue.BoothForExhibitor(r.Context(), e.ID); err == nil && found {
 		data.BoothCode = code
 	}

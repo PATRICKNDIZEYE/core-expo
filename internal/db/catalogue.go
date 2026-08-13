@@ -76,7 +76,7 @@ func (r *ExhibitorRepo) ListCatalogue(ctx context.Context, expoID string) ([]Cat
 		        (e.approved_at IS NOT NULL) AS published
 		 FROM exhibitors e
 		 JOIN exhibitor_booths eb ON eb.exhibitor_id = e.id
-		 JOIN booths b ON b.id = eb.booth_id
+		 JOIN booths b ON b.id = eb.booth_id AND b.expo_id = e.expo_id
 		 JOIN users u ON u.id = e.user_id
 		 LEFT JOIN subcategories sc ON sc.id = e.subcategory_id
 		 LEFT JOIN categories c ON c.id = sc.category_id
@@ -92,7 +92,7 @@ func (r *ExhibitorRepo) ListCatalogue(ctx context.Context, expoID string) ([]Cat
 		var ce CatalogueExhibitor
 		pe := &ce.PublicExhibitor
 		if err := rows.Scan(
-			&pe.ID, &pe.UserID, &pe.ExpoID, &pe.Name, &pe.Slug, &pe.ContactRole, &pe.SubcategoryID, &pe.Tagline, &pe.Description,
+			&pe.ID, &pe.UserID, &pe.ExpoID, &pe.Name, &pe.Slug, &pe.YoInfoBusinessNumber, &pe.ContactRole, &pe.SubcategoryID, &pe.Tagline, &pe.Description,
 			&pe.LogoURL, &pe.Phone, &pe.Hours, &pe.Location, &pe.Website,
 			&pe.Instagram, &pe.Facebook, &pe.X, &pe.TikTok, &pe.WhatsApp,
 			&pe.ApprovedAt, &pe.SubmittedAt, &pe.CreatedAt, &pe.UpdatedAt,

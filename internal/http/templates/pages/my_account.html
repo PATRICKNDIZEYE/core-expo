@@ -21,7 +21,7 @@
   </div>
 
   <!-- Change password -->
-  <form method="post" action="/my/account/password" class="rounded-lg bg-white border border-slate-soft shadow-card p-5 space-y-3">
+  <form method="post" action="{{ .Page.PasswordAction }}" class="rounded-lg bg-white border border-slate-soft shadow-card p-5 space-y-3">
     <input type="hidden" name="csrf" value="{{ .CSRF }}" />
     <div class="text-xs uppercase tracking-widest text-slate-muted font-bold">{{ t .Lang "ac.pw" }}</div>
     <label class="block" x-data="{ show: false }">
@@ -54,6 +54,7 @@
     <button class="h-10 rounded-md bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold px-5 shadow-card transition">{{ t .Lang "ac.pw_btn" }}</button>
   </form>
 
+  {{ if .Page.AllowDelete }}
   <!-- Danger zone -->
   <form method="post" action="/my/account/delete" class="rounded-lg bg-white border border-state-danger/30 shadow-card p-5 space-y-3">
     <input type="hidden" name="csrf" value="{{ .CSRF }}" />
@@ -69,5 +70,6 @@
     </label>
     <button class="h-10 rounded-md border border-state-danger/40 bg-white hover:bg-red-50 text-state-danger text-sm font-semibold px-5 transition">{{ t .Lang "ac.del_btn" }}</button>
   </form>
+  {{ end }}
 </section>
 {{ end }}

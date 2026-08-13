@@ -32,6 +32,11 @@ type EventRow struct {
 	CategoryID  *int
 	Meta        []byte // raw JSON
 	OccurredAt  time.Time
+	NetworkHash []byte
+	DeviceType  string
+	OSFamily    string
+	Browser     string
+	Source      string
 }
 
 // BatchInsert writes many events in a single round-trip using pgx's Batch
@@ -43,14 +48,17 @@ func (r *AnalyticsRepo) BatchInsert(ctx context.Context, rows []EventRow) error 
 		return nil
 	}
 	batch := &pgx.Batch{}
-	const q = `INSERT INTO events (kind, session_hash, expo_id, exhibitor_id, booth_code, category_id, meta, occurred_at)
-	           VALUES ($1,$2,$3,$4,$5,$6,COALESCE($7::jsonb,'{}'::jsonb),$8)`
+	const q = `INSERT INTO events
+	           (kind, session_hash, expo_id, exhibitor_id, booth_code, category_id, meta, occurred_at,
+	            network_hash, device_type, os_family, browser_family, source)
+	           VALUES ($1,$2,$3,$4,$5,$6,COALESCE($7::jsonb,'{}'::jsonb),$8,$9,$10,$11,$12,$13)`
 	for _, e := range rows {
 		var meta []byte
 		if len(e.Meta) > 0 {
 			meta = e.Meta
 		}
-		batch.Queue(q, e.Kind, e.SessionHash, e.ExpoID, e.ExhibitorID, e.BoothCode, e.CategoryID, meta, e.OccurredAt)
+		batch.Queue(q, e.Kind, e.SessionHash, e.ExpoID, e.ExhibitorID, e.BoothCode, e.CategoryID, meta, e.OccurredAt,
+			e.NetworkHash, e.DeviceType, e.OSFamily, e.Browser, e.Source)
 	}
 	br := r.Pool.SendBatch(ctx, batch)
 	defer br.Close()
@@ -70,6 +78,10 @@ type KPIs struct {
 	StorefrontViews24h int64
 	Directions24h      int64
 	Searches24h        int64
+	LiveSessions5m     int64
+	QRVisitors24h      int64
+	WidgetViews24h     int64
+	WidgetClicks24h    int64
 }
 
 func (r *AnalyticsRepo) KPIs(ctx context.Context, expoID string) (KPIs, error) {
@@ -79,12 +91,195 @@ func (r *AnalyticsRepo) KPIs(ctx context.Context, expoID string) (KPIs, error) {
 		        COUNT(DISTINCT session_hash)::bigint,
 		        COUNT(*) FILTER (WHERE kind='view_storefront')::bigint,
 		        COUNT(*) FILTER (WHERE kind='directions')::bigint,
-		        COUNT(*) FILTER (WHERE kind='search')::bigint
+		        COUNT(*) FILTER (WHERE kind='search')::bigint,
+		        COUNT(DISTINCT session_hash) FILTER (WHERE occurred_at > now() - interval '5 minutes')::bigint,
+		        COUNT(DISTINCT session_hash) FILTER (WHERE source LIKE 'qr-%' OR source LIKE '%-qr')::bigint,
+		        COUNT(*) FILTER (WHERE kind='widget_item_view')::bigint,
+		        COUNT(*) FILTER (WHERE kind='widget_click')::bigint
 		 FROM events
 		 WHERE expo_id = $1
 		   AND occurred_at > now() - interval '24 hours'`, expoID,
-	).Scan(&k.Events24h, &k.Sessions24h, &k.StorefrontViews24h, &k.Directions24h, &k.Searches24h)
+	).Scan(&k.Events24h, &k.Sessions24h, &k.StorefrontViews24h, &k.Directions24h, &k.Searches24h,
+		&k.LiveSessions5m, &k.QRVisitors24h, &k.WidgetViews24h, &k.WidgetClicks24h)
 	return k, err
+}
+
+type DeviceRank struct {
+	Device   string
+	OS       string
+	Sessions int64
+	Events   int64
+}
+
+func (r *AnalyticsRepo) Devices24h(ctx context.Context, expoID string) ([]DeviceRank, error) {
+	rows, err := r.Pool.Query(ctx,
+		`SELECT device_type, os_family, COUNT(DISTINCT session_hash)::bigint, COUNT(*)::bigint
+		 FROM events
+		 WHERE expo_id=$1 AND occurred_at > now() - interval '24 hours'
+		 GROUP BY device_type, os_family
+		 ORDER BY 3 DESC, 4 DESC`, expoID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []DeviceRank
+	for rows.Next() {
+		var row DeviceRank
+		if err := rows.Scan(&row.Device, &row.OS, &row.Sessions, &row.Events); err != nil {
+			return nil, err
+		}
+		out = append(out, row)
+	}
+	return out, rows.Err()
+}
+
+type SourceRank struct {
+	Source   string
+	Sessions int64
+	Events   int64
+}
+
+func (r *AnalyticsRepo) Sources24h(ctx context.Context, expoID string) ([]SourceRank, error) {
+	rows, err := r.Pool.Query(ctx,
+		`SELECT source, COUNT(DISTINCT session_hash)::bigint, COUNT(*)::bigint
+		 FROM events
+		 WHERE expo_id=$1 AND occurred_at > now() - interval '24 hours'
+		 GROUP BY source
+		 ORDER BY 2 DESC, 3 DESC`, expoID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []SourceRank
+	for rows.Next() {
+		var row SourceRank
+		if err := rows.Scan(&row.Source, &row.Sessions, &row.Events); err != nil {
+			return nil, err
+		}
+		out = append(out, row)
+	}
+	return out, rows.Err()
+}
+
+type ActionRank struct {
+	Action   string
+	Sessions int64
+}
+
+func (r *AnalyticsRepo) FirstActions24h(ctx context.Context, expoID string) ([]ActionRank, error) {
+	rows, err := r.Pool.Query(ctx,
+		`WITH first_actions AS (
+		   SELECT DISTINCT ON (session_hash) session_hash, kind
+		   FROM events
+		   WHERE expo_id=$1
+		     AND occurred_at > now() - interval '24 hours'
+		     AND kind NOT IN ('visit','view_map','enter_expo','widget_impression')
+		   ORDER BY session_hash, occurred_at
+		 )
+		 SELECT kind, COUNT(*)::bigint
+		 FROM first_actions
+		 GROUP BY kind
+		 ORDER BY 2 DESC, 1`, expoID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []ActionRank
+	for rows.Next() {
+		var row ActionRank
+		if err := rows.Scan(&row.Action, &row.Sessions); err != nil {
+			return nil, err
+		}
+		out = append(out, row)
+	}
+	return out, rows.Err()
+}
+
+type WidgetRank struct {
+	ItemID    string
+	Title     string
+	Views     int64
+	Uniques   int64
+	Clicks    int64
+	Engaged   int64
+	AvgDwellS int64
+}
+
+func (r *AnalyticsRepo) WidgetPerformance24h(ctx context.Context, expoID string, limit int) ([]WidgetRank, error) {
+	rows, err := r.Pool.Query(ctx,
+		`SELECT COALESCE(meta->>'id','intro') AS item_id,
+		        COALESCE(MAX(meta->>'title'),'') AS title,
+		        COUNT(*) FILTER (WHERE kind='widget_item_view')::bigint,
+		        COUNT(DISTINCT session_hash) FILTER (WHERE kind='widget_item_view')::bigint,
+		        COUNT(*) FILTER (WHERE kind='widget_click')::bigint,
+		        COUNT(*) FILTER (WHERE kind='widget_item_engage')::bigint,
+		        COALESCE(ROUND(AVG(CASE
+		          WHEN kind='widget_item_engage' AND meta->>'dwellMs' ~ '^[0-9]+$'
+		          THEN ((meta->>'dwellMs')::numeric)/1000 END)),0)::bigint
+		 FROM events
+		 WHERE expo_id=$1
+		   AND occurred_at > now() - interval '24 hours'
+		   AND kind IN ('widget_item_view','widget_item_engage','widget_click')
+		 GROUP BY item_id
+		 ORDER BY 3 DESC, 5 DESC
+		 LIMIT $2`, expoID, limit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []WidgetRank
+	for rows.Next() {
+		var row WidgetRank
+		if err := rows.Scan(&row.ItemID, &row.Title, &row.Views, &row.Uniques, &row.Clicks, &row.Engaged, &row.AvgDwellS); err != nil {
+			return nil, err
+		}
+		out = append(out, row)
+	}
+	return out, rows.Err()
+}
+
+type RecentVisitor struct {
+	VisitorID   string
+	NetworkID   string
+	Device      string
+	OS          string
+	Browser     string
+	Source      string
+	FirstAction string
+	LastAction  string
+	Events      int64
+	LastSeen    time.Time
+	Live        bool
+}
+
+func (r *AnalyticsRepo) RecentVisitors(ctx context.Context, expoID string, limit int) ([]RecentVisitor, error) {
+	rows, err := r.Pool.Query(ctx,
+		`SELECT UPPER(encode(substring(session_hash from 1 for 4),'hex')) AS visitor_id,
+		        COALESCE(UPPER(encode(substring(network_hash from 1 for 3),'hex')),'—') AS network_id,
+		        MAX(device_type), MAX(os_family), MAX(browser_family), MAX(source),
+		        (array_agg(kind ORDER BY occurred_at))[1],
+		        (array_agg(kind ORDER BY occurred_at DESC))[1],
+		        COUNT(*)::bigint, MAX(occurred_at),
+		        MAX(occurred_at) > now() - interval '5 minutes'
+		 FROM events
+		 WHERE expo_id=$1 AND occurred_at > now() - interval '24 hours'
+		 GROUP BY session_hash, network_hash
+		 ORDER BY MAX(occurred_at) DESC
+		 LIMIT $2`, expoID, limit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []RecentVisitor
+	for rows.Next() {
+		var row RecentVisitor
+		if err := rows.Scan(&row.VisitorID, &row.NetworkID, &row.Device, &row.OS, &row.Browser, &row.Source,
+			&row.FirstAction, &row.LastAction, &row.Events, &row.LastSeen, &row.Live); err != nil {
+			return nil, err
+		}
+		out = append(out, row)
+	}
+	return out, rows.Err()
 }
 
 type BoothRank struct {

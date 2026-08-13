@@ -94,7 +94,7 @@ func (d *Deps) MyJoinExpo(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	src := profiles[0]
-	if _, err := d.DB.Exhibitors.Create(r.Context(), id, sess.UserID, src.Name, src.Slug, src.ContactRole); err != nil {
+	if _, err := d.DB.Exhibitors.Create(r.Context(), id, sess.UserID, src.Name, src.Slug, src.ContactRole, nil); err != nil {
 		d.Log.Error("join expo", "err", err)
 		d.RedirectFlash(w, r, "/my", "Could not join the fair. Please try again.")
 		return
@@ -107,6 +107,10 @@ func (d *Deps) MyJoinExpo(w http.ResponseWriter, r *http.Request) {
 }
 
 func (d *Deps) MyDashboard(w http.ResponseWriter, r *http.Request) {
+	if d.exhibitorNeedsOnboarding(r.Context(), d.Session(r).UserID) {
+		http.Redirect(w, r, "/my/onboarding", http.StatusSeeOther)
+		return
+	}
 	e, err := d.currentExhibitor(r)
 	if err != nil {
 		http.Redirect(w, r, "/my/profile?flash=Please+complete+your+profile", http.StatusSeeOther)
@@ -128,7 +132,9 @@ func (d *Deps) MyDashboard(w http.ResponseWriter, r *http.Request) {
 	if code, status, found, err := d.DB.Venue.BoothForExhibitor(r.Context(), e.ID); err == nil && found {
 		data.BoothCode, data.BoothStatus = code, status
 	}
-	if _, err := d.DB.Payments.SuccessByUser(r.Context(), d.Session(r).UserID, e.ExpoID); err == nil {
+	if e.ApprovedAt != nil {
+		data.Paid = true
+	} else if _, err := d.DB.Payments.SuccessByUser(r.Context(), d.Session(r).UserID, e.ExpoID); err == nil {
 		data.Paid = true
 	}
 	steps := []bool{
@@ -271,6 +277,7 @@ func parseVariants(r *http.Request) []domain.ProductVariant {
 
 type myProfileData struct {
 	E           domain.Exhibitor
+	Paid        bool
 	ContactName string
 	SubcatOpts  []view.Option
 	SubcatSel   string // selected subcategory id as text ("" = none)
@@ -300,7 +307,7 @@ func (d *Deps) MyProfileForm(w http.ResponseWriter, r *http.Request) {
 	if u, userErr := d.DB.Users.ByID(r.Context(), e.UserID); userErr == nil {
 		contactName = u.DisplayName
 	}
-	d.RenderApp(w, r, "my_profile", "Profile", myProfileData{E: e, ContactName: contactName, SubcatOpts: opts, SubcatSel: sel, Images: images})
+	d.RenderApp(w, r, "my_profile", "Profile", myProfileData{E: e, Paid: d.visibilityPaid(r, e), ContactName: contactName, SubcatOpts: opts, SubcatSel: sel, Images: images})
 }
 
 func (d *Deps) MyProfileSubmit(w http.ResponseWriter, r *http.Request) {
@@ -323,8 +330,14 @@ func (d *Deps) MyProfileSubmit(w http.ResponseWriter, r *http.Request) {
 		d.RedirectFlash(w, r, "/my/profile", "Contact person name and role are required")
 		return
 	}
+	cardSlug, validSlug := normalizeCardSlug(r.PostFormValue("slug"))
+	if !validSlug {
+		d.RedirectFlash(w, r, "/my/profile", "Choose a business card link between 3 and 64 letters or numbers")
+		return
+	}
 	upd := db.ProfileUpdate{
 		Name:        name,
+		Slug:        cardSlug,
 		ContactRole: contactRole,
 		Tagline:     strings.TrimSpace(r.PostFormValue("tagline")),
 		Description: strings.TrimSpace(r.PostFormValue("description")),
@@ -360,6 +373,10 @@ func (d *Deps) MyProfileSubmit(w http.ResponseWriter, r *http.Request) {
 		upd.LogoURL = url
 	}
 	if err := d.DB.Exhibitors.UpdateProfile(r.Context(), e.ID, upd); err != nil {
+		if errors.Is(err, db.ErrConflict) {
+			d.RedirectFlash(w, r, "/my/profile", "That business card link is already in use")
+			return
+		}
 		d.Log.Error("update profile", "err", err)
 		http.Error(w, "server error", 500)
 		return
@@ -376,6 +393,7 @@ func (d *Deps) MyProfileSubmit(w http.ResponseWriter, r *http.Request) {
 
 type myProductsData struct {
 	E        domain.Exhibitor
+	Paid     bool
 	Products []domain.Product
 }
 
@@ -389,7 +407,7 @@ func (d *Deps) MyProducts(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		d.Log.Error("list products", "err", err)
 	}
-	d.RenderApp(w, r, "my_products", "Products", myProductsData{E: e, Products: products})
+	d.RenderApp(w, r, "my_products", "Products", myProductsData{E: e, Paid: d.visibilityPaid(r, e), Products: products})
 }
 
 func (d *Deps) MyProductCreate(w http.ResponseWriter, r *http.Request) {
@@ -533,6 +551,7 @@ func (d *Deps) MyProductDelete(w http.ResponseWriter, r *http.Request) {
 
 type myOffersData struct {
 	E      domain.Exhibitor
+	Paid   bool
 	Offers []domain.Offer
 }
 
@@ -546,7 +565,32 @@ func (d *Deps) MyOffers(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		d.Log.Error("list offers", "err", err)
 	}
-	d.RenderApp(w, r, "my_offers", "Offers", myOffersData{E: e, Offers: offers})
+	d.RenderApp(w, r, "my_offers", "Offers", myOffersData{E: e, Paid: d.visibilityPaid(r, e), Offers: offers})
+}
+
+func (d *Deps) visibilityPaid(r *http.Request, e domain.Exhibitor) bool {
+	if e.ApprovedAt != nil {
+		return true
+	}
+	_, err := d.DB.Payments.SuccessByUser(r.Context(), e.UserID, e.ExpoID)
+	return err == nil
+}
+
+func (d *Deps) redirectAfterOfferSave(w http.ResponseWriter, r *http.Request, e domain.Exhibitor, destination string) {
+	active, boost := d.visibilityCheckout(r.Context(), e)
+	if !active && d.exhibitorNeedsOnboarding(r.Context(), e.UserID) {
+		d.RedirectFlash(w, r, "/my/onboarding", "Deal saved — complete your account setup")
+		return
+	}
+	if !active || boost != nil {
+		message := "Deal saved — complete visibility payment to publish"
+		if active {
+			message = "Deal saved — complete your selected promotion payment"
+		}
+		d.RedirectFlash(w, r, "/my/pay?from=deal", message)
+		return
+	}
+	d.RedirectFlash(w, r, destination, "Deal is live in yoInfo")
 }
 
 // offerAccents is the fixed palette an exhibitor can pick for their deal
@@ -599,6 +643,7 @@ type myOfferEditData struct {
 	E       domain.Exhibitor
 	O       domain.Offer
 	Prefill string
+	Boost   *domain.DealBoostOrder
 }
 
 func (d *Deps) MyOfferDetail(w http.ResponseWriter, r *http.Request) {
@@ -613,10 +658,17 @@ func (d *Deps) MyOfferDetail(w http.ResponseWriter, r *http.Request) {
 		http.NotFound(w, r)
 		return
 	}
-	d.RenderApp(w, r, "my_offer_edit", "of.edit_title", myOfferEditData{
-		E: e, O: o,
-		Prefill: offerPrefillJSON(o.Body, o.Details, o.Badge, o.Accent, o.ImageURL),
-	})
+	data := myOfferEditData{E: e, O: o, Prefill: offerPrefillJSON(o.Body, o.Details, o.Badge, o.Accent, o.ImageURL)}
+	if boost, berr := d.DB.DealBoosts.ByOffer(r.Context(), o.ID); berr == nil {
+		if boost.ScheduledFor != nil {
+			if loc, lerr := time.LoadLocation("Africa/Kigali"); lerr == nil {
+				local := boost.ScheduledFor.In(loc)
+				boost.ScheduledFor = &local
+			}
+		}
+		data.Boost = &boost
+	}
+	d.RenderApp(w, r, "my_offer_edit", "of.edit_title", data)
 }
 
 func (d *Deps) MyOfferCreate(w http.ResponseWriter, r *http.Request) {
@@ -640,7 +692,7 @@ func (d *Deps) MyOfferCreate(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "server error", 500)
 		return
 	}
-	d.RedirectFlash(w, r, "/my/offers", "Deal published")
+	d.redirectAfterOfferSave(w, r, e, "/my/offers")
 }
 
 func (d *Deps) MyOfferUpdate(w http.ResponseWriter, r *http.Request) {
@@ -663,7 +715,7 @@ func (d *Deps) MyOfferUpdate(w http.ResponseWriter, r *http.Request) {
 	if err := d.DB.Exhibitors.UpdateOffer(r.Context(), id, e.ID, in); err != nil {
 		d.Log.Error("update offer", "err", err)
 	}
-	d.RedirectFlash(w, r, self, "Saved")
+	d.redirectAfterOfferSave(w, r, e, self)
 }
 
 func (d *Deps) MyOfferDelete(w http.ResponseWriter, r *http.Request) {

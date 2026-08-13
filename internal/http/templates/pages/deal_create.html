@@ -5,11 +5,20 @@
     const saved = JSON.parse(document.getElementById('deal-prefill').textContent || '{}');
     return Object.assign({
       accents: { '': '#b9541f', sunset: '#e85b2a', forest: '#2f7d46', royal: '#2456b8', berry: '#b3266e', gold: '#c98a2d', night: '#1f2733' },
-      boosts: [], prices: {}, subscriber: false,
+      boosts: [], prices: {}, subscriber: false, imgUrl: '', step: 1,
+      pickImg(event) { const file = event.target.files && event.target.files[0]; this.imgUrl = file ? URL.createObjectURL(file) : ''; },
       boostSubtotal() { return this.boosts.reduce((sum, code) => sum + (this.prices[code] || 0), 0); },
       boostDiscount() { return this.subscriber ? Math.floor(this.boostSubtotal() * 0.30) : 0; },
       boostTotal() { return this.boostSubtotal() - this.boostDiscount(); },
-      money(value) { return new Intl.NumberFormat('en-RW').format(value) + ' RWF'; }
+      money(value) { return new Intl.NumberFormat('en-RW').format(value) + ' RWF'; },
+      focusStep() { this.$nextTick(() => { const h = document.getElementById('deal-step-heading'); if (h) { h.scrollIntoView({ behavior: 'smooth', block: 'start' }); h.focus({ preventScroll: true }); } }); },
+      nextStep() {
+        const pane = this.$root.querySelector(`[data-composer-step="${this.step}"]`);
+        const invalid = pane && Array.from(pane.querySelectorAll('input,textarea,select')).find((field) => !field.checkValidity());
+        if (invalid) { invalid.reportValidity(); invalid.focus(); return; }
+        if (this.step < 4) { this.step += 1; this.focusStep(); }
+      },
+      previousStep() { if (this.step > 1) { this.step -= 1; this.focusStep(); } }
     }, saved);
   }
 </script>
@@ -30,12 +39,11 @@
       <h1 class="mt-1 text-3xl font-black leading-tight tracking-tight text-[#2a1a0e] sm:text-4xl">{{ t .Lang "deal.form_h" }}</h1>
       <p class="mt-2 max-w-xl text-sm leading-5 text-[#7b6752] sm:text-[15px]">{{ t .Lang "deal.mobile_sub" }}</p>
 
-      <ol class="mt-4 flex items-center text-[10px] font-bold text-[#8a7358] sm:text-xs" aria-label="{{ t .Lang "deal.progress" }}">
-        <li class="flex items-center gap-1.5 text-[#b9541f]"><span class="grid h-5 w-5 place-items-center rounded-full bg-[#e2763d] text-[9px] text-white">1</span>{{ t .Lang "deal.step1_short" }}</li>
-        <li class="mx-2 h-px min-w-4 flex-1 bg-[#decdb0] sm:mx-3"></li>
-        <li class="flex items-center gap-1.5"><span class="grid h-5 w-5 place-items-center rounded-full border border-[#decdb0] bg-white text-[9px]">2</span>{{ t .Lang "deal.step2_short" }}</li>
-        <li class="mx-2 h-px min-w-4 flex-1 bg-[#decdb0] sm:mx-3"></li>
-        <li class="flex items-center gap-1.5"><span class="grid h-5 w-5 place-items-center rounded-full border border-[#decdb0] bg-white text-[9px]">3</span>{{ t .Lang "deal.step3_short" }}</li>
+      <ol class="mt-5 grid grid-cols-4 gap-2 text-center text-[9px] font-black text-[#9c8767] sm:text-[10px]" aria-label="{{ t .Lang "deal.progress" }}">
+        <li :class="step >= 1 ? 'text-[#b9541f]' : ''"><span class="mx-auto mb-1.5 grid h-7 w-7 place-items-center rounded-full border" :class="step >= 1 ? 'border-[#d96e34] bg-[#d96e34] text-white' : 'border-[#decdb0] bg-white'">1</span>{{ t .Lang "deal.compose_step1" }}</li>
+        <li :class="step >= 2 ? 'text-[#b9541f]' : ''"><span class="mx-auto mb-1.5 grid h-7 w-7 place-items-center rounded-full border" :class="step >= 2 ? 'border-[#d96e34] bg-[#d96e34] text-white' : 'border-[#decdb0] bg-white'">2</span>{{ t .Lang "deal.compose_step2" }}</li>
+        <li :class="step >= 3 ? 'text-[#b9541f]' : ''"><span class="mx-auto mb-1.5 grid h-7 w-7 place-items-center rounded-full border" :class="step >= 3 ? 'border-[#d96e34] bg-[#d96e34] text-white' : 'border-[#decdb0] bg-white'">3</span>{{ t .Lang "deal.compose_step3" }}</li>
+        <li :class="step >= 4 ? 'text-[#b9541f]' : ''"><span class="mx-auto mb-1.5 grid h-7 w-7 place-items-center rounded-full border" :class="step >= 4 ? 'border-[#d96e34] bg-[#d96e34] text-white' : 'border-[#decdb0] bg-white'">4</span>{{ t .Lang "deal.compose_step4" }}</li>
       </ol>
     </section>
 
@@ -43,11 +51,24 @@
     <div class="mt-5 max-w-2xl rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-700" role="alert">{{ t .Lang .Page.Error }}</div>
     {{ end }}
 
-    <div class="mt-5 grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_330px] lg:gap-7">
-      <form method="post" action="/deal" class="rounded-2xl border border-[#eadcc7] bg-white p-4 shadow-[0_12px_38px_rgba(75,45,20,.08)] sm:p-6">
+    <div class="mt-5 grid items-start gap-5 lg:gap-7" :class="step === 2 || step === 4 ? 'lg:grid-cols-[minmax(0,1fr)_330px]' : 'max-w-2xl lg:grid-cols-1'">
+      <form method="post" action="/deal" enctype="multipart/form-data" @submit="if (step < 4) { $event.preventDefault(); nextStep(); }" class="rounded-2xl border border-[#eadcc7] bg-white p-4 shadow-[0_12px_38px_rgba(75,45,20,.08)] sm:p-6">
         <div class="absolute -left-[10000px]" aria-hidden="true"><label>Website<input name="website" tabindex="-1" autocomplete="off" /></label></div>
 
-        <div class="grid gap-4 sm:grid-cols-2">
+        <h2 id="deal-step-heading" tabindex="-1" class="mb-1 text-lg font-black text-[#2a1a0e] outline-none">
+          <span x-show="step === 1">{{ t .Lang "deal.compose_h1" }}</span>
+          <span x-show="step === 2" x-cloak>{{ t .Lang "deal.compose_h2" }}</span>
+          <span x-show="step === 3" x-cloak>{{ t .Lang "deal.compose_h3" }}</span>
+          <span x-show="step === 4" x-cloak>{{ t .Lang "deal.compose_h4" }}</span>
+        </h2>
+        <p class="mb-5 text-xs leading-5 text-[#8a7358]">
+          <span x-show="step === 1">{{ t .Lang "deal.compose_sub1" }}</span>
+          <span x-show="step === 2" x-cloak>{{ t .Lang "deal.compose_sub2" }}</span>
+          <span x-show="step === 3" x-cloak>{{ t .Lang "deal.compose_sub3" }}</span>
+          <span x-show="step === 4" x-cloak>{{ t .Lang "deal.compose_sub4" }}</span>
+        </p>
+
+        <div x-show="step === 1" data-composer-step="1" class="grid gap-4 sm:grid-cols-2">
           <label class="block sm:col-span-2">
             <span class="text-sm font-bold text-[#3b2a1c]">{{ t .Lang "reg.business" }}</span>
             <input name="business" x-model="business" required maxlength="120" autocomplete="organization" placeholder="{{ t .Lang "reg.business_ph" }}"
@@ -59,15 +80,26 @@
             <input name="body" x-model="body" required maxlength="140" placeholder="{{ t .Lang "of.ph" }}"
                    class="mt-1.5 h-11 w-full rounded-xl border-[#decdb0] bg-[#fffdf9] px-4 text-base focus:border-[#d96e34] focus:ring-2 focus:ring-[#d96e34]/20 sm:text-sm" />
           </label>
+        </div>
 
+        <div x-show="step === 2" x-cloak data-composer-step="2" class="grid gap-4 sm:grid-cols-2">
           <label class="block sm:col-span-2">
             <span class="text-sm font-bold text-[#3b2a1c]">{{ t .Lang "of.details" }} <span class="font-normal text-[#9c8767]">({{ t .Lang "reg.optional" }})</span></span>
             <textarea name="details" x-model="details" rows="2" maxlength="800" placeholder="{{ t .Lang "of.details_ph" }}"
                       class="mt-1.5 w-full resize-none rounded-xl border-[#decdb0] bg-[#fffdf9] px-4 py-3 text-base focus:border-[#d96e34] focus:ring-2 focus:ring-[#d96e34]/20 sm:text-sm"></textarea>
           </label>
+
+          <label class="block sm:col-span-2">
+            <span class="text-sm font-bold text-[#3b2a1c]">{{ t .Lang "of.image" }} <span class="font-normal text-[#9c8767]">({{ t .Lang "reg.optional" }})</span></span>
+            <span class="mt-1.5 block rounded-xl border-2 border-dashed border-[#decdb0] bg-[#fffaf5] p-3">
+              <input type="file" name="image" accept="image/jpeg,image/png,image/webp" data-image-kind="banner" data-crop-width="1280" data-crop-height="720" data-crop-aspect="16/9" @change="pickImg"
+                     class="block w-full text-xs text-[#8a7358] file:mr-3 file:rounded-lg file:border-0 file:bg-[#2a1a0e] file:px-4 file:py-2.5 file:text-xs file:font-black file:text-white" />
+              <span class="mt-2 block text-[10px] leading-4 text-[#9c8767]">Choose a photo or use your camera, then crop it before saving.</span>
+            </span>
+          </label>
         </div>
 
-        <details class="group mt-4 rounded-xl border border-[#efc6ac] bg-[#fff6ef]" :open="boosts.length > 0">
+        <details x-show="step === 3" x-cloak data-composer-step="3" class="group rounded-xl border border-[#efc6ac] bg-[#fff6ef]" open>
           <summary class="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-sm font-black text-[#9f431f]">
             <span class="flex items-center gap-2">
               <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/><path d="M12 21a9 9 0 1 0 0-18"/></svg>
@@ -76,8 +108,12 @@
             <svg class="h-4 w-4 transition group-open:rotate-180" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>
           </summary>
           <div class="border-t border-[#efc6ac] px-4 py-4">
+            <div class="mb-4 flex items-start gap-3 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-3">
+              <span class="shrink-0 rounded-full bg-emerald-700 px-2.5 py-1 text-[9px] font-black uppercase tracking-wide text-white">{{ t .Lang "deal.compose_optional" }}</span>
+              <p class="text-xs font-semibold leading-5 text-emerald-900">{{ t .Lang "deal.compose_optional_help" }}</p>
+            </div>
             <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
-              <p class="text-xs leading-5 text-[#7b6752]">{{ t .Lang "deal.boost_pick_priced" }}</p>
+              <p class="text-xs leading-5 text-[#7b6752]">{{ t .Lang "deal.boost_sub" }}</p>
               {{ if .Page.IsSubscriber }}
               <span class="rounded-full bg-emerald-100 px-2.5 py-1 text-[10px] font-black uppercase tracking-wide text-emerald-800">{{ t .Lang "deal.member_price" }}</span>
               {{ else }}
@@ -106,7 +142,7 @@
         </details>
 
         <!-- Secondary styling controls stay out of the main path. -->
-        <details class="group mt-4 rounded-xl border border-[#eadcc7] bg-[#fffaf5]">
+        <details x-show="step === 2" x-cloak class="group mt-4 rounded-xl border border-[#eadcc7] bg-[#fffaf5]">
           <summary class="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-sm font-bold text-[#5f4b38]">
             <span class="flex items-center gap-2">
               <svg class="h-4 w-4 text-[#b9541f]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 3v18M3 12h18"/></svg>
@@ -139,8 +175,18 @@
           </div>
         </details>
 
-        <!-- On phones preview is optional and never blocks the submit action. -->
-        <details class="group mt-3 rounded-xl border border-[#eadcc7] lg:hidden">
+        <div x-show="step === 4" x-cloak data-composer-step="4" class="rounded-xl border border-[#eadcc7] bg-[#fffaf5] p-4">
+          <div class="text-[10px] font-black uppercase tracking-[.14em] text-[#b9541f]">{{ t .Lang "deal.compose_summary" }}</div>
+          <div class="mt-2 text-sm font-black text-[#2a1a0e]" x-text="body"></div>
+          <div class="mt-1 text-xs text-[#7b6752]" x-text="business"></div>
+          <div class="mt-4 flex items-center justify-between gap-3 border-t border-[#eadcc7] pt-3">
+            <span class="text-xs font-bold text-[#7b6752]" x-text="boosts.length ? boosts.length + ' · {{ t .Lang "deal.compose_services" }}' : '{{ t .Lang "deal.compose_free" }}'"></span>
+            <strong x-show="boosts.length" class="text-sm text-[#b9541f]" x-text="money(boostTotal())"></strong>
+          </div>
+        </div>
+
+        <!-- On phones the final review includes the exact card being published. -->
+        <details x-show="step === 4" x-cloak class="group mt-3 rounded-xl border border-[#eadcc7] lg:hidden" open>
           <summary class="flex cursor-pointer list-none items-center justify-between px-4 py-3 text-sm font-bold text-[#5f4b38]">
             <span>{{ t .Lang "deal.preview_link" }}</span>
             <svg class="h-4 w-4 transition group-open:rotate-180" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>
@@ -150,14 +196,20 @@
           </div>
         </details>
 
-        <button class="mt-4 flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#d96e34] px-5 font-black text-white shadow-[0_9px_22px_rgba(217,110,52,.22)] transition hover:bg-[#b9541f] focus:outline-none focus:ring-4 focus:ring-[#d96e34]/20">
-          <span x-text="boosts.length ? '{{ t .Lang "deal.continue_payment" }} · ' + money(boostTotal()) : '{{ t .Lang "deal.continue_cta" }}'"></span>
-          <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
-        </button>
-        <p class="mt-2.5 text-center text-[11px] leading-4 text-[#8a7358]" x-text="boosts.length ? '{{ t .Lang "deal.price_saved" }}' : '{{ t .Lang "deal.save_note" }}'"></p>
+        <div class="mt-5 flex items-center gap-2 border-t border-[#eadcc7] pt-4">
+          <a href="/" class="inline-flex h-11 items-center justify-center rounded-xl px-3 text-xs font-black text-[#7b6752] hover:bg-[#fff6ef]">{{ t .Lang "deal.compose_home" }}</a>
+          <button x-show="step > 1" x-cloak type="button" @click="previousStep" class="inline-flex h-11 items-center justify-center rounded-xl border border-[#decdb0] bg-white px-4 text-sm font-black text-[#5f4b38] hover:bg-[#fffaf5]">← {{ t .Lang "deal.compose_back" }}</button>
+          <button x-show="step < 4" type="button" @click="nextStep" class="ml-auto flex h-11 min-w-32 items-center justify-center gap-2 rounded-xl bg-[#d96e34] px-5 text-sm font-black text-white shadow-[0_9px_22px_rgba(217,110,52,.18)] hover:bg-[#b9541f]">
+            <span x-show="step !== 3 || boosts.length">{{ t .Lang "deal.compose_next" }}</span><span x-show="step === 3 && !boosts.length" x-cloak>{{ t .Lang "deal.compose_skip" }}</span> <span aria-hidden="true">→</span>
+          </button>
+          <button x-show="step === 4" x-cloak type="submit" class="ml-auto flex h-12 min-w-40 items-center justify-center gap-2 rounded-xl bg-[#d96e34] px-5 font-black text-white shadow-[0_9px_22px_rgba(217,110,52,.22)] transition hover:bg-[#b9541f] focus:outline-none focus:ring-4 focus:ring-[#d96e34]/20">
+            <span x-text="boosts.length ? '{{ t .Lang "deal.continue_payment" }} · ' + money(boostTotal()) : '{{ t .Lang "deal.continue_cta" }}'"></span>
+            <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
+          </button>
+        </div>
       </form>
 
-      <aside class="sticky top-5 hidden lg:block">
+      <aside x-show="step === 2 || step === 4" x-cloak class="sticky top-5 hidden lg:block">
         <div class="mb-2 flex items-center justify-between">
           <span class="text-[10px] font-black uppercase tracking-[.15em] text-[#9c8767]">{{ t .Lang "of.preview" }}</span>
           <span class="rounded-full bg-emerald-50 px-2 py-1 text-[9px] font-black uppercase tracking-wide text-emerald-700">{{ t .Lang "deal.live_preview" }}</span>
@@ -176,7 +228,9 @@
 {{ end }}
 
 {{ define "deal_live_preview" }}
-<div class="rounded-xl border-l-[5px] bg-[#fffaf5] p-4" :style="`border-left-color:${accents[accent]}`">
+<div class="overflow-hidden rounded-xl border-l-[5px] bg-[#fffaf5]" :style="`border-left-color:${accents[accent]}`">
+  <div x-show="imgUrl" class="relative aspect-video bg-[#f4eadc]"><img :src="imgUrl" alt="" class="absolute inset-0 h-full w-full object-cover" /></div>
+  <div class="p-4">
   <div class="flex items-start justify-between gap-3">
     <span class="text-[10px] font-black uppercase tracking-wider" :style="`color:${accents[accent]}`">{{ t .Lang "of.deal_tag" }}</span>
     <span x-show="badge" x-text="badge" class="rounded-full px-2.5 py-1 text-[10px] font-black uppercase text-white" :style="`background:${accents[accent]}`"></span>
@@ -184,5 +238,6 @@
   <div class="mt-1 font-black leading-snug text-[#2a1a0e]" x-text="body || '{{ t .Lang "of.ph" }}'"></div>
   <p class="mt-1 text-xs leading-5 text-[#8a7358]" x-show="details" x-text="details"></p>
   <div class="mt-3 border-t border-[#eadcc7] pt-3 text-[11px] font-bold text-[#8a7358]" x-text="business || '{{ t .Lang "reg.business" }}'"></div>
+  </div>
 </div>
 {{ end }}

@@ -32,6 +32,8 @@ type DrawCampaign struct {
 	Prize            string
 	PrizeRW          string
 	ShareMessage     string
+	ShareMessageRW   string
+	ShareMessageFR   string
 	StartsAt         time.Time
 	ClosesAt         time.Time
 	DrawAt           time.Time
@@ -43,14 +45,16 @@ type DrawCampaign struct {
 }
 
 const drawCampaignCols = `id, expo_id, title, title_rw, description, description_rw,
-	prize, prize_rw, share_message, starts_at, closes_at, draw_at, status,
+	prize, prize_rw, share_message, share_message_rw, share_message_fr,
+	starts_at, closes_at, draw_at, status,
 	min_verified_tasks, winner_count, created_at, updated_at`
 
 func scanDrawCampaign(row pgx.Row, c *DrawCampaign) error {
 	return row.Scan(&c.ID, &c.ExpoID, &c.Title, &c.TitleRW, &c.Description,
-		&c.DescriptionRW, &c.Prize, &c.PrizeRW, &c.ShareMessage, &c.StartsAt,
-		&c.ClosesAt, &c.DrawAt, &c.Status, &c.MinVerifiedTasks, &c.WinnerCount,
-		&c.CreatedAt, &c.UpdatedAt)
+		&c.DescriptionRW, &c.Prize, &c.PrizeRW, &c.ShareMessage,
+		&c.ShareMessageRW, &c.ShareMessageFR, &c.StartsAt, &c.ClosesAt,
+		&c.DrawAt, &c.Status, &c.MinVerifiedTasks, &c.WinnerCount, &c.CreatedAt,
+		&c.UpdatedAt)
 }
 
 func (r *DrawRepo) PublicCampaign(ctx context.Context, expoID string, now time.Time) (DrawCampaign, error) {
@@ -77,11 +81,13 @@ func (r *DrawRepo) AdminCampaign(ctx context.Context, expoID string) (DrawCampai
 func (r *DrawRepo) UpdateCampaign(ctx context.Context, c DrawCampaign) error {
 	ct, err := r.Pool.Exec(ctx, `UPDATE draw_campaigns SET
 		title=$2, title_rw=$3, description=$4, description_rw=$5,
-		prize=$6, prize_rw=$7, share_message=$8, starts_at=$9, closes_at=$10,
-		draw_at=$11, status=$12, min_verified_tasks=$13, winner_count=$14, updated_at=now()
+		prize=$6, prize_rw=$7, share_message=$8, share_message_rw=$9,
+		share_message_fr=$10, starts_at=$11, closes_at=$12, draw_at=$13,
+		status=$14, min_verified_tasks=$15, winner_count=$16, updated_at=now()
 		WHERE id=$1`, c.ID, c.Title, c.TitleRW, c.Description, c.DescriptionRW,
-		c.Prize, c.PrizeRW, c.ShareMessage, c.StartsAt, c.ClosesAt, c.DrawAt,
-		c.Status, c.MinVerifiedTasks, c.WinnerCount)
+		c.Prize, c.PrizeRW, c.ShareMessage, c.ShareMessageRW, c.ShareMessageFR,
+		c.StartsAt, c.ClosesAt, c.DrawAt, c.Status, c.MinVerifiedTasks,
+		c.WinnerCount)
 	if err == nil && ct.RowsAffected() == 0 {
 		return ErrNotFound
 	}
@@ -401,6 +407,45 @@ func (r *DrawRepo) EntryTickets(ctx context.Context, entryID uuid.UUID) ([]strin
 		out = append(out, code)
 	}
 	return out, rows.Err()
+}
+
+// DrawEntryProgress is the visitor-facing, server-backed state between sharing
+// a personal link and receiving a draw ticket. Link opens are intentionally
+// separate from verified referrals: opening a link alone does not qualify an
+// entry until the recipient registers and verifies a unique Mobile Money number.
+type DrawEntryProgress struct {
+	RequiredTasks     int
+	VerifiedTasks     int
+	PendingReviews    int
+	LinkOpens         int
+	VerifiedReferrals int
+	TicketCount       int
+}
+
+func (r *DrawRepo) EntryProgress(ctx context.Context, entryID uuid.UUID) (DrawEntryProgress, error) {
+	var p DrawEntryProgress
+	err := r.Pool.QueryRow(ctx, `
+		SELECT c.min_verified_tasks,
+			(SELECT COUNT(*)::int FROM draw_task_claims cl
+				JOIN draw_tasks t ON t.id=cl.task_id
+				WHERE cl.entry_id=e.id AND cl.status='verified' AND t.is_active),
+			(SELECT COUNT(*)::int FROM draw_task_claims cl
+				JOIN draw_tasks t ON t.id=cl.task_id
+				WHERE cl.entry_id=e.id AND cl.status='pending' AND t.is_active),
+			(SELECT COUNT(DISTINCT h.visitor_hash)::int FROM draw_referral_hits h
+				WHERE h.referrer_entry_id=e.id AND h.visitor_hash <> e.visitor_hash),
+			(SELECT COUNT(*)::int FROM draw_task_claims cl
+				WHERE cl.entry_id=e.id AND cl.status='verified' AND cl.source_entry_id IS NOT NULL),
+			(SELECT COUNT(*)::int FROM draw_tickets tk
+				WHERE tk.entry_id=e.id AND tk.is_active)
+		FROM draw_entries e
+		JOIN draw_campaigns c ON c.id=e.campaign_id
+		WHERE e.id=$1`, entryID).Scan(&p.RequiredTasks, &p.VerifiedTasks,
+		&p.PendingReviews, &p.LinkOpens, &p.VerifiedReferrals, &p.TicketCount)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return p, ErrNotFound
+	}
+	return p, err
 }
 
 func (r *DrawRepo) SubmitEvidence(ctx context.Context, entryID, taskID, campaignID uuid.UUID, evidenceURL string) error {

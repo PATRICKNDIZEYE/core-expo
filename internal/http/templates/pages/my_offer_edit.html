@@ -16,6 +16,21 @@
     <p class="text-sm text-slate-muted mt-0.5">{{ t .Lang "of.published" }} {{ .Page.O.CreatedAt.Format "02 Jan 2006" }}{{ if .Page.O.ValidUntil }} · {{ t .Lang "of.valid" }} {{ .Page.O.ValidUntil.Format "02 Jan 2006" }}{{ end }}</p>
   </div>
 
+  {{ if .Page.Boost }}
+  <section class="overflow-hidden rounded-xl border border-fuchsia-100 bg-white shadow-card">
+    <div class="flex flex-wrap items-center justify-between gap-3 bg-fuchsia-50 px-4 py-3">
+      <div><div class="text-[10px] font-black uppercase tracking-wider text-fuchsia-700">Kigali Today promotion</div><div class="text-sm font-black text-fuchsia-950">{{ if eq .Page.Boost.FulfilmentStatus "ready" }}Received and waiting for KT review{{ else if eq .Page.Boost.FulfilmentStatus "scheduled" }}Scheduled by Kigali Today{{ else if eq .Page.Boost.FulfilmentStatus "completed" }}Promotion completed{{ else }}Request {{ .Page.Boost.FulfilmentStatus }}{{ end }}</div></div>
+      <span class="rounded-full bg-white px-3 py-1 text-[10px] font-black uppercase text-fuchsia-800">{{ .Page.Boost.FulfilmentStatus }}</span>
+    </div>
+    <div class="grid gap-3 px-4 py-4 text-xs sm:grid-cols-3">
+      <div><span class="block text-slate-muted">Services</span><strong>{{ range $i, $c := .Page.Boost.Channels }}{{ if $i }} · {{ end }}{{ if eq $c "kt_press" }}KT Press{{ else if eq $c "kt_radio" }}KT Radio{{ else if eq $c "kigali_today" }}Kigali Today{{ else }}Social channels{{ end }}{{ end }}</strong></div>
+      <div><span class="block text-slate-muted">Amount paid</span><strong>{{ rwf .Page.Boost.TotalRWF }} RWF</strong></div>
+      <div><span class="block text-slate-muted">Schedule</span><strong>{{ if .Page.Boost.ScheduledFor }}{{ .Page.Boost.ScheduledFor.Format "02 Jan 2006 · 15:04" }}{{ else }}KT will update this after review{{ end }}</strong></div>
+    </div>
+    {{ if .Page.Boost.PublicationURL }}<div class="border-t border-fuchsia-100 px-4 py-3"><a href="{{ .Page.Boost.PublicationURL }}" target="_blank" rel="noopener" class="text-xs font-black text-emerald-700">Open published promotion ↗</a></div>{{ end }}
+  </section>
+  {{ end }}
+
   <form method="post" action="/my/offers/{{ .Page.O.ID }}" enctype="multipart/form-data"
         x-data="{ o: {{ safeJS .Page.Prefill }},
                   accents: { '': '#b9541f', sunset: '#e85b2a', forest: '#2f7d46', royal: '#2456b8', berry: '#b3266e', gold: '#c98a2d', night: '#1f2733' },

@@ -5,6 +5,7 @@ import (
 	"context"
 	"log/slog"
 	"net/http"
+	"net/url"
 	"strings"
 	"time"
 
@@ -193,7 +194,9 @@ func requireRoleMW(role string) func(http.Handler) http.Handler {
 				return
 			}
 			if s.Role != role {
-				http.Error(w, "forbidden", http.StatusForbidden)
+				// A valid user who follows a stale or wrong-role link should
+				// land safely in their own workspace, never on a raw 403 page.
+				http.Redirect(w, r, sessionHome(s.Role), http.StatusSeeOther)
 				return
 			}
 			next.ServeHTTP(w, r)
@@ -224,11 +227,41 @@ func csrfMW(next http.Handler) http.Handler {
 			tok = r.PostFormValue("csrf")
 		}
 		if tok == "" || tok != s.CSRF {
-			http.Error(w, "csrf failed", http.StatusForbidden)
+			if strings.Contains(r.Header.Get("Accept"), "application/json") {
+				http.Error(w, "csrf failed", http.StatusForbidden)
+				return
+			}
+			// This usually means a form was left open while the browser's
+			// session changed. Reload a same-origin page with a fresh token
+			// instead of showing a technical Forbidden response.
+			http.Redirect(w, r, safeSessionReturn(r, s.Role), http.StatusSeeOther)
 			return
 		}
 		next.ServeHTTP(w, r)
 	})
+}
+
+func sessionHome(role string) string {
+	switch role {
+	case domain.RoleAdmin:
+		return "/admin"
+	case domain.RoleKT:
+		return "/kt"
+	default:
+		return "/my"
+	}
+}
+
+func safeSessionReturn(r *http.Request, role string) string {
+	ref, err := url.Parse(r.Referer())
+	if err != nil || ref.Host != r.Host || !strings.HasPrefix(ref.Path, "/") || strings.HasPrefix(ref.Path, "//") {
+		return sessionHome(role)
+	}
+	target := ref.EscapedPath()
+	if ref.RawQuery != "" {
+		target += "?" + ref.RawQuery
+	}
+	return target
 }
 
 // ---------- Cache-Control for public GETs ----------
@@ -254,6 +287,10 @@ func expoCtxMW(expos *db.ExpoRepo, notFound http.HandlerFunc) func(http.Handler)
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			id := chi.URLParam(r, "expo")
+			if id != panelExpoID {
+				notFound(w, r)
+				return
+			}
 			e, err := expos.ByID(r.Context(), id)
 			if err != nil || !e.Active {
 				notFound(w, r)
@@ -270,9 +307,7 @@ func expoCtxMW(expos *db.ExpoRepo, notFound http.HandlerFunc) func(http.Handler)
 	}
 }
 
-// The authenticated console is intentionally RITF-only for now. Public
-// AgriShow pages and data remain intact, but a stale switcher cookie must never
-// move an organiser or exhibitor into the dormant fair by surprise.
+// The authenticated console and public site are RITF-only.
 const panelExpoID = "ritf"
 
 // adminExpoMW pins every admin page to RITF.

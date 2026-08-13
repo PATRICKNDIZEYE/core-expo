@@ -1,10 +1,10 @@
 {{/* Favicon + PWA head links. Include once inside every layout's <head>. */}}
 {{ define "favicons" }}
-<link rel="icon" type="image/png" sizes="32x32" href="/static/img/favicon/favicon-32x32.png" />
-<link rel="icon" type="image/png" sizes="16x16" href="/static/img/favicon/favicon-16x16.png" />
-<link rel="shortcut icon" href="/static/img/favicon/favicon.ico" />
-<link rel="apple-touch-icon" sizes="180x180" href="/static/img/favicon/apple-touch-icon.png" />
-<link rel="manifest" href="/static/site.webmanifest" />
+<link rel="icon" type="image/png" sizes="32x32" href="/static/img/favicon/favicon-32x32.png?v=ritf-2026" />
+<link rel="icon" type="image/png" sizes="16x16" href="/static/img/favicon/favicon-16x16.png?v=ritf-2026" />
+<link rel="shortcut icon" href="/static/img/favicon/favicon.ico?v=ritf-2026" />
+<link rel="apple-touch-icon" sizes="180x180" href="/static/img/favicon/apple-touch-icon.png?v=ritf-2026" />
+<link rel="manifest" href="/static/site.webmanifest?v=ritf-2026" />
 {{ end }}
 
 {{/* Organiser + partner lockups using the official logos in /static/img. For light backgrounds. */}}
@@ -24,6 +24,16 @@
       <div class="text-[10px] uppercase tracking-widest text-slate-muted font-bold">{{ t .Lang "org.with" }}</div>
       <div class="text-sm font-extrabold text-slate-ink">{{ t .Lang "org.minicom" }}</div>
       <div class="text-[11px] text-slate-muted">{{ t .Lang "org.minicom_sub" }}</div>
+    </div>
+  </div>
+  <div class="flex items-center gap-3">
+    <span class="inline-flex items-center justify-center rounded-md border border-slate-soft bg-white px-2 py-1.5">
+      <img src="/static/img/kigali-today.webp" alt="Kigali Today" class="h-11 w-auto object-contain" loading="lazy" />
+    </span>
+    <div class="leading-tight">
+      <div class="text-[10px] uppercase tracking-widest text-slate-muted font-bold">Media partner</div>
+      <div class="text-sm font-extrabold text-slate-ink">Kigali Today</div>
+      <div class="text-[11px] text-slate-muted">Expo Rwanda 2026 coverage</div>
     </div>
   </div>
 </div>

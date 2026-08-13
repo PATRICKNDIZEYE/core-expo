@@ -1,0 +1,184 @@
+{{ define "content" }}
+<section>
+  <nav class="mb-5 flex min-h-11 items-center justify-between gap-3" aria-label="{{ t .Lang "ob.flow_navigation" }}">
+    {{ if and (not .Page.Paid) (gt .Page.Step 1) }}
+      <a href="/my/onboarding?step={{ sub .Page.Step 1 }}" class="inline-flex min-h-11 items-center gap-2 rounded-xl border border-line bg-white px-4 py-2 text-sm font-extrabold text-ink shadow-sm hover:border-brand-500"><span aria-hidden="true">←</span>{{ t .Lang "ob.back" }}</a>
+    {{ else }}<span></span>{{ end }}
+    <a href="/ritf" class="inline-flex min-h-11 items-center gap-2 rounded-xl border border-line bg-white px-4 py-2 text-sm font-extrabold text-ink shadow-sm hover:border-brand-500"><svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 11 9-8 9 8"/><path d="M5 10v10h14V10M9 20v-6h6v6"/></svg>{{ t .Lang "nav.home" }}</a>
+  </nav>
+  <div class="mb-6">
+    <p class="text-xs font-black uppercase tracking-[.2em] text-brand-600">{{ t .Lang "ob.kicker" }}</p>
+    <h1 class="mt-2 text-2xl font-black leading-tight sm:text-4xl">{{ if .Page.Paid }}{{ t .Lang "ob.done_h" }}{{ else }}{{ t .Lang "ob.welcome" }}{{ end }}</h1>
+    <p class="mt-2 max-w-2xl text-sm font-medium leading-6 text-muted sm:text-base">{{ if .Page.Paid }}{{ t .Lang "ob.done_sub" }}{{ else }}{{ t .Lang "ob.welcome_sub" }}{{ end }}</p>
+  </div>
+
+  <div class="mb-6 rounded-2xl border border-line bg-white p-4 shadow-card sm:p-5">
+    <div class="mb-3 flex items-center justify-between text-xs font-bold text-muted">
+      <span>{{ t .Lang "ob.progress" }}</span><span>{{ .Page.Progress }}%</span>
+    </div>
+    <div class="h-2 overflow-hidden rounded-full bg-line"><div class="h-full rounded-full bg-brand-500 transition-all" style="width:{{ .Page.Progress }}%"></div></div>
+    <ol class="mt-4 grid grid-cols-5 gap-1" aria-label="{{ t .Lang "ob.progress" }}">
+      {{ range .Page.Steps }}
+        <li class="min-w-0 text-center">
+          {{ if and (not $.Page.Paid) (le .Number $.Page.FurthestStep) (ne .Number $.Page.Step) }}<a href="/my/onboarding?step={{ .Number }}" aria-label="{{ t $.Lang .Key }}" class="mx-auto flex h-8 w-8 items-center justify-center rounded-full bg-success text-xs font-black text-white hover:ring-4 hover:ring-green-100">{{ if lt .Number $.Page.FurthestStep }}✓{{ else }}{{ .Number }}{{ end }}</a>{{ else }}<span class="mx-auto flex h-8 w-8 items-center justify-center rounded-full text-xs font-black {{ if $.Page.Paid }}bg-success text-white{{ else if eq .Number $.Page.Step }}bg-brand-500 text-white ring-4 ring-brand-100{{ else if lt .Number $.Page.FurthestStep }}bg-success text-white{{ else }}bg-cream text-muted{{ end }}">{{ if or (and (lt .Number $.Page.FurthestStep) (ne .Number $.Page.Step)) $.Page.Paid }}✓{{ else }}{{ .Number }}{{ end }}</span>{{ end }}
+          <span class="mt-2 hidden text-[10px] font-bold leading-tight text-muted sm:block">{{ t $.Lang .Key }}</span>
+        </li>
+      {{ end }}
+    </ol>
+  </div>
+
+  {{ if .Page.Paid }}
+    <div class="rounded-3xl border border-green-200 bg-white p-6 text-center shadow-card sm:p-10">
+      <div class="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-green-100 text-3xl text-success">✓</div>
+      <h2 class="mt-5 text-2xl font-black">{{ t .Lang "ob.done_h" }}</h2>
+      <p class="mx-auto mt-2 max-w-lg text-sm leading-6 text-muted">{{ t .Lang "ob.done_sub" }}</p>
+      <div class="mt-6 flex flex-col justify-center gap-3 sm:flex-row"><a href="/my" class="inline-flex min-h-12 w-full items-center justify-center rounded-xl bg-ink px-6 py-3 text-sm font-extrabold text-white sm:w-auto">{{ t .Lang "ob.dashboard" }}</a><a href="/ritf" class="inline-flex min-h-12 w-full items-center justify-center rounded-xl border border-line bg-white px-6 py-3 text-sm font-extrabold text-ink sm:w-auto">{{ t .Lang "nav.home" }}</a></div>
+    </div>
+
+  {{ else if eq .Page.Step 1 }}
+    <div class="rounded-3xl border border-line bg-white p-5 shadow-card sm:p-8">
+      <div class="mb-6"><span class="text-xs font-black text-brand-600">1 / 5</span><h2 class="mt-1 text-xl font-black sm:text-2xl">{{ t .Lang "ob.contact_h" }}</h2><p class="mt-2 text-sm leading-6 text-muted">{{ t .Lang "ob.contact_sub" }}</p></div>
+      <form method="post" action="/my/onboarding/contact" class="space-y-5">
+        <input type="hidden" name="csrf" value="{{ .CSRF }}" />
+        <label class="block"><span class="mb-2 block text-sm font-bold">{{ t .Lang "ob.contact_name" }}</span><input name="contact_name" value="{{ .Page.ContactName }}" required autocomplete="name" class="min-h-12 w-full rounded-xl border-line px-4 focus:border-brand-500 focus:ring-brand-500" placeholder="Jean Uwimana" /></label>
+        <label class="block"><span class="mb-2 block text-sm font-bold">{{ t .Lang "pf.contact_role" }}</span><input name="contact_role" value="{{ .Page.E.ContactRole }}" required class="min-h-12 w-full rounded-xl border-line px-4 focus:border-brand-500 focus:ring-brand-500" placeholder="Manager" /></label>
+        <label class="block"><span class="mb-2 block text-sm font-bold">{{ t .Lang "pf.phone" }}</span><input name="phone" value="{{ .Page.E.Phone }}" required inputmode="tel" autocomplete="tel" class="min-h-12 w-full rounded-xl border-line px-4 focus:border-brand-500 focus:ring-brand-500" placeholder="0788 123 456" /><span class="mt-2 block text-xs text-muted">{{ t .Lang "ob.phone_help" }}</span></label>
+        <button class="min-h-14 w-full rounded-xl bg-brand-600 px-5 py-3 text-base font-black text-white hover:bg-brand-700" type="submit">{{ t .Lang "ob.continue" }} →</button>
+      </form>
+    </div>
+
+  {{ else if eq .Page.Step 2 }}
+    <div class="rounded-3xl border border-line bg-white p-5 shadow-card sm:p-8">
+      <div class="mb-6"><span class="text-xs font-black text-brand-600">2 / 5</span><h2 class="mt-1 text-xl font-black sm:text-2xl">{{ t .Lang "ob.business_h" }}</h2><p class="mt-2 text-sm leading-6 text-muted">{{ t .Lang "ob.business_sub" }}</p></div>
+      <form method="post" action="/my/onboarding/business" class="space-y-5">
+        <input type="hidden" name="csrf" value="{{ .CSRF }}" />
+        <label class="block"><span class="mb-2 block text-sm font-bold">{{ t .Lang "pf.name" }}</span><input name="name" value="{{ .Page.E.Name }}" required class="min-h-12 w-full rounded-xl border-line px-4 focus:border-brand-500 focus:ring-brand-500" /></label>
+        <label class="block"><span class="mb-2 block text-sm font-bold">{{ t .Lang "pf.tagline" }} <em class="font-medium text-muted">({{ t .Lang "ob.optional" }})</em></span><input name="tagline" value="{{ .Page.E.Tagline }}" class="min-h-12 w-full rounded-xl border-line px-4 focus:border-brand-500 focus:ring-brand-500" placeholder="{{ t .Lang "pf.tagline_ph" }}" /></label>
+        <label class="block"><span class="mb-2 block text-sm font-bold">{{ t .Lang "pf.desc" }}</span><textarea name="description" required rows="4" class="w-full rounded-xl border-line px-4 focus:border-brand-500 focus:ring-brand-500" placeholder="{{ t .Lang "ob.desc_help" }}">{{ .Page.E.Description }}</textarea></label>
+        <label class="block"><span class="mb-2 block text-sm font-bold">{{ t .Lang "pf.location" }}</span><input name="location" value="{{ .Page.E.Location }}" required class="min-h-12 w-full rounded-xl border-line px-4 focus:border-brand-500 focus:ring-brand-500" placeholder="Kigali, Rwanda" /></label>
+        <label class="block"><span class="mb-2 block text-sm font-bold">{{ t .Lang "pf.zone" }}</span><select name="subcategory_id" required class="min-h-12 w-full rounded-xl border-line px-4 focus:border-brand-500 focus:ring-brand-500"><option value="">{{ t .Lang "ob.choose_category" }}</option>{{ range .Page.SubcatOpts }}<option value="{{ .Value }}" {{ if eq .Value $.Page.SubcatSel }}selected{{ end }}>{{ .Label }}</option>{{ end }}</select></label>
+        <button class="min-h-14 w-full rounded-xl bg-brand-600 px-5 py-3 text-base font-black text-white hover:bg-brand-700" type="submit">{{ t .Lang "ob.continue" }} →</button>
+      </form>
+    </div>
+
+  {{ else if eq .Page.Step 3 }}
+    <div class="rounded-3xl border border-line bg-white p-5 shadow-card sm:p-8">
+      <div class="mb-6"><span class="text-xs font-black text-brand-600">3 / 5</span><h2 class="mt-1 text-xl font-black sm:text-2xl">{{ t .Lang "ob.logo_h" }}</h2><p class="mt-2 text-sm leading-6 text-muted">{{ t .Lang "ob.logo_sub" }}</p></div>
+      <form method="post" action="/my/onboarding/logo" enctype="multipart/form-data" class="space-y-5"
+            x-data="{ready:false,busy:false}"
+            @change="if($event.target.name==='logo') ready=$event.target.files.length>0"
+            @keydown.enter.prevent="if(ready&&!busy){busy=true;$el.requestSubmit()}"
+            @submit="busy=true">
+        <input type="hidden" name="csrf" value="{{ .CSRF }}" />
+        <label class="flex min-h-44 cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed border-line bg-cream p-6 text-center hover:border-brand-500">
+          <span class="text-4xl">＋</span><span class="mt-2 text-sm font-black">{{ t .Lang "ob.choose_logo" }}</span><span class="mt-1 text-xs text-muted">JPG, PNG, WebP · max 5 MB</span>
+          <input type="file" name="logo" accept="image/jpeg,image/png,image/webp" required class="mt-4 block w-full max-w-xs text-xs" />
+        </label>
+        <button :disabled="!ready || busy" class="min-h-14 w-full rounded-xl bg-brand-600 px-5 py-3 text-base font-black text-white hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-45" type="submit"><span x-show="!busy">{{ t .Lang "ob.upload_continue" }} →</span><span x-show="busy" x-cloak>{{ t .Lang "pay.starting" }}</span></button>
+      </form>
+      <form method="post" action="/my/onboarding/logo/skip" class="mt-3"><input type="hidden" name="csrf" value="{{ .CSRF }}" /><button type="submit" class="min-h-12 w-full rounded-xl px-5 py-3 text-sm font-bold text-muted underline">{{ t .Lang "ob.skip" }}</button></form>
+    </div>
+
+  {{ else if eq .Page.Step 4 }}
+    <div class="rounded-3xl border border-line bg-white p-5 shadow-card sm:p-8">
+      <div class="mb-6"><span class="text-xs font-black text-brand-600">4 / 5</span><h2 class="mt-1 text-xl font-black sm:text-2xl">{{ t .Lang "ob.product_h" }}</h2><p class="mt-2 text-sm leading-6 text-muted">{{ t .Lang "ob.product_sub" }}</p></div>
+      <form method="post" action="/my/onboarding/product" enctype="multipart/form-data" class="space-y-5">
+        <input type="hidden" name="csrf" value="{{ .CSRF }}" />
+        <label class="block"><span class="mb-2 block text-sm font-bold">{{ t .Lang "pr.name" }}</span><input name="name" required class="min-h-12 w-full rounded-xl border-line px-4 focus:border-brand-500 focus:ring-brand-500" placeholder="{{ t .Lang "pr.name_ph" }}" /></label>
+        <label class="block"><span class="mb-2 block text-sm font-bold">{{ t .Lang "pr.price" }} RWF <em class="font-medium text-muted">({{ t .Lang "ob.optional" }})</em></span><input name="price" type="number" min="0" inputmode="numeric" class="min-h-12 w-full rounded-xl border-line px-4 focus:border-brand-500 focus:ring-brand-500" placeholder="15000" /></label>
+        <label class="block"><span class="mb-2 block text-sm font-bold">{{ t .Lang "pr.desc" }} <em class="font-medium text-muted">({{ t .Lang "ob.optional" }})</em></span><textarea name="description" rows="3" class="w-full rounded-xl border-line px-4 focus:border-brand-500 focus:ring-brand-500" placeholder="{{ t .Lang "pr.desc_ph" }}"></textarea></label>
+        <label class="block rounded-2xl border-2 border-dashed border-line bg-cream p-5"><span class="mb-2 block text-sm font-bold">{{ t .Lang "pr.photos" }} <em class="font-medium text-muted">({{ t .Lang "ob.optional" }})</em></span><input type="file" name="images" accept="image/jpeg,image/png,image/webp" multiple class="block w-full text-xs" /></label>
+        <button class="min-h-14 w-full rounded-xl bg-brand-600 px-5 py-3 text-base font-black text-white hover:bg-brand-700" type="submit">{{ t .Lang "ob.continue" }} →</button>
+      </form>
+      <form method="post" action="/my/onboarding/product/skip" class="mt-3"><input type="hidden" name="csrf" value="{{ .CSRF }}" /><button type="submit" class="min-h-12 w-full rounded-xl px-5 py-3 text-sm font-bold text-muted underline">{{ t .Lang "ob.skip" }}</button></form>
+    </div>
+
+  {{ else }}
+    <div class="rounded-3xl border border-line bg-white p-5 shadow-card sm:p-8">
+      <div class="mb-6"><span class="text-xs font-black text-brand-600">5 / 5</span><h2 class="mt-1 text-xl font-black sm:text-2xl">{{ t .Lang "ob.review_h" }}</h2><p class="mt-2 text-sm leading-6 text-muted">{{ t .Lang "ob.review_sub" }}</p></div>
+      <div class="grid gap-3 sm:grid-cols-2">
+        <div class="rounded-2xl bg-cream p-4"><p class="text-xs font-bold uppercase tracking-wider text-muted">{{ t .Lang "pf.name" }}</p><p class="mt-1 font-black">{{ .Page.E.Name }}</p></div>
+        <div class="rounded-2xl bg-cream p-4"><p class="text-xs font-bold uppercase tracking-wider text-muted">{{ t .Lang "pf.phone" }}</p><p class="mt-1 font-black">{{ .Page.E.Phone }}</p></div>
+        <div class="rounded-2xl bg-cream p-4"><p class="text-xs font-bold uppercase tracking-wider text-muted">{{ t .Lang "pf.logo" }}</p><p class="mt-1 font-black">{{ if .Page.E.LogoURL }}✓ {{ t .Lang "ob.added" }}{{ else }}{{ t .Lang "ob.later" }}{{ end }}</p></div>
+        <div class="rounded-2xl bg-cream p-4"><p class="text-xs font-bold uppercase tracking-wider text-muted">{{ t .Lang "ob.products" }}</p><p class="mt-1 font-black">{{ if gt .Page.ProductCount 0 }}{{ .Page.ProductCount }} {{ t .Lang "ob.added" }}{{ else }}{{ t .Lang "ob.later" }}{{ end }}</p></div>
+      </div>
+      <div class="mt-6 rounded-2xl border border-brand-100 bg-brand-50 p-4 sm:p-5">
+        <h3 class="font-black">{{ t .Lang "ob.pay_h" }}</h3><p class="mt-1 text-sm leading-6 text-muted">{{ t .Lang "ob.pay_sub" }}</p>
+        <div class="mt-4 rounded-xl bg-white px-4 py-4 text-sm">
+          <div class="flex items-center gap-3">
+            <span class="flex h-10 w-16 shrink-0 items-center justify-center rounded-lg bg-cream px-2">{{ if eq .Page.Package.Code "starter" }}<img src="/static/img/brand/yoexpo-guide.png" alt="YoExpoGuide" class="max-h-7 w-auto object-contain" />{{ else }}<img src="/static/img/kigali-today.webp" alt="Kigali Today" class="max-h-7 w-auto object-contain" />{{ end }}</span>
+            <div class="min-w-0 flex-1"><strong class="block">{{ .Page.Package.Name }}</strong><span class="mt-0.5 block text-xs text-muted">{{ .Page.Package.Summary }}</span></div>
+            <strong class="shrink-0">RWF {{ .Page.Package.PriceFmt }}</strong>
+          </div>
+          {{ if gt .Page.Package.VATRate 0 }}<div class="mt-3 flex justify-between gap-3 border-t border-line pt-3 text-xs text-muted"><span>{{ t .Lang "pay.vat" }} ({{ .Page.Package.VATRate }}%)</span><strong>RWF {{ .Page.Package.VATFmt }}</strong></div><div class="mt-2 flex justify-between gap-3"><span class="font-black">{{ t .Lang "pay.invoice_total" }}</span><strong>RWF {{ .Page.Package.AmountFmt }}</strong></div>{{ end }}
+        </div>
+      </div>
+      <form method="post" action="/my/onboarding/referral" x-data="registrationCodeLookup($el.dataset.initialCode)" data-initial-code="{{ .Page.ReferralCode }}" class="mt-6">
+        <input type="hidden" name="csrf" value="{{ .CSRF }}" />
+        <label class="block">
+          <span class="mb-2 block text-sm font-bold">{{ t .Lang "ob.agent_label" }}</span>
+          <input name="registration_code" x-model="code" @input="lookup()" inputmode="text" autocomplete="off" autocapitalize="characters" spellcheck="false" pattern="[0-9]{3,}([Ee][Xx][Pp][Oo]2026)?" maxlength="20" placeholder="XXXEXPO2026" :class="{ 'border-emerald-400 ring-2 ring-emerald-100': lookupState==='found', 'border-red-300': lookupState==='missing' }" class="min-h-12 w-full rounded-xl border-line px-4 font-mono text-lg tracking-[.12em] uppercase focus:border-brand-500 focus:ring-brand-500" />
+        </label>
+        <div data-registration-code-status x-cloak x-show="['checking','found','missing','error'].includes(lookupState)" :class="{ 'border-emerald-200 bg-emerald-50 text-emerald-900': lookupState==='found', 'border-red-200 bg-red-50 text-red-800': lookupState==='missing', 'border-line bg-cream text-muted': lookupState==='checking', 'border-amber-200 bg-amber-50 text-amber-900': lookupState==='error' }" class="mt-2 rounded-xl border px-3 py-2 text-xs font-bold" aria-live="polite">
+          <span x-show="lookupState==='checking'" class="inline-flex items-center gap-2"><span class="h-3.5 w-3.5 animate-spin rounded-full border-2 border-brand-200 border-t-brand-600"></span>{{ t .Lang "ob.agent_checking" }}</span>
+          <span x-show="lookupState==='found'" class="inline-flex items-center gap-2"><span class="flex h-5 w-5 items-center justify-center rounded-full bg-emerald-600 text-[10px] text-white">✓</span><strong x-text="name"></strong></span>
+          <span x-show="lookupState==='missing'">{{ t .Lang "ob.agent_not_found" }}</span>
+          <span x-show="lookupState==='error'">{{ t .Lang "ob.agent_lookup_error" }}</span>
+        </div>
+        <div class="mt-5 grid gap-3 sm:grid-cols-2">
+          <button type="submit" name="intent" value="free" class="flex min-h-14 w-full items-center justify-center rounded-xl bg-brand-600 px-5 py-3 text-center text-base font-black text-white hover:bg-brand-700">{{ t .Lang "ob.free_cta" }} →</button>
+          <button type="submit" name="intent" value="business_card" class="flex min-h-14 w-full items-center justify-center rounded-xl border-2 border-brand-600 bg-white px-5 py-3 text-center text-sm font-black text-brand-700 hover:bg-brand-50">{{ t .Lang "ob.pay_cta" }} →</button>
+        </div>
+      </form>
+      <p class="mt-3 text-center text-xs leading-5 text-muted">{{ t .Lang "ob.payment_note" }}</p>
+    </div>
+  {{ end }}
+</section>
+<script>
+  function registrationCodeLookup(initialCode) {
+    return {
+      code: initialCode || '',
+      name: '',
+      lookupState: 'idle',
+      timer: null,
+      init() {
+        if (this.code) this.lookup()
+      },
+      lookup() {
+        clearTimeout(this.timer)
+        this.name = ''
+        const requested = this.code.trim()
+        if (!requested) {
+          this.lookupState = 'idle'
+          return
+        }
+        if (!/^[0-9]{3,}(EXPO2026)?$/i.test(requested)) {
+          this.lookupState = 'typing'
+          return
+        }
+        this.lookupState = 'checking'
+        this.timer = setTimeout(() => this.check(requested), 250)
+      },
+      async check(requested) {
+        try {
+          const response = await fetch('/my/onboarding/referral/lookup?code=' + encodeURIComponent(requested), {
+            headers: { Accept: 'application/json' }
+          })
+          if (this.code.trim().toUpperCase() !== requested.toUpperCase()) return
+          if (!response.ok) {
+            this.lookupState = response.status === 404 ? 'missing' : 'error'
+            return
+          }
+          const data = await response.json()
+          this.name = data.name
+          this.lookupState = 'found'
+        } catch (error) {
+          if (this.code.trim().toUpperCase() === requested.toUpperCase()) {
+            this.lookupState = 'error'
+          }
+        }
+      }
+    }
+  }
+</script>
+{{ end }}

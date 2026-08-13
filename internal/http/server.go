@@ -63,6 +63,11 @@ func (s *Server) Handler() http.Handler {
 		http.Redirect(w, r, "/static/img/favicon/favicon.ico", http.StatusMovedPermanently)
 	})
 
+	// Preserve the printed Edupoto demo QR after that business card was removed.
+	// The QR now opens the Inyange Industries digital business card.
+	r.Get("/edupoto", redirectEdupotoToInyangeCard)
+	r.Head("/edupoto", redirectEdupotoToInyangeCard)
+
 	// Handler groups
 	h := &handlers.Deps{
 		Cfg:    s.Cfg,
@@ -87,11 +92,17 @@ func (s *Server) Handler() http.Handler {
 
 	// Public yoInfo feed: exhibitor deals as JSON for the guide app's reader.
 	r.Get("/api/yoinfo/posts", h.YoInfoPosts)
+	r.Get("/api/widget/config", h.WidgetConfig)
+	r.Get("/api/widget/qr.svg", h.WidgetQR)
+	r.Head("/api/widget/qr.svg", h.WidgetQR)
+	r.Get("/widget", h.WidgetPreview)
+	r.Head("/widget", h.WidgetPreview)
 
 	// Public catalogue API for the guide app: live exhibitor profiles, stand
 	// QR codes, and visitor lead capture.
 	r.Get("/api/exhibitors", h.ApiExhibitors)
 	r.Get("/api/product-of-day", h.ApiProductOfDay)
+	r.Get("/api/packages", h.ApiPackages)
 	r.Post("/api/assistant", h.ApiAssistant)
 	r.Options("/api/assistant", h.ApiAssistantPreflight)
 	r.Get("/api/qr.svg", h.ApiStandQR)
@@ -107,6 +118,7 @@ func (s *Server) Handler() http.Handler {
 		r.Get("/deal", h.DealCreateForm)
 		r.Post("/deal", h.DealCreateSubmit)
 		r.Get("/deal/saved/{token}", h.DealSaved)
+		r.Get("/deal/saved/{token}/checkout", h.DealBoostCheckout)
 		r.Post("/deal/saved/{token}/pay", h.DealBoostPay)
 		r.Get("/deal/saved/{token}/status", h.DealBoostStatus)
 		r.Get("/deal/saved/{token}/return", h.DealBoostReturn)
@@ -118,8 +130,9 @@ func (s *Server) Handler() http.Handler {
 	r.Group(func(r chi.Router) {
 		r.Use(noStoreMW)
 		r.Get("/draw", h.DrawPage)
+		r.Get("/draw/status", h.DrawStatus)
+		r.Post("/draw/name", h.DrawNameLookup)
 		r.Post("/draw/start", h.DrawStart)
-		r.Post("/draw/verify", h.DrawVerify)
 		r.Post("/draw/evidence", h.DrawEvidence)
 		r.Get("/draw/r/{code}", h.DrawReferral)
 	})
@@ -137,6 +150,12 @@ func (s *Server) Handler() http.Handler {
 	// Digital business card "Save contact" download (chrome-less card pages
 	// themselves resolve through the /{expo} wildcard fallback below).
 	r.Get("/vcard/{slug}", h.CardVCF)
+	r.Get("/b/{number}", h.BusinessCardByNumber)
+
+	// Public, read-only table-tent approval. Editing and generation remain in
+	// the authenticated admin workspace.
+	r.Get("/table-tents", h.PublicTableTent)
+	r.Get("/table-tents/pdf", h.PublicTableTentPDF)
 
 	// Public site, scoped to one expo. Static segments (login, my, admin, …)
 	// registered on the root router take precedence over this wildcard.
@@ -182,6 +201,15 @@ func (s *Server) Handler() http.Handler {
 		r.Use(csrfMW)
 		r.Use(myExpoMW(s.DB.Exhibitors, s.DB.Expos))
 		r.Get("/", h.MyDashboard)
+		r.Get("/onboarding", h.MyOnboarding)
+		r.Post("/onboarding/contact", h.MyOnboardingContact)
+		r.Post("/onboarding/business", h.MyOnboardingBusiness)
+		r.Post("/onboarding/logo", h.MyOnboardingLogo)
+		r.Post("/onboarding/logo/skip", h.MyOnboardingLogoSkip)
+		r.Post("/onboarding/product", h.MyOnboardingProduct)
+		r.Post("/onboarding/product/skip", h.MyOnboardingProductSkip)
+		r.Get("/onboarding/referral/lookup", h.MyOnboardingReferralLookup)
+		r.Post("/onboarding/referral", h.MyOnboardingReferral)
 		r.Post("/expo", h.MyExpoSwitch)
 		r.Post("/join", h.MyJoinExpo)
 		r.Get("/profile", h.MyProfileForm)
@@ -212,6 +240,19 @@ func (s *Server) Handler() http.Handler {
 		r.Post("/impersonation/stop", h.StopImpersonating)
 	})
 
+	// Kigali Today operations. This role sees only promotion requests and can
+	// schedule or complete paid media work; it has no organiser privileges.
+	r.Route("/kt", func(r chi.Router) {
+		r.Use(requireRoleMW("kt"))
+		r.Use(csrfMW)
+		r.Use(adminExpoMW(s.DB.Expos))
+		r.Get("/", h.KTDashboard)
+		r.Get("/account", h.KTAccount)
+		r.Post("/account/password", h.MyPasswordChange)
+		r.Post("/widget", h.KTWidgetSave)
+		r.Post("/requests/{id}/status", h.KTRequestStatus)
+	})
+
 	// Admin
 	r.Route("/admin", func(r chi.Router) {
 		r.Use(requireRoleMW("admin"))
@@ -222,11 +263,29 @@ func (s *Server) Handler() http.Handler {
 		r.Get("/settings", h.AdminSettings)
 		r.Post("/settings", h.AdminSettingsSave)
 		r.Get("/exhibitors", h.AdminExhibitors)
+		r.Get("/table-tents", h.AdminBusinessCards)
+		r.Post("/table-tents/generate", h.AdminBusinessCardsGenerate)
+		r.Post("/table-tents/{number}", h.AdminBusinessCardSave)
+		r.Get("/table-tents/pdf", h.AdminBusinessCardsPDF)
+		r.Get("/table-tents/emo-front.png", h.AdminTableTentFrontPreview)
+		r.Get("/table-tents/qr/{number}", h.AdminTableTentQR)
+		// Keep bookmarks from the first release working while the UI uses the
+		// correct product name: these are table tents, not business cards.
+		r.Get("/business-cards", func(w http.ResponseWriter, r *http.Request) {
+			http.Redirect(w, r, "/admin/table-tents", http.StatusMovedPermanently)
+		})
+		r.Post("/business-cards/generate", h.AdminBusinessCardsGenerate)
+		r.Post("/business-cards/{number}", h.AdminBusinessCardSave)
+		r.Get("/business-cards/pdf", h.AdminBusinessCardsPDF)
 		r.Post("/exhibitors/{id}/approve", h.AdminApprove)
 		r.Post("/exhibitors/{id}/revoke", h.AdminRevoke)
 		r.Post("/exhibitors/{id}/assign", h.AdminAssignBooth)
 		r.Post("/exhibitors/{id}/impersonate", h.AdminImpersonate)
+		r.Post("/exhibitors/{id}/delete", h.AdminDeleteExhibitor)
 		r.Get("/payments", h.AdminPayments)
+		r.Get("/registrars", h.AdminRegistrars)
+		r.Post("/registrars", h.AdminRegistrarCreate)
+		r.Post("/registrars/{id}/status", h.AdminRegistrarStatus)
 		r.Get("/boosts", h.AdminBoosts)
 		r.Post("/boosts/{id}/status", h.AdminBoostStatus)
 		r.Get("/booths", h.AdminBooths)
@@ -275,6 +334,7 @@ func (s *Server) Handler() http.Handler {
 
 	// Analytics
 	r.Post("/a/e", h.AnalyticsIngest)
+	r.Options("/a/e", h.AnalyticsPreflight)
 	r.Get("/a/live", h.AnalyticsSSE)
 
 	// Health
@@ -296,6 +356,15 @@ type handlerCtxAdapter struct{}
 func (handlerCtxAdapter) Session(ctx *http.Request) any      { return SessionFromCtx(ctx.Context()) }
 func (handlerCtxAdapter) VisitorID(ctx *http.Request) string { return VisitorIDFromCtx(ctx.Context()) }
 func (handlerCtxAdapter) Expo(ctx *http.Request) any         { return ExpoFromCtx(ctx.Context()) }
+
+// redirectEdupotoToInyangeCard keeps the already-printed demo QR useful.
+func redirectEdupotoToInyangeCard(w http.ResponseWriter, r *http.Request) {
+	target := "/inyange-industries"
+	if r.URL.RawQuery != "" {
+		target += "?" + r.URL.RawQuery
+	}
+	http.Redirect(w, r, target, http.StatusMovedPermanently)
+}
 
 // redirectToRITF sends pre-multi-expo URLs to their /ritf equivalents.
 func redirectToRITF(w http.ResponseWriter, r *http.Request) {
@@ -332,7 +401,11 @@ func withStaticHeaders(h http.Handler) http.Handler {
 		// Fingerprinted assets should live under /static/... with content-hashed
 		// filenames. For now we ship a long browser cache with revalidation to
 		// keep first-paint snappy without stale JS/CSS.
-		if strings.HasSuffix(r.URL.Path, ".css") || strings.HasSuffix(r.URL.Path, ".js") {
+		if strings.HasSuffix(r.URL.Path, "yoinfo-widget.js") {
+			// Partner sites keep one stable embed URL. Revalidate quickly so UX and
+			// measurement fixes reach every publisher without changing their HTML.
+			w.Header().Set("Cache-Control", "public, max-age=60, stale-while-revalidate=300")
+		} else if strings.HasSuffix(r.URL.Path, ".css") || strings.HasSuffix(r.URL.Path, ".js") {
 			w.Header().Set("Cache-Control", "public, max-age=3600, stale-while-revalidate=86400")
 		} else if strings.HasSuffix(r.URL.Path, ".mp4") || strings.HasSuffix(r.URL.Path, ".webm") {
 			// Versioned welcome media is large but immutable. Browsers can retain

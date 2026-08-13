@@ -41,7 +41,7 @@ make migrate
 # 3. Seed baseline data
 make seed
 # Optionally with a demo admin:
-ADMIN_EMAIL=admin@example.com ADMIN_PASSWORD=changeme-8chars make seed
+ADMIN_EMAIL=info@yoguide.africa ADMIN_PASSWORD=changeme-8chars make seed
 
 # 4. Tailwind (optional; a fallback stylesheet ships in the repo)
 make tailwind
@@ -55,8 +55,11 @@ make run
 
 - **Public**: `/`, `/stands`, `/stands/{code}`, `/search`, `/sponsors`, `/live`
 - **Auth**: `GET/POST /login`, `GET/POST /register`, `POST /logout`
+- **Offer publishing**: `GET/POST /deal`, saved draft and promotion checkout
 - **Exhibitor** (auth required): `/my`, `/my/profile`, `/my/products`,
   `/my/offers`, `/my/images`, `/my/analytics`
+- **Kigali Today** (KT role): `/kt` promotion-delivery workspace and
+  `/kt/account` security
 - **Admin** (admin role): `/admin`, `/admin/exhibitors`, `/admin/booths`,
   `/admin/analytics`
 - **Analytics**: `POST /a/e` (ingest, JSON body), `GET /a/live` (SSE, admin only)
@@ -68,6 +71,7 @@ make run
 cmd/
   server/main.go       # entry: config → pool → templates → HTTP → graceful shutdown
   seed/main.go         # populate zones/categories/booths (idempotent)
+  ktuser/main.go       # create or rotate the restricted KT operator
 internal/
   config/              # env loader (+ .env)
   db/                  # pgx pool + hand-written repositories
@@ -115,6 +119,12 @@ db/migrations/         # goose SQL migrations
 | `UPLOAD_DIR`    | `./web/static/uploads`                             | Served under `/static/uploads/…`  |
 | `UPLOAD_MAX_MB` | `6`                                                | Per-image cap                     |
 | `ENV`           | `dev`                                              | Set to `prod` for secure cookies  |
+
+Create or rotate the restricted Kigali Today operator after migrations:
+
+```bash
+KT_EMAIL=info@kigalitoday.com KT_PASSWORD='use-a-strong-password' go run ./cmd/ktuser
+```
 
 ## Roadmap
 

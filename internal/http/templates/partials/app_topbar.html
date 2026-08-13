@@ -61,6 +61,15 @@
                   <svg class="h-4 w-4 text-slate-muted" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M18 17V9M13 17V5M8 17v-3"/></svg>
                   {{ t .Lang "nav.analytics" }}
                 </a>
+              {{ else if eq .User.Role "kt" }}
+                <a href="/kt" class="flex items-center gap-2.5 px-3.5 py-2 text-sm font-semibold text-slate-ink hover:bg-slate-bg hover:text-brand-700">
+                  <svg class="h-4 w-4 text-slate-muted" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M13 2 3 14h9l-1 8 10-12h-9z"/></svg>
+                  Promotion workspace
+                </a>
+                <a href="/kt/account" class="flex items-center gap-2.5 px-3.5 py-2 text-sm font-semibold text-slate-ink hover:bg-slate-bg hover:text-brand-700">
+                  <svg class="h-4 w-4 text-slate-muted" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33"/></svg>
+                  Account security
+                </a>
               {{ else }}
                 <a href="/my" class="flex items-center gap-2.5 px-3.5 py-2 text-sm font-semibold text-slate-ink hover:bg-slate-bg hover:text-brand-700">
                   <svg class="h-4 w-4 text-slate-muted" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>

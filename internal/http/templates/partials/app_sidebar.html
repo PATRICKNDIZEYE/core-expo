@@ -4,7 +4,7 @@
        x-cloak>
   <div class="h-14 flex items-center gap-2 px-4 border-b border-white/10">
     <div class="flex-1">
-      <div class="text-sm font-black text-white leading-none tracking-tight">{{ if .Expo }}{{ .Expo.ShortName }}{{ else }}yoExpo<span class="text-brand-500">Guide</span>{{ end }}</div>
+      <div class="text-sm font-black text-white leading-none tracking-tight">{{ if and .User (eq .User.Role "kt") }}Kigali Today{{ else if .Expo }}{{ .Expo.ShortName }}{{ else }}yoExpo<span class="text-brand-500">Guide</span>{{ end }}</div>
       <div class="text-[10px] uppercase tracking-widest text-slate-400 mt-0.5">{{ t .Lang "app.console" }}</div>
     </div>
     <button @click="open = false" class="lg:hidden text-slate-400 hover:text-white">
@@ -13,7 +13,7 @@
   </div>
 
   <nav class="p-3 space-y-6 overflow-y-auto h-[calc(100vh-3.5rem)]">
-    {{ if and .User (gt (len .Expos) 1) }}
+    {{ if and .User (or (eq .User.Role "admin") (eq .User.Role "exhibitor")) (gt (len .Expos) 1) }}
     <form method="post" action="{{ if eq .User.Role "admin" }}/admin/expo{{ else }}/my/expo{{ end }}" class="px-1">
       <input type="hidden" name="csrf" value="{{ .CSRF }}" />
       <label class="block px-1 text-[10px] uppercase tracking-widest text-slate-500 font-bold">{{ t .Lang "my.switch" }}</label>
@@ -30,7 +30,9 @@
           <div class="px-2 pb-1 text-[10px] uppercase tracking-widest text-slate-500 font-bold">{{ t .Lang "app.sec_org" }}</div>
           {{ template "sidebar_link" (dict "path" "/admin"                "label" (t .Lang "nav.overview")   "current" .Path "icon" "grid") }}
           {{ template "sidebar_link" (dict "path" "/admin/exhibitors"     "label" (t .Lang "nav.exhibitors") "current" .Path "icon" "users") }}
+          {{ template "sidebar_link" (dict "path" "/admin/table-tents" "label" (t .Lang "nav.tabletents") "current" .Path "icon" "qrcode") }}
           {{ template "sidebar_link" (dict "path" "/admin/payments"       "label" (t .Lang "nav.payments")   "current" .Path "icon" "card") }}
+          {{ template "sidebar_link" (dict "path" "/admin/registrars"     "label" "Registration team"        "current" .Path "icon" "users") }}
           {{ template "sidebar_link" (dict "path" "/admin/boosts"         "label" "Deal boosts"               "current" .Path "icon" "zap") }}
           {{ template "sidebar_link" (dict "path" "/admin/booths"         "label" (t .Lang "nav.booths")     "current" .Path "icon" "layout") }}
           {{ template "sidebar_link" (dict "path" "/admin/booths/plan"    "label" (t .Lang "nav.floorplan")  "current" .Path "icon" "map") }}
@@ -51,9 +53,24 @@
           {{ template "sidebar_link" (dict "path" (printf "%s/sponsors" .Base) "label" (t .Lang "nav.sponsors")  "current" .Path "icon" "star") }}
           {{ template "sidebar_link" (dict "path" (printf "%s/live" .Base)     "label" (t .Lang "nav.programme") "current" .Path "icon" "clock") }}
         </div>
+      {{ else if eq .User.Role "kt" }}
+        <div>
+          <div class="px-2 pb-1 text-[10px] uppercase tracking-widest text-slate-500 font-bold">Kigali Today operations</div>
+          {{ template "sidebar_link" (dict "path" "/kt" "label" "Promotion workspace" "current" .Path "icon" "zap") }}
+          {{ template "sidebar_link" (dict "path" "/kt?payment=SUCCESS&fulfilment=ready" "label" "Ready for review" "current" .Path "icon" "news") }}
+          {{ template "sidebar_link" (dict "path" "/kt?payment=SUCCESS&fulfilment=scheduled" "label" "Scheduled" "current" .Path "icon" "clock") }}
+          {{ template "sidebar_link" (dict "path" "/kt?payment=SUCCESS&fulfilment=completed" "label" "Completed" "current" .Path "icon" "star") }}
+          {{ template "sidebar_link" (dict "path" "/kt/account" "label" "Account security" "current" .Path "icon" "cog") }}
+        </div>
+        <div>
+          <div class="px-2 pb-1 text-[10px] uppercase tracking-widest text-slate-500 font-bold">Public experience</div>
+          {{ template "sidebar_link" (dict "path" "/deal" "label" "Publish an offer" "current" .Path "icon" "tag") }}
+          {{ template "sidebar_link" (dict "path" "/ritf" "label" "RITF Expo Hub" "current" .Path "icon" "map") }}
+        </div>
       {{ else }}
         <div>
           <div class="px-2 pb-1 text-[10px] uppercase tracking-widest text-slate-500 font-bold">{{ t .Lang "nav.mystand" }}</div>
+
           {{ template "sidebar_link" (dict "path" "/my"           "label" (t .Lang "nav.dashboard") "current" .Path "icon" "grid") }}
           {{ template "sidebar_link" (dict "path" "/my/profile"   "label" (t .Lang "nav.profile")   "current" .Path "icon" "user") }}
           {{ template "sidebar_link" (dict "path" "/my/products"  "label" (t .Lang "nav.products")  "current" .Path "icon" "box") }}
@@ -63,11 +80,6 @@
           {{ template "sidebar_link" (dict "path" "/my/analytics" "label" (t .Lang "nav.analytics") "current" .Path "icon" "bar") }}
           {{ template "sidebar_link" (dict "path" "/my/pay"       "label" (t .Lang "nav.payment")   "current" .Path "icon" "card") }}
           {{ template "sidebar_link" (dict "path" "/my/account"   "label" (t .Lang "nav.account")   "current" .Path "icon" "cog") }}
-        </div>
-        <div>
-          <div class="px-2 pb-1 text-[10px] uppercase tracking-widest text-slate-500 font-bold">{{ t .Lang "app.sec_public" }}</div>
-          {{ template "sidebar_link" (dict "path" (printf "%s/stands" .Base) "label" (t .Lang "nav.directory") "current" .Path "icon" "search") }}
-          {{ template "sidebar_link" (dict "path" (printf "%s/live" .Base)   "label" (t .Lang "nav.programme") "current" .Path "icon" "clock") }}
         </div>
       {{ end }}
     {{ end }}

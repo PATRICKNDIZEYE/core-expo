@@ -13,23 +13,30 @@ import (
 const (
 	RoleAdmin     = "admin"
 	RoleExhibitor = "exhibitor"
+	RoleKT        = "kt"
 )
 
 // Expo is one fair hosted on the platform (RITF, AgriShow, …). ID doubles as
 // the URL slug: /{expo}/map. Dates are nil until the organiser announces them.
 type Expo struct {
-	ID           string
-	Name         string
-	ShortName    string
-	Tagline      string
-	Venue        string
-	MapsQuery    string
-	StartsOn     *time.Time
-	EndsOn       *time.Time
-	FeeRWF       int64
-	RefPrefix    string
-	Active       bool
-	DisplayOrder int
+	ID              string
+	Name            string
+	ShortName       string
+	Tagline         string
+	Venue           string
+	MapsQuery       string
+	StartsOn        *time.Time
+	EndsOn          *time.Time
+	FeeRWF          int64
+	RefPrefix       string
+	Active          bool
+	DisplayOrder    int
+	WidgetEnabled   bool
+	WidgetIntroMode string
+	WidgetTargetURL string
+	WidgetLabelRW   string
+	WidgetLabelEN   string
+	WidgetLabelFR   string
 }
 
 type User struct {
@@ -68,23 +75,25 @@ type Session struct {
 	DisplayName string
 }
 
-// Payment is one XentriPay collection attempt for the registration fee.
+// Payment is one collection attempt for a YoExpoGuide visibility package.
 // Status follows the gateway lifecycle: PENDING -> SUCCESS | FAILED.
 type Payment struct {
-	ID          uuid.UUID
-	UserID      uuid.UUID
-	ExpoID      string
-	ExhibitorID *uuid.UUID
-	Amount      int64 // whole RWF
-	Currency    string
-	Method      string // "momo" | "cc"
-	MSISDN      string
-	RefID       string // gateway reference, used for status checks
-	TID         string
-	CustomerRef string // our reference, sent to the gateway
-	Status      string
-	CreatedAt   time.Time
-	UpdatedAt   time.Time
+	ID           uuid.UUID
+	UserID       uuid.UUID
+	ExpoID       string
+	ExhibitorID  *uuid.UUID
+	BoostOrderID *uuid.UUID
+	Amount       int64 // whole RWF
+	PackageCode  string
+	Currency     string
+	Method       string // "momo" | "cc"
+	MSISDN       string
+	RefID        string // gateway reference, used for status checks
+	TID          string
+	CustomerRef  string // our reference, sent to the gateway
+	Status       string
+	CreatedAt    time.Time
+	UpdatedAt    time.Time
 }
 
 type Zone struct {
@@ -126,29 +135,61 @@ type Booth struct {
 }
 
 type Exhibitor struct {
-	ID            uuid.UUID
-	UserID        uuid.UUID
-	ExpoID        string
-	Name          string
-	Slug          string
-	ContactRole   string
-	SubcategoryID *int
-	Tagline       string
-	Description   string
-	LogoURL       string
-	Phone         string
-	Hours         string
-	Location      string
-	Website       string
-	Instagram     string
-	Facebook      string
-	X             string
-	TikTok        string
-	WhatsApp      string
-	ApprovedAt    *time.Time
-	SubmittedAt   time.Time
-	CreatedAt     time.Time
-	UpdatedAt     time.Time
+	ID                   uuid.UUID
+	UserID               uuid.UUID
+	ExpoID               string
+	Name                 string
+	Slug                 string
+	YoInfoBusinessNumber *int
+	ContactRole          string
+	SubcategoryID        *int
+	Tagline              string
+	Description          string
+	LogoURL              string
+	Phone                string
+	Hours                string
+	Location             string
+	Website              string
+	Instagram            string
+	Facebook             string
+	X                    string
+	TikTok               string
+	WhatsApp             string
+	ApprovedAt           *time.Time
+	SubmittedAt          time.Time
+	CreatedAt            time.Time
+	UpdatedAt            time.Time
+}
+
+// OnboardingState persists the exhibitor's guided first-login progress.
+type OnboardingState struct {
+	ExhibitorID         uuid.UUID
+	CurrentStep         int
+	LogoSkipped         bool
+	ProductSkipped      bool
+	SelectedPackageCode string
+	CompletedAt         *time.Time
+	CreatedAt           time.Time
+	UpdatedAt           time.Time
+}
+
+// RegistrationAgent is a field representative who helped an exhibitor
+// register. Code is the public zero-padded form of ID (001, 002, …).
+type RegistrationAgent struct {
+	ID        int64
+	Code      string
+	ExpoID    string
+	Name      string
+	Phone     string
+	Active    bool
+	CreatedAt time.Time
+}
+
+type RegistrationAgentReport struct {
+	RegistrationAgent
+	Registrations int64
+	Paid          int64
+	CollectedRWF  int64
 }
 
 // PublicExhibitor is the joined shape returned to visitors.
@@ -204,14 +245,16 @@ type Offer struct {
 	CreatedAt   time.Time
 }
 
-// DealDraft is a short-lived offer composed before exhibitor registration.
-// It is never part of the public feed; registration claims it into offers.
+// DealDraft is an offer composed before a YoExpoGuide visibility account
+// exists. It remains private until account creation attaches it to an offer
+// and the exhibitor's normal visibility payment has activated the profile.
 type DealDraft struct {
 	Token              uuid.UUID
 	ExpoID             string
 	BusinessName       string
 	Body               string
 	Details            string
+	ImageURL           string
 	Badge              string
 	Accent             string
 	ValidUntil         *time.Time
@@ -241,6 +284,22 @@ type DealBoostOrder struct {
 	CreatedAt        time.Time
 	UpdatedAt        time.Time
 	PaidAt           *time.Time
+	ScheduledFor     *time.Time
+	InternalNote     string
+	PublicationURL   string
+	LastHandledBy    *uuid.UUID
+}
+
+// DealBoostEvent is the immutable operating history of a KT media request.
+type DealBoostEvent struct {
+	ID             int64
+	OrderID        uuid.UUID
+	ActorUserID    *uuid.UUID
+	FromStatus     string
+	ToStatus       string
+	Note           string
+	PublicationURL string
+	CreatedAt      time.Time
 }
 
 // DealBoostPayment is one gateway attempt for a boost order. Orders can be
@@ -286,7 +345,7 @@ type Lead struct {
 }
 
 // PublicOffer is an offer joined with the publishing exhibitor, as exposed on
-// the public yoInfo feed: only approved, paid-up exhibitors appear.
+// the public yoInfo feed: only approved exhibitors appear.
 type PublicOffer struct {
 	ID          int
 	Body        string
@@ -302,6 +361,11 @@ type PublicOffer struct {
 	LogoURL     string
 	ImageURL    string
 	BoothCode   string
+	// Public contact channels, used to reach exhibitors who have no stand to
+	// send a visitor to. Empty for exhibitors who published none.
+	WhatsApp string
+	Phone    string
+	Website  string
 }
 
 // YoInfoNews is organiser-published editorial content in the visitor feed.
@@ -438,4 +502,9 @@ type Event struct {
 	CategoryID  *int
 	Meta        map[string]any
 	OccurredAt  time.Time
+	NetworkHash []byte
+	DeviceType  string
+	OSFamily    string
+	Browser     string
+	Source      string
 }

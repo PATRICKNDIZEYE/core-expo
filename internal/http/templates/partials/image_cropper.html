@@ -1,0 +1,82 @@
+{{ define "image_cropper" }}
+<style>
+  .image-crop-source{position:absolute!important;width:1px!important;height:1px!important;overflow:hidden!important;opacity:0!important;pointer-events:none!important}
+  .image-crop-actions{display:flex;flex-wrap:wrap;align-items:center;gap:.55rem;margin-top:.55rem}
+  .image-crop-picker,.image-crop-camera{display:inline-flex;min-height:2.65rem;align-items:center;justify-content:center;gap:.5rem;border-radius:.7rem;padding:.6rem .9rem;font:800 .78rem/1 Montserrat,system-ui,sans-serif;transition:border-color .18s,background .18s,color .18s,transform .18s;cursor:pointer}
+  .image-crop-picker{border:1px solid #2a1a0e;background:#2a1a0e;color:#fff;box-shadow:0 6px 16px rgba(42,26,14,.16)}
+  .image-crop-picker:hover{background:#49301d;transform:translateY(-1px)}
+  .image-crop-camera{border:1px solid #b3a184;background:#fff;color:#3b2a1c;box-shadow:0 4px 14px rgba(90,60,25,.08)}
+  .image-crop-camera:hover{border-color:rgb(var(--brand-600,202 112 16));color:rgb(var(--brand-700,169 86 11));transform:translateY(-1px)}
+  .image-crop-action-icon{display:block;width:1.15rem;height:1.15rem;flex:none}
+  .image-crop-ready{display:inline-flex;align-items:center;gap:.35rem;color:#26734d;font:700 .72rem/1.25 Montserrat,system-ui,sans-serif}
+  .image-crop-ready::before{content:"✓";display:grid;width:1.1rem;height:1.1rem;place-items:center;border-radius:999px;background:#e4f5eb}
+  #image-crop-modal{position:fixed;inset:0;z-index:100;background:rgba(42,26,14,.86);padding:0}
+  #image-crop-modal[hidden]{display:none}
+  .image-crop-dialog{display:flex;height:100%;width:100%;flex-direction:column;background:#fff}
+  .image-crop-head{display:flex;align-items:flex-start;justify-content:space-between;gap:1rem;border-bottom:1px solid #ecdfc4;padding:1rem}
+  .image-crop-title{margin:0;color:#3b2a1c;font:900 1.05rem/1.3 Montserrat,system-ui,sans-serif}
+  .image-crop-help{max-width:42rem;margin:.3rem 0 0;color:#806d58;font:500 .75rem/1.55 Montserrat,system-ui,sans-serif}
+  .image-crop-progress{display:block;margin-top:.35rem;color:#a9560b;font:800 .68rem/1.3 Montserrat,system-ui,sans-serif;text-transform:uppercase;letter-spacing:.08em}
+  .image-crop-close{display:grid;width:2.5rem;height:2.5rem;flex:none;place-items:center;border:1px solid #ecdfc4;border-radius:999px;background:#fff;color:#806d58;font-size:1.4rem}
+  .image-crop-main{display:flex;min-height:0;flex:1;flex-direction:column;overflow:auto;padding:1rem}
+  .image-crop-stage{display:grid;min-height:0;flex:1;place-items:center;overflow:hidden;border-radius:.75rem;background:#2a1a0e}
+  #image-crop-canvas{display:block;max-width:100%;max-height:58vh;cursor:move;touch-action:none}
+  .image-crop-controls{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:.75rem;margin-top:1rem}
+  .image-crop-rotate{display:inline-flex;height:2.6rem;align-items:center;gap:.4rem;border:1px solid #b3a184;border-radius:.625rem;background:#fff;padding:0 .85rem;color:#3b2a1c;font:700 .75rem/1 Montserrat,system-ui,sans-serif}
+  .image-crop-zoom{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:.55rem;color:#3b2a1c;font:700 .72rem/1 Montserrat,system-ui,sans-serif}
+  .image-crop-zoom input{width:100%;accent-color:#ca7010}
+  .image-crop-foot{display:grid;grid-template-columns:1fr 1fr;gap:.75rem;border-top:1px solid #ecdfc4;background:#fdf8ee;padding:1rem}
+  .image-crop-button{min-height:2.8rem;border-radius:.625rem;padding:.7rem 1rem;font:800 .8rem/1 Montserrat,system-ui,sans-serif}
+  .image-crop-cancel{border:1px solid #b3a184;background:#fff;color:#3b2a1c}
+  .image-crop-use{border:1px solid #ca7010;background:#ca7010;color:#fff;box-shadow:0 7px 18px rgba(130,70,10,.2)}
+  .image-crop-use:disabled{cursor:wait;opacity:.55}
+  @media(min-width:640px){
+    #image-crop-modal{padding:1.25rem}
+    .image-crop-dialog{height:auto;max-height:calc(100vh - 2.5rem);max-width:52rem;margin:auto;border-radius:1rem;box-shadow:0 20px 60px rgba(42,26,14,.35)}
+    .image-crop-head,.image-crop-main,.image-crop-foot{padding-left:1.5rem;padding-right:1.5rem}
+    .image-crop-foot{display:flex;justify-content:flex-end}
+    .image-crop-button{min-width:9rem}
+  }
+</style>
+
+<div id="image-crop-modal" hidden role="dialog" aria-modal="true" aria-labelledby="image-crop-title"
+     data-title="{{ t .Lang "crop.title" }}"
+     data-gallery="{{ t .Lang "crop.gallery" }}"
+     data-camera="{{ t .Lang "crop.camera" }}"
+     data-ready="{{ t .Lang "crop.ready" }}"
+     data-progress="{{ t .Lang "crop.progress" }}"
+     data-error-type="{{ t .Lang "crop.error_type" }}"
+     data-error-open="{{ t .Lang "crop.error_open" }}"
+     data-error-save="{{ t .Lang "crop.error_save" }}">
+  <div class="image-crop-dialog">
+    <div class="image-crop-head">
+      <div>
+        <h2 id="image-crop-title" class="image-crop-title">{{ t .Lang "crop.title" }}</h2>
+        <p class="image-crop-help">{{ t .Lang "crop.help" }}</p>
+        <span id="image-crop-progress" class="image-crop-progress"></span>
+      </div>
+      <button id="image-crop-close" class="image-crop-close" type="button" aria-label="{{ t .Lang "crop.cancel" }}">&times;</button>
+    </div>
+    <div class="image-crop-main">
+      <div class="image-crop-stage">
+        <canvas id="image-crop-canvas" width="960" height="720" aria-label="{{ t .Lang "crop.title" }}"></canvas>
+      </div>
+      <div class="image-crop-controls">
+        <button id="image-crop-rotate" class="image-crop-rotate" type="button" title="{{ t .Lang "crop.rotate" }}">
+          <span aria-hidden="true">↻</span> {{ t .Lang "crop.rotate" }}
+        </button>
+        <label class="image-crop-zoom">
+          <span>{{ t .Lang "crop.zoom" }}</span>
+          <input id="image-crop-zoom" type="range" min="100" max="300" value="100" step="1" />
+          <output id="image-crop-zoom-value">100%</output>
+        </label>
+      </div>
+    </div>
+    <div class="image-crop-foot">
+      <button id="image-crop-cancel" class="image-crop-button image-crop-cancel" type="button">{{ t .Lang "crop.cancel" }}</button>
+      <button id="image-crop-use" class="image-crop-button image-crop-use" type="button">{{ t .Lang "crop.use" }}</button>
+    </div>
+  </div>
+</div>
+<script src="/static/js/image-cropper.js?v=2" defer></script>
+{{ end }}

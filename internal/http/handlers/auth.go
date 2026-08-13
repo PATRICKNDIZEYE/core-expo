@@ -11,6 +11,7 @@ import (
 	"net/http"
 	"net/url"
 	"regexp"
+	"strconv"
 	"strings"
 	"time"
 	"unicode"
@@ -20,7 +21,9 @@ import (
 	"github.com/patrickndizeye/expo-hub/internal/auth"
 	"github.com/patrickndizeye/expo-hub/internal/db"
 	"github.com/patrickndizeye/expo-hub/internal/domain"
+	"github.com/patrickndizeye/expo-hub/internal/http/view"
 	"github.com/patrickndizeye/expo-hub/internal/notify"
+	"github.com/patrickndizeye/expo-hub/internal/payments"
 )
 
 // --- forms shape ---
@@ -32,21 +35,25 @@ type loginPage struct {
 }
 
 type registerPage struct {
-	Email       string
-	DisplayName string
-	ContactRole string
-	Business    string
-	Phone       string
-	Country     string // ISO 3166-1 alpha-2, default RW
-	Channel     string // "email" | "whatsapp"
-	Error       string
-	Expo        string        // selected expo id
-	Expos       []domain.Expo // active fairs for the picker
-	Locked      bool          // fair was pre-selected — hide the other options
-	Booth       string        // plot code being claimed via a map deep-link ("" = none)
-	Countries   []domain.Country
-	DealToken   string
-	Deal        *domain.DealDraft
+	Email                     string
+	DisplayName               string
+	ContactRole               string
+	Business                  string
+	Phone                     string
+	Country                   string // ISO 3166-1 alpha-2, default RW
+	Channel                   string // "email" | "whatsapp"
+	Error                     string
+	Expo                      string        // selected expo id
+	Expos                     []domain.Expo // active fairs for the picker
+	Locked                    bool          // fair was pre-selected — hide the other options
+	Countries                 []domain.Country
+	DealToken                 string
+	Deal                      *domain.DealDraft
+	StandCode                 string
+	BoothOpts                 []view.Option
+	PackageCode               string
+	YoInfoBusinessNumber      string
+	ShowFreeTrialAnnouncement bool
 }
 
 type verifyPage struct {
@@ -279,6 +286,10 @@ func (d *Deps) LoginSubmit(w http.ResponseWriter, r *http.Request) {
 		fail("Something went wrong. Please try again.")
 		return
 	}
+	if u.Role == domain.RoleExhibitor && d.exhibitorNeedsOnboarding(r.Context(), u.ID) {
+		http.Redirect(w, r, "/my/onboarding", http.StatusSeeOther)
+		return
+	}
 	if next != "" && strings.HasPrefix(next, "/") {
 		http.Redirect(w, r, next, http.StatusSeeOther)
 		return
@@ -294,25 +305,54 @@ func (d *Deps) RegisterForm(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	expos, _ := d.DB.Expos.List(r.Context())
-	sel := r.URL.Query().Get("expo")
-	// A valid ?expo= deep-link means the visitor already chose their fair —
-	// show only that one instead of the full picker.
-	locked := d.knownExpo(r.Context(), sel)
-	if !locked {
-		sel = "ritf"
-	}
+	sel := consoleExpoID
 	deal, dealToken := d.dealDraftForRegistration(r.Context(), r.URL.Query().Get("deal"))
 	business := ""
 	if deal != nil {
-		// Anonymous deal creation is a RITF-only acquisition funnel. Locking the
-		// registration to its expo prevents the offer crossing workspaces.
-		sel, locked, business = deal.ExpoID, true, deal.BusinessName
+		business = deal.BusinessName
 	}
+	packageCode := registrationPackage(r.URL.Query().Get("package"))
 	d.RenderWith(w, r, "register", "Register", registerPage{
-		Expo: sel, Expos: expos, Locked: locked, Country: "RW", Countries: domain.Countries, Business: business,
-		Booth: d.availableBoothCode(r.Context(), sel, r.URL.Query().Get("booth")),
-		Deal:  deal, DealToken: dealToken,
+		Expo: sel, Expos: expos, Locked: true, Country: "RW", Countries: domain.Countries, Business: business,
+		Deal: deal, DealToken: dealToken,
+		BoothOpts: d.registrationBoothOptions(r.Context(), sel), PackageCode: packageCode,
+		ShowFreeTrialAnnouncement: true,
 	}, "auth", nil)
+}
+
+func registrationPackage(raw string) string {
+	raw = strings.TrimSpace(raw)
+	if _, ok := payments.RITFPackage(raw); ok {
+		return raw
+	}
+	return "starter"
+}
+
+func parseYoInfoBusinessNumber(raw string) (*int, error) {
+	raw = strings.TrimSpace(raw)
+	if raw == "" {
+		return nil, nil
+	}
+	n, err := strconv.Atoi(raw)
+	if err != nil || len(raw) != 5 || n < 50001 || n > 99999 {
+		return nil, fmt.Errorf("business number must be 50001..99999")
+	}
+	return &n, nil
+}
+
+func (d *Deps) registrationBoothOptions(ctx context.Context, expoID string) []view.Option {
+	booths, err := d.DB.Venue.ListAvailableBooths(ctx, expoID)
+	if err != nil {
+		return nil
+	}
+	opts := make([]view.Option, 0, len(booths))
+	for _, booth := range booths {
+		opts = append(opts, view.Option{
+			Value: booth.Code,
+			Label: fmt.Sprintf("%s · Stand %s", booth.ZoneID, booth.Code),
+		})
+	}
+	return opts
 }
 
 func (d *Deps) dealDraftForRegistration(ctx context.Context, raw string) (*domain.DealDraft, string) {
@@ -327,21 +367,6 @@ func (d *Deps) dealDraftForRegistration(ctx context.Context, raw string) (*domai
 	return &draft, token.String()
 }
 
-// availableBoothCode normalises a deep-linked plot code and returns it only
-// when it names a still-available booth in the given expo — so a stale or
-// bogus ?booth=… never surfaces a misleading claim banner. "" means no claim.
-func (d *Deps) availableBoothCode(ctx context.Context, expoID, raw string) string {
-	code := strings.ToUpper(strings.TrimSpace(raw))
-	if code == "" {
-		return ""
-	}
-	b, err := d.DB.Venue.BoothByCode(ctx, expoID, code)
-	if err != nil || b.Status != "available" {
-		return ""
-	}
-	return code
-}
-
 func (d *Deps) RegisterSubmit(w http.ResponseWriter, r *http.Request) {
 	if err := r.ParseForm(); err != nil {
 		http.Error(w, "bad form", 400)
@@ -354,23 +379,16 @@ func (d *Deps) RegisterSubmit(w http.ResponseWriter, r *http.Request) {
 	phoneRaw := strings.TrimSpace(r.PostFormValue("phone"))
 	country := strings.ToUpper(strings.TrimSpace(r.PostFormValue("country")))
 	pw := r.PostFormValue("password")
-	expoID := r.PostFormValue("expo")
-	locked := r.PostFormValue("locked") == "1"
+	expoID := consoleExpoID
+	locked := true
 	rawDealToken := strings.TrimSpace(r.PostFormValue("deal"))
 	deal, dealToken := d.dealDraftForRegistration(r.Context(), rawDealToken)
-	if deal != nil {
-		expoID, locked = deal.ExpoID, true
-	}
-	if !d.knownExpo(r.Context(), expoID) {
-		expoID = "ritf"
-	}
+	standCode := strings.TrimSpace(r.PostFormValue("stand_code"))
+	packageCode := registrationPackage(r.PostFormValue("package"))
+	businessNumberRaw := strings.TrimSpace(r.PostFormValue("yoinfo_business_number"))
 	if !domain.ValidCountry(country) {
 		country = "RW"
 	}
-	// Plot the visitor deep-linked from the map (re-validated: it may have been
-	// taken between loading the form and submitting it).
-	booth := d.availableBoothCode(r.Context(), expoID, r.PostFormValue("booth"))
-
 	// WhatsApp delivery is disabled for now — codes always go by email.
 	channel := notify.ChannelEmail
 
@@ -379,9 +397,11 @@ func (d *Deps) RegisterSubmit(w http.ResponseWriter, r *http.Request) {
 		d.RenderWith(w, r, "register", "Register", registerPage{
 			Email: email, DisplayName: displayName, ContactRole: contactRole, Business: business,
 			Phone: phoneRaw, Country: country, Channel: channel, Error: msg,
-			Expo: expoID, Expos: expos, Locked: locked, Booth: booth,
+			Expo: expoID, Expos: expos, Locked: locked,
 			Countries: domain.Countries,
 			Deal:      deal, DealToken: dealToken,
+			StandCode: standCode, BoothOpts: d.registrationBoothOptions(r.Context(), expoID),
+			PackageCode: packageCode, YoInfoBusinessNumber: businessNumberRaw,
 		}, "auth", nil)
 	}
 	if rawDealToken != "" && deal == nil {
@@ -409,6 +429,23 @@ func (d *Deps) RegisterSubmit(w http.ResponseWriter, r *http.Request) {
 	if !validPassword(pw) {
 		fail("Password must be at least 8 characters and include a letter and a number.")
 		return
+	}
+	businessNumber, numberErr := parseYoInfoBusinessNumber(businessNumberRaw)
+	if numberErr != nil {
+		fail("Enter a five-digit yoInfo Business Number from 50001 to 99999.")
+		return
+	}
+	if businessNumber != nil {
+		used, err := d.DB.Exhibitors.BusinessNumberInUse(r.Context(), *businessNumber)
+		if err != nil {
+			d.Log.Error("check yoinfo business number", "err", err)
+			fail("Could not check that yoInfo Business Number. Please try again.")
+			return
+		}
+		if used {
+			fail("That yoInfo Business Number is already assigned. Please use another printed number.")
+			return
+		}
 	}
 	// Refuse duplicate emails/phones early with a clean message.
 	if email != "" {
@@ -447,27 +484,59 @@ func (d *Deps) RegisterSubmit(w http.ResponseWriter, r *http.Request) {
 	if slug == "" {
 		slug = slugify(u.ID.String()[:8])
 	}
-	ex, err := d.DB.Exhibitors.Create(r.Context(), expoID, u.ID, business, slug, contactRole)
+	ex, err := d.DB.Exhibitors.Create(r.Context(), expoID, u.ID, business, slug, contactRole, businessNumber)
+	if err != nil {
+		retrySlug := slug + "-" + u.ID.String()[:8]
+		d.Log.Info("retry exhibitor slug", "slug", retrySlug, "err", err)
+		ex, err = d.DB.Exhibitors.Create(r.Context(), expoID, u.ID, business, retrySlug, contactRole, businessNumber)
+	}
 	if err != nil {
 		d.Log.Error("create exhibitor", "err", err)
-		// Best-effort: user account exists but exhibitor row failed. /my will
-		// prompt to complete setup once they verify and log in.
-	} else {
-		if deal != nil {
-			if derr := d.DB.DealDrafts.Claim(r.Context(), deal.Token, ex.ID); derr != nil {
-				d.Log.Error("claim registration deal draft", "draft", deal.Token, "exhibitor", ex.ID, "err", derr)
-			}
+		if cleanupErr := d.DB.Users.Delete(r.Context(), u.ID); cleanupErr != nil {
+			d.Log.Error("rollback incomplete registration", "user", u.ID, "err", cleanupErr)
 		}
-		if booth != "" {
-			// Hold the deep-linked plot for this new profile (status → reserved,
-			// pending an organiser's approval). Best-effort: a lost race just means
-			// no reservation — the plot stays available and an admin can assign it.
-			if _, cerr := d.DB.Venue.ClaimBooth(r.Context(), expoID, booth, ex.ID); cerr != nil {
-				d.Log.Info("register claim booth", "expo", expoID, "booth", booth, "err", cerr)
-			}
+		fail("Could not complete registration. No account was created. Please try again.")
+		return
+	}
+	// Registration already collected this contact number. Carry it into the
+	// stand profile so phone registrants are not asked for the same detail on
+	// their first onboarding screen.
+	if phone != "" {
+		upd := profileUpdateFromExhibitor(ex)
+		upd.Phone = "+" + phone
+		upd.WhatsApp = upd.Phone
+		if err := d.DB.Exhibitors.UpdateProfile(r.Context(), ex.ID, upd); err != nil {
+			d.Log.Error("copy registration phone to exhibitor", "exhibitor", ex.ID, "err", err)
+		} else {
+			ex.Phone = upd.Phone
+			ex.WhatsApp = upd.WhatsApp
 		}
 	}
-
+	if standCode != "" {
+		if err := d.DB.Exhibitors.ClaimAvailableBooth(r.Context(), ex.ID, expoID, standCode); err != nil {
+			d.Log.Info("registration stand unavailable", "stand", standCode, "err", err)
+			if cleanupErr := d.DB.Users.Delete(r.Context(), u.ID); cleanupErr != nil {
+				d.Log.Error("rollback registration after stand conflict", "user", u.ID, "err", cleanupErr)
+			}
+			fail("That stand was just selected by another exhibitor. Choose another available stand.")
+			return
+		}
+	}
+	if deal != nil {
+		if derr := d.DB.DealDrafts.Claim(r.Context(), deal.Token, ex.ID); derr != nil {
+			d.Log.Error("claim registration deal draft", "draft", deal.Token, "exhibitor", ex.ID, "err", derr)
+			if cleanupErr := d.DB.Users.Delete(r.Context(), u.ID); cleanupErr != nil {
+				d.Log.Error("rollback registration after deal claim", "user", u.ID, "err", cleanupErr)
+			}
+			fail("We could not attach your saved offer. Your offer is still safe; please submit registration again.")
+			return
+		}
+	}
+	if _, err := d.DB.Onboarding.State(r.Context(), ex.ID); err != nil {
+		d.Log.Error("create onboarding state", "exhibitor", ex.ID, "err", err)
+	} else if err := d.DB.Onboarding.SetSelectedPackage(r.Context(), ex.ID, packageCode); err != nil {
+		d.Log.Error("save selected package", "exhibitor", ex.ID, "package", packageCode, "err", err)
+	}
 	// Phone-only accounts can't receive an email code — they're verified on
 	// the spot and go straight to their dashboard.
 	if email == "" {
@@ -479,9 +548,9 @@ func (d *Deps) RegisterSubmit(w http.ResponseWriter, r *http.Request) {
 			http.Redirect(w, r, "/login?flash=Account+created.+Please+log+in.", http.StatusSeeOther)
 			return
 		}
-		flash := "/my?flash=Welcome!+Complete+your+profile+to+get+listed."
+		flash := "/my/onboarding?welcome=1"
 		if deal != nil {
-			flash = "/my/offers?flash=Your+deal+was+added.+Complete+your+profile+and+wait+for+approval+to+publish+it."
+			flash = "/my/onboarding?welcome=1&flash=" + url.QueryEscape("Your deal was saved. Finish these steps to publish it.")
 		}
 		http.Redirect(w, r, flash, http.StatusSeeOther)
 		return
@@ -573,7 +642,7 @@ func (d *Deps) VerifySubmit(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, "/login?flash=Verified!+Please+log+in.", http.StatusSeeOther)
 		return
 	}
-	http.Redirect(w, r, "/my?flash=Welcome!+Complete+your+profile+to+get+listed.", http.StatusSeeOther)
+	http.Redirect(w, r, "/my/onboarding?welcome=1", http.StatusSeeOther)
 }
 
 func (d *Deps) VerifyResend(w http.ResponseWriter, r *http.Request) {
@@ -622,8 +691,12 @@ func (d *Deps) Logout(w http.ResponseWriter, r *http.Request) {
 }
 
 func roleHome(role string) string {
-	if role == domain.RoleAdmin {
+	switch role {
+	case domain.RoleAdmin:
 		return "/admin"
+	case domain.RoleKT:
+		return "/kt"
+	default:
+		return "/my"
 	}
-	return "/my"
 }

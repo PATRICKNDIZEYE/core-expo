@@ -1,0 +1,55 @@
+{{ define "onboarding" }}<!doctype html>
+<html lang="{{ .Lang }}">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#3b2a1c" />
+  <title>{{ .Title }} · yoExpoGuide</title>
+  {{ template "favicons" }}
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com?plugins=forms"></script>
+  <script>
+    tailwind.config = { theme: { extend: {
+      colors: { brand: { 50:'#fff8e8', 100:'#fcebc2', 500:'#e78b16', 600:'#ca7010', 700:'#a9560b' }, ink:'#3b2a1c', cream:'#fdf8ee', muted:'#806d58', line:'#eadfc9', success:'#26734d' },
+      fontFamily: { sans:['Montserrat','ui-sans-serif','system-ui','sans-serif'] },
+      boxShadow: { card:'0 16px 50px rgba(83,55,20,.10)' }
+    } } }
+  </script>
+  <style>
+    html,body{font-family:Montserrat,ui-sans-serif,system-ui,sans-serif;background:#fdf8ee;color:#3b2a1c}
+    input,textarea,select{font-size:16px!important}
+    [x-cloak]{display:none!important}
+  </style>
+  <script src="/static/vendor/alpine.js" defer></script>
+</head>
+<body class="min-h-screen bg-cream antialiased">
+  <header class="border-b border-line bg-white">
+    <div class="mx-auto flex max-w-4xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
+      <a href="/my/onboarding" class="flex min-w-0 items-center gap-3">
+        <img src="/static/img/brand/yoexpo-guide.png" class="h-9 w-auto max-w-[150px] object-contain" alt="yoExpoGuide" />
+        <span class="hidden border-l border-line pl-3 text-xs font-extrabold uppercase tracking-[.18em] text-muted sm:block">RITF 2026</span>
+      </a>
+      <div class="flex shrink-0 items-center gap-2">
+        <nav class="flex rounded-full bg-cream p-1 text-xs font-extrabold" aria-label="Language">
+          <a href="{{ index .LangURL "rw" }}" class="rounded-full px-2.5 py-1.5 {{ if eq .Lang "rw" }}bg-ink text-white{{ else }}text-muted{{ end }}">RW</a>
+          <a href="{{ index .LangURL "en" }}" class="rounded-full px-2.5 py-1.5 {{ if eq .Lang "en" }}bg-ink text-white{{ else }}text-muted{{ end }}">EN</a>
+          <a href="{{ index .LangURL "fr" }}" class="rounded-full px-2.5 py-1.5 {{ if eq .Lang "fr" }}bg-ink text-white{{ else }}text-muted{{ end }}">FR</a>
+        </nav>
+        <form method="post" action="/logout">
+          <input type="hidden" name="csrf" value="{{ .CSRF }}" />
+          <button class="rounded-full border border-line px-3 py-2 text-xs font-bold text-muted hover:text-ink" type="submit">{{ t .Lang "nav.logout" }}</button>
+        </form>
+      </div>
+    </div>
+  </header>
+  <main class="mx-auto max-w-4xl px-4 py-6 pb-12 sm:px-6 sm:py-10">
+    {{ if .Flash }}
+      <div class="mb-5 rounded-2xl border border-brand-100 bg-brand-50 px-4 py-3 text-sm font-semibold text-brand-700">{{ t .Lang .Flash }}</div>
+    {{ end }}
+    {{ template "content" . }}
+  </main>
+  {{ template "image_cropper" . }}
+</body>
+</html>{{ end }}

@@ -31,7 +31,7 @@
   {{ if and .ExhibitorName (eq .Status "reserved") }}
     <div class="mt-2 flex items-start gap-2 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
       <svg class="h-4 w-4 shrink-0 mt-px" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 9v4m0 4h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg>
-      <span>Pending self-service claim. Set status to <b>assigned</b> to approve, or clear the exhibitor to release the plot.</span>
+      <span>Legacy or pending map placement. This is not an official stand reservation. Confirm the stand through the separate RITF process before setting it to <b>assigned</b>; otherwise clear the business.</span>
     </div>
   {{ end }}
 </div>

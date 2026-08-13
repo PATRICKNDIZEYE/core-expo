@@ -1,0 +1,10 @@
+{{ define "content" }}
+<main class="min-h-screen bg-slate-deep px-5 py-12 text-white grid place-items-center">
+  <section class="w-full max-w-md rounded-2xl border border-white/15 bg-white/10 p-7 text-center shadow-elev">
+    <div class="text-xs font-black uppercase tracking-[.2em] text-brand-200">yoInfo Business Number</div>
+    <div class="mt-4 font-mono text-4xl font-black tracking-widest">{{ .Page.Number }}</div>
+    <h1 class="mt-6 text-xl font-black">This QR card is ready to be assigned.</h1>
+    <p class="mt-2 text-sm leading-6 text-slate-300">The printed code is permanent and has not expired. Ask the exhibitor or registration team to assign this number.</p>
+  </section>
+</main>
+{{ end }}

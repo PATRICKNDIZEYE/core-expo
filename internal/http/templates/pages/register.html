@@ -1,4 +1,187 @@
 {{ define "content" }}
+{{ if .Page.ShowFreeTrialAnnouncement }}
+<style>
+  .free-letter {
+    width: min(760px, calc(100vw - 28px));
+    max-width: none;
+    max-height: min(760px, calc(100dvh - 28px));
+    margin: auto;
+    padding: 0;
+    overflow: hidden;
+    border: 0;
+    border-radius: 28px;
+    background: #fffaf1;
+    color: #30241b;
+    box-shadow: 0 32px 100px rgba(25, 14, 7, .34);
+  }
+  .free-letter::backdrop { background: rgba(20, 13, 8, .82); backdrop-filter: blur(4px); }
+  .free-letter__shell { display: flex; max-height: min(760px, calc(100dvh - 28px)); flex-direction: column; }
+  .free-letter__header {
+    display: flex; min-height: 60px; flex: 0 0 auto; align-items: center; justify-content: space-between;
+    padding: 10px 24px; border-bottom: 1px solid #eadbc4; background: rgba(255, 250, 241, .96);
+  }
+  .free-letter__brand { display: flex; align-items: center; gap: 13px; }
+  .free-letter__brand img { width: auto; height: 27px; }
+  .free-letter__event { padding-left: 13px; border-left: 1px solid #d9c6a8; color: #7b654d; font-size: 9px; font-weight: 900; letter-spacing: .2em; }
+  .free-letter__close {
+    display: grid; width: 38px; height: 38px; place-items: center; border: 0; border-radius: 50%;
+    background: transparent; color: #5c4937; font-size: 25px; font-weight: 300; cursor: pointer;
+  }
+  .free-letter__close:hover { background: #f1e6d4; }
+  .free-letter__scroll { min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+  .free-letter__content { padding: 32px 40px 28px; }
+  .free-letter__eyebrow { margin: 0; color: #c24e22; font-size: 10px; font-weight: 900; letter-spacing: .19em; text-transform: uppercase; }
+  .free-letter__hero {
+    display: grid; grid-template-columns: minmax(210px, .8fr) minmax(0, 1.25fr); align-items: end; gap: 34px;
+    margin-top: 18px; padding: 24px 0 26px; border-top: 1px solid #dfccb0; border-bottom: 1px solid #dfccb0;
+  }
+  .free-letter__free { color: #df682e; font-size: clamp(68px, 9vw, 100px); font-weight: 950; line-height: .76; letter-spacing: -.075em; }
+  .free-letter__free-sub { max-width: 210px; margin: 13px 0 0; color: #846b51; font-size: 10px; font-weight: 850; line-height: 1.5; letter-spacing: .1em; text-transform: uppercase; }
+  .free-letter__greeting { margin: 0 0 6px; color: #c24e22; font-size: 12px; font-weight: 800; }
+  .free-letter__title { margin: 0; font-size: clamp(28px, 4vw, 38px); font-weight: 950; line-height: 1.03; letter-spacing: -.045em; }
+  .free-letter__body { max-width: 650px; margin: 22px 0 0; color: #6e5945; font-size: 14px; line-height: 1.7; }
+  .free-letter__included { margin-top: 24px; }
+  .free-letter__included-label { margin: 0 0 10px; color: #c24e22; font-size: 9px; font-weight: 900; letter-spacing: .18em; text-transform: uppercase; }
+  .free-letter__benefits { display: grid; grid-template-columns: repeat(3, 1fr); border-top: 1px solid #dfccb0; border-bottom: 1px solid #dfccb0; }
+  .free-letter__benefit { min-width: 0; padding: 14px 15px; }
+  .free-letter__benefit + .free-letter__benefit { border-left: 1px solid #dfccb0; }
+  .free-letter__number { display: block; margin-bottom: 5px; color: #df682e; font: 800 9px/1 monospace; }
+  .free-letter__benefit strong { display: block; font-size: 13px; line-height: 1.3; }
+  .free-letter__optional {
+    display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 22px;
+    margin-top: 22px; padding: 17px 19px; border-radius: 16px; background: #f3e8d7;
+  }
+  .free-letter__optional-label { display: block; margin-bottom: 4px; color: #a94520; font-size: 8px; font-weight: 900; letter-spacing: .17em; text-transform: uppercase; }
+  .free-letter__optional h3 { margin: 0; font-size: 14px; font-weight: 900; line-height: 1.35; }
+  .free-letter__price { text-align: right; white-space: nowrap; }
+  .free-letter__price strong { display: block; color: #c24e22; font-size: 20px; font-weight: 950; }
+  .free-letter__price span { display: block; max-width: 180px; margin-top: 2px; color: #81684f; font-size: 8px; font-weight: 800; line-height: 1.4; letter-spacing: .06em; text-transform: uppercase; white-space: normal; }
+  .free-letter__sign { display: flex; align-items: end; justify-content: space-between; gap: 18px; margin-top: 22px; }
+  .free-letter__sign p { margin: 0; color: #806a54; font-size: 10px; line-height: 1.5; }
+  .free-letter__sign strong { display: block; margin-top: 2px; color: #30241b; font-size: 12px; }
+  .free-letter__contact { color: #b14c26; font-size: 10px; font-weight: 800; text-align: right; text-decoration: none; }
+  .free-letter__action {
+    display: flex; min-height: 68px; flex: 0 0 auto; align-items: center; justify-content: space-between; gap: 20px;
+    padding: 10px 24px 10px 40px; border-top: 1px solid #eadbc4; background: #fff;
+  }
+  .free-letter__ready { margin: 0; font-size: 12px; font-weight: 900; }
+  .free-letter__button {
+    min-height: 46px; border: 0; border-radius: 999px; background: #df682e; padding: 11px 23px;
+    color: #fff; font-size: 12px; font-weight: 900; cursor: pointer; outline: 0; box-shadow: 0 8px 20px rgba(194, 78, 34, .2);
+  }
+  .free-letter__button:hover { background: #c95326; }
+  .free-letter__button:focus {
+    outline: 0 !important;
+    box-shadow: 0 8px 20px rgba(194, 78, 34, .2), 0 0 0 2px rgba(194, 78, 34, .35) !important;
+  }
+  @media (max-width: 600px) {
+    .free-letter { width: calc(100vw - 16px); max-height: calc(100dvh - 16px); border-radius: 22px; }
+    .free-letter__shell { max-height: calc(100dvh - 16px); }
+    .free-letter__header { min-height: 54px; padding: 8px 15px; }
+    .free-letter__brand { gap: 9px; }
+    .free-letter__brand img { height: 23px; }
+    .free-letter__event { padding-left: 9px; font-size: 8px; }
+    .free-letter__content { padding: 21px 20px 20px; }
+    .free-letter__eyebrow { font-size: 8px; line-height: 1.5; }
+    .free-letter__hero { display: block; margin-top: 13px; padding: 18px 0 19px; }
+    .free-letter__free { font-size: clamp(54px, 18vw, 70px); line-height: .8; }
+    .free-letter__free-sub { max-width: none; margin-top: 9px; font-size: 8px; }
+    .free-letter__intro { margin-top: 18px; }
+    .free-letter__greeting { margin-bottom: 4px; font-size: 10px; }
+    .free-letter__title { font-size: 25px; line-height: 1.04; }
+    .free-letter__body { margin-top: 15px; font-size: 12px; line-height: 1.6; }
+    .free-letter__included { margin-top: 18px; }
+    .free-letter__benefit { padding: 11px 7px; }
+    .free-letter__benefit strong { font-size: 10px; }
+    .free-letter__optional { gap: 12px; margin-top: 18px; padding: 14px; border-radius: 13px; }
+    .free-letter__optional h3 { font-size: 11px; }
+    .free-letter__price strong { font-size: 16px; }
+    .free-letter__price span { max-width: 105px; font-size: 7px; }
+    .free-letter__sign { margin-top: 18px; }
+    .free-letter__contact { display: none; }
+    .free-letter__action { min-height: 64px; padding: 9px 12px; }
+    .free-letter__ready { display: none; }
+    .free-letter__button { width: 100%; min-height: 46px; padding: 10px 14px; font-size: 11px; }
+  }
+  .free-letter[data-lang="rw"] .free-letter__free {
+    font-size: clamp(46px, 15vw, 62px);
+    letter-spacing: -.055em;
+  }
+</style>
+<dialog id="free-trial-announcement" data-lang="{{ .Lang }}" aria-labelledby="free-trial-title" aria-describedby="free-trial-summary" class="free-letter">
+  <div class="free-letter__shell">
+    <header class="free-letter__header">
+      <div class="free-letter__brand">
+        <img src="/static/img/brand/yoexpo-guide.png" alt="YoExpoGuide" />
+        <span class="free-letter__event">RITF 2026</span>
+      </div>
+      <button type="button" data-close-announcement aria-label="{{ t .Lang "reg.announcement_close" }}" class="free-letter__close">×</button>
+    </header>
+
+    <div class="free-letter__scroll">
+      <article class="free-letter__content">
+        <p class="free-letter__eyebrow">{{ t .Lang "reg.letter.eyebrow" }}</p>
+
+        <section class="free-letter__hero">
+          <div>
+            <div class="free-letter__free">{{ t .Lang "reg.letter.free" }}</div>
+            <p id="free-trial-summary" class="free-letter__free-sub">{{ t .Lang "reg.letter.free_sub" }}</p>
+          </div>
+          <div class="free-letter__intro">
+            <p class="free-letter__greeting">{{ t .Lang "reg.letter.greeting" }}</p>
+            <h2 id="free-trial-title" class="free-letter__title">{{ t .Lang "reg.letter.headline" }}</h2>
+          </div>
+        </section>
+
+        <p class="free-letter__body">{{ t .Lang "reg.letter.body" }}</p>
+
+        <section class="free-letter__included">
+          <h3 class="free-letter__included-label">{{ t .Lang "reg.letter.included" }}</h3>
+          <div class="free-letter__benefits">
+            <div class="free-letter__benefit"><span class="free-letter__number">01</span><strong>{{ t .Lang "reg.letter.find_h" }}</strong></div>
+            <div class="free-letter__benefit"><span class="free-letter__number">02</span><strong>{{ t .Lang "reg.letter.show_h" }}</strong></div>
+            <div class="free-letter__benefit"><span class="free-letter__number">03</span><strong>{{ t .Lang "reg.letter.remember_h" }}</strong></div>
+          </div>
+        </section>
+
+        <aside class="free-letter__optional">
+          <div>
+            <span class="free-letter__optional-label">{{ t .Lang "reg.letter.optional" }}</span>
+            <h3>{{ t .Lang "reg.letter.card_h" }}</h3>
+          </div>
+          <div class="free-letter__price">
+            <strong>RWF 20,000</strong>
+            <span>{{ t .Lang "reg.letter.card_note" }}</span>
+          </div>
+        </aside>
+
+        <footer class="free-letter__sign">
+          <div>
+            <p>{{ t .Lang "reg.letter.signoff" }}</p>
+            <strong>YoExpoGuide / Yodeals Team</strong>
+          </div>
+          <a class="free-letter__contact" href="tel:+250793903844">+250 793 903 844</a>
+        </footer>
+      </article>
+    </div>
+
+    <div class="free-letter__action">
+      <p class="free-letter__ready">{{ t .Lang "reg.letter.ready" }}</p>
+      <button type="button" data-close-announcement autofocus class="free-letter__button">{{ t .Lang "reg.announcement_close" }} →</button>
+    </div>
+  </div>
+</dialog>
+<script>
+  document.addEventListener('DOMContentLoaded', function () {
+    var announcement = document.getElementById('free-trial-announcement')
+    if (!announcement) return
+    announcement.querySelectorAll('[data-close-announcement]').forEach(function (button) {
+      button.addEventListener('click', function () { announcement.close() })
+    })
+    announcement.showModal()
+  })
+</script>
+{{ end }}
 <div class="min-h-screen grid lg:grid-cols-[5fr_7fr]">
   <!-- Brand panel -->
   <div class="hidden lg:flex flex-col bg-slate-deep text-white p-8 xl:p-10 relative overflow-hidden">
@@ -23,7 +206,7 @@
           {{ end }}
         </ul>
         <div class="mt-4 pt-4 border-t border-white/10">
-          <div class="text-xl font-black tracking-tight">RWF {{ range .Page.Expos }}{{ if eq .ID $.Page.Expo }}{{ rwf .FeeRWF }}{{ end }}{{ end }}</div>
+          <div class="text-xl font-black tracking-tight">{{ t .Lang "reg.visibility_from" }}</div>
           <div class="text-[11px] text-slate-400 font-semibold">{{ t .Lang "price.per" }}</div>
         </div>
       </div>
@@ -52,16 +235,6 @@
         </span>
       </div>
 
-      {{ if .Page.Booth }}
-        <div class="mt-5 flex items-start gap-3 rounded-md border border-brand-200 bg-brand-50 px-4 py-3" role="status">
-          <svg class="h-5 w-5 shrink-0 text-brand-600 mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
-          <div class="text-sm text-slate-ink">
-            <span class="font-bold">{{ t .Lang "reg.claiming" }} {{ .Page.Booth }}.</span>
-            <span class="block text-slate-muted mt-0.5">{{ t .Lang "reg.claim_note" }}</span>
-          </div>
-        </div>
-      {{ end }}
-
       {{ if .Page.Deal }}
         <div class="mt-5 rounded-xl border border-[#efc6ac] bg-[#fff6ef] px-4 py-4" role="status">
           <div class="flex items-start gap-3">
@@ -82,40 +255,14 @@
       {{ end }}
 
       <form method="post" action="/register" class="mt-6 space-y-5">
-        <input type="hidden" name="booth" value="{{ .Page.Booth }}" />
         <input type="hidden" name="deal" value="{{ .Page.DealToken }}" />
-        <!-- 0 · Fair -->
-        <fieldset class="space-y-3">
-          <legend class="text-sm font-bold text-slate-ink mb-1">{{ t .Lang "reg.expo" }}</legend>
-          {{ if .Page.Locked }}
-          <input type="hidden" name="expo" value="{{ .Page.Expo }}" />
-          <input type="hidden" name="locked" value="1" />
-          {{ range .Page.Expos }}{{ if eq .ID $.Page.Expo }}
-          <div class="relative flex rounded-md border border-brand-600 ring-2 ring-brand-500/30 bg-white p-4">
-            <span class="min-w-0">
-              <span class="block font-extrabold text-slate-ink leading-snug">{{ .ShortName }}</span>
-              <span class="mt-0.5 block text-xs text-slate-muted">{{ if and .StartsOn .EndsOn }}{{ date_range $.Lang .StartsOn .EndsOn }}{{ else }}{{ t $.Lang "plan.tba" }}{{ end }}</span>
-              <span class="mt-1 block text-xs font-bold text-brand-700">RWF {{ rwf .FeeRWF }}</span>
-            </span>
-            <svg class="absolute top-3 right-3 h-5 w-5 text-brand-600" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M5 13l4 4L19 7"/></svg>
-          </div>
-          {{ end }}{{ end }}
-          {{ else }}
-          <div class="grid gap-3 sm:grid-cols-2">
-            {{ range .Page.Expos }}
-            <label class="relative flex cursor-pointer rounded-md border border-slate-soft bg-white p-4 hover:border-brand-500 transition has-[:checked]:border-brand-600 has-[:checked]:ring-2 has-[:checked]:ring-brand-500/30">
-              <input type="radio" name="expo" value="{{ .ID }}" class="peer sr-only" {{ if eq .ID $.Page.Expo }}checked{{ end }} />
-              <span class="min-w-0">
-                <span class="block font-extrabold text-slate-ink leading-snug">{{ .ShortName }}</span>
-                <span class="mt-0.5 block text-xs text-slate-muted">{{ if and .StartsOn .EndsOn }}{{ date_range $.Lang .StartsOn .EndsOn }}{{ else }}{{ t $.Lang "plan.tba" }}{{ end }}</span>
-                <span class="mt-1 block text-xs font-bold text-brand-700">RWF {{ rwf .FeeRWF }}</span>
-              </span>
-              <svg class="absolute top-3 right-3 h-5 w-5 text-brand-600 opacity-0 peer-checked:opacity-100 transition" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M5 13l4 4L19 7"/></svg>
-            </label>
-            {{ end }}
-          </div>
-          {{ end }}
-        </fieldset>
+        <input type="hidden" name="package" value="{{ .Page.PackageCode }}" />
+        <input type="hidden" name="expo" value="ritf" />
+        <input type="hidden" name="locked" value="1" />
+        <div class="rounded-md border border-brand-200 bg-brand-50 px-4 py-3">
+          <span class="block font-extrabold text-slate-ink">RITF 2026</span>
+          <span class="mt-0.5 block text-xs font-semibold text-brand-700">28 July–17 August 2026 · {{ t .Lang "reg.free_banner" }}</span>
+        </div>
 
         <!-- 1 · Business -->
         <fieldset class="space-y-3">
@@ -139,6 +286,23 @@
               <input name="contact_role" required maxlength="100" value="{{ .Page.ContactRole }}" placeholder="{{ t .Lang "reg.contact_role_ph" }}" autocomplete="organization-title"
                      class="mt-1.5 w-full h-11 rounded-md border-slate-soft bg-white px-4 focus:ring-2 focus:ring-brand-500/40 focus:border-brand-600 placeholder:text-slate-ring" />
             </label>
+            <label class="block sm:col-span-2">
+              <span class="text-sm font-bold text-slate-ink">{{ t .Lang "reg.yoinfo_number" }} <span class="font-normal text-slate-muted">({{ t .Lang "reg.optional" }})</span></span>
+              <input name="yoinfo_business_number" type="text" inputmode="numeric" pattern="[5-9][0-9]{4}" minlength="5" maxlength="5" value="{{ .Page.YoInfoBusinessNumber }}" placeholder="50001"
+                     class="mt-1.5 w-full h-11 rounded-md border-slate-soft bg-white px-4 font-mono tracking-widest focus:ring-2 focus:ring-brand-500/40 focus:border-brand-600 placeholder:text-slate-ring" />
+              <span class="mt-1.5 block text-xs leading-5 text-slate-muted">{{ t .Lang "reg.yoinfo_number_help" }}</span>
+            </label>
+            <div class="block sm:col-span-2">
+              <span class="text-sm font-bold text-slate-ink">{{ t .Lang "reg.stand" }} <span class="font-normal text-slate-muted">({{ t .Lang "reg.optional" }})</span></span>
+              {{ template "combobox" (dict
+                "Name" "stand_code"
+                "Options" .Page.BoothOpts
+                "Selected" .Page.StandCode
+                "Placeholder" (t .Lang "reg.stand_ph")
+                "Empty" (t .Lang "reg.stand_none")
+              ) }}
+              <span class="mt-1.5 block text-xs leading-5 text-slate-muted">{{ t .Lang "reg.stand_help" }}</span>
+            </div>
           </div>
         </fieldset>
 

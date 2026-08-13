@@ -1,0 +1,25 @@
+{{ define "publication_status" }}
+  {{ if .Approved }}
+  <div class="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3">
+    <div class="flex min-w-0 items-start gap-3">
+      <span class="mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-full bg-emerald-700 text-white" aria-hidden="true">✓</span>
+      <div><div class="text-sm font-black text-emerald-900">{{ t .Lang "pub.live_h" }}</div><p class="mt-0.5 text-xs leading-5 text-emerald-800">{{ t .Lang "pub.live_sub" }}</p></div>
+    </div>
+  </div>
+  {{ else if .Paid }}
+  <div class="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3">
+    <div class="flex min-w-0 items-start gap-3">
+      <span class="mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-full bg-amber-500 text-sm font-black text-white" aria-hidden="true">!</span>
+      <div><div class="text-sm font-black text-amber-900">{{ t .Lang "pub.pending_h" }}</div><p class="mt-0.5 text-xs leading-5 text-amber-900">{{ t .Lang "pub.pending_sub" }}</p></div>
+    </div>
+  </div>
+  {{ else }}
+  <div class="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3">
+    <div class="flex min-w-0 items-start gap-3">
+      <span class="mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-full bg-amber-500 text-sm font-black text-white" aria-hidden="true">!</span>
+      <div><div class="text-sm font-black text-amber-900">{{ t .Lang "pub.payment_h" }}</div><p class="mt-0.5 text-xs leading-5 text-amber-900">{{ t .Lang "pub.payment_sub" }}</p></div>
+    </div>
+    <a href="/my/pay?from=publishing" class="inline-flex h-9 shrink-0 items-center rounded-md bg-brand-600 px-4 text-xs font-black text-white hover:bg-brand-700">{{ t .Lang "pub.payment_cta" }} →</a>
+  </div>
+  {{ end }}
+{{ end }}

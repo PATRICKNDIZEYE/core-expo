@@ -7,18 +7,18 @@ import (
 	"strings"
 
 	"github.com/go-chi/chi/v5"
-	qrcode "github.com/skip2/go-qrcode"
+	qrcode "github.com/yeqown/go-qrcode/v2"
 )
 
 // QRSign renders a printable A4/A5-friendly page with an inline SVG QR code
 // pointing at the storefront URL. Physical stands print this and stick it up.
 // Inline SVG keeps the QR crisp at any zoom or print DPI — no raster fuzz.
 type qrPageData struct {
-	Code    string
-	Target  string
-	Name    string
-	Zone    string
-	SVG     string
+	Code     string
+	Target   string
+	Name     string
+	Zone     string
+	SVG      string
 	PrintCSS bool
 }
 
@@ -35,7 +35,7 @@ func (d *Deps) QRSign(w http.ResponseWriter, r *http.Request) {
 		zone = e.ZoneID
 		// Scanning opens the exhibitor's digital business card — one clean
 		// screen with contacts and a save button, not the CMS.
-		target = cardURL(e.Slug)
+		target = exhibitorCardURL(e.Exhibitor)
 	} else if b, err := d.DB.Venue.BoothByCode(r.Context(), expo.ID, code); err == nil {
 		zone = b.ZoneID
 	}
@@ -57,12 +57,10 @@ func (d *Deps) QRSign(w http.ResponseWriter, r *http.Request) {
 // renderQRSVG builds an SVG QR from a boolean bitmap. Rects-per-module keeps
 // the file small and the rendering pixel-perfect at any print size.
 func renderQRSVG(text string, sizePx int) (string, error) {
-	q, err := qrcode.New(text, qrcode.Medium)
+	bitmap, err := encodeQRBitmap(text)
 	if err != nil {
 		return "", err
 	}
-	q.DisableBorder = true
-	bitmap := q.Bitmap()
 	n := len(bitmap)
 	if n == 0 {
 		return "", fmt.Errorf("empty bitmap")
@@ -85,6 +83,27 @@ func renderQRSVG(text string, sizePx int) (string, error) {
 	buf.WriteString(`</svg>`)
 	return buf.String(), nil
 }
+
+func encodeQRBitmap(text string) ([][]bool, error) {
+	q, err := qrcode.NewWith(text, qrcode.WithErrorCorrectionLevel(qrcode.ErrorCorrectionMedium))
+	if err != nil {
+		return nil, err
+	}
+	collector := &qrBitmapWriter{}
+	if err := q.Save(collector); err != nil {
+		return nil, err
+	}
+	return collector.bitmap, nil
+}
+
+type qrBitmapWriter struct{ bitmap [][]bool }
+
+func (w *qrBitmapWriter) Write(matrix qrcode.Matrix) error {
+	w.bitmap = matrix.Bitmap()
+	return nil
+}
+
+func (w *qrBitmapWriter) Close() error { return nil }
 
 // publicBaseURL builds a canonical origin from the request. Honours common
 // reverse-proxy headers so the QR encodes the user-visible URL even when the

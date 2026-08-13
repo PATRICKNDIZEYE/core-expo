@@ -20,17 +20,20 @@
 
       <p class="mt-4 text-sm leading-6 text-[#8a7358]">{{ t .Lang "deal.saved_sub" }}</p>
 
-      <div class="mt-5 rounded-2xl border-l-[6px] bg-[#fffaf5] p-5 shadow-inner"
+      <div class="mt-5 overflow-hidden rounded-2xl border-l-[6px] bg-[#fffaf5] shadow-inner"
            style="border-left-color:{{ if eq .Page.Draft.Accent "forest" }}#2f7d46{{ else if eq .Page.Draft.Accent "royal" }}#2456b8{{ else if eq .Page.Draft.Accent "berry" }}#b3266e{{ else if eq .Page.Draft.Accent "gold" }}#c98a2d{{ else if eq .Page.Draft.Accent "night" }}#1f2733{{ else }}#e85b2a{{ end }}">
-        <div class="flex items-start justify-between gap-4">
-          <span class="text-[10px] font-black uppercase tracking-wider text-[#b9541f]">{{ t .Lang "of.deal_tag" }}</span>
-          {{ if .Page.Draft.Badge }}<span class="rounded-full bg-[#e85b2a] px-2.5 py-1 text-[10px] font-black uppercase text-white">{{ .Page.Draft.Badge }}</span>{{ end }}
-        </div>
-        <div class="mt-1 text-lg font-black leading-snug text-[#2a1a0e]">{{ .Page.Draft.Body }}</div>
-        {{ if .Page.Draft.Details }}<p class="mt-2 text-sm leading-6 text-[#8a7358]">{{ .Page.Draft.Details }}</p>{{ end }}
-        <div class="mt-4 flex flex-wrap items-center gap-3 text-xs font-bold text-[#8a7358]">
-          <span>{{ .Page.Draft.BusinessName }}</span>
-          {{ if .Page.Draft.ValidUntil }}<span>· {{ t $.Lang "of.valid" }} {{ .Page.Draft.ValidUntil.Format "02 Jan 2006" }}</span>{{ end }}
+        {{ if .Page.Draft.ImageURL }}<div class="aspect-video bg-[#f4eadc]"><img src="{{ .Page.Draft.ImageURL }}" alt="" class="h-full w-full object-cover" /></div>{{ end }}
+        <div class="p-5">
+          <div class="flex items-start justify-between gap-4">
+            <span class="text-[10px] font-black uppercase tracking-wider text-[#b9541f]">{{ t .Lang "of.deal_tag" }}</span>
+            {{ if .Page.Draft.Badge }}<span class="rounded-full bg-[#e85b2a] px-2.5 py-1 text-[10px] font-black uppercase text-white">{{ .Page.Draft.Badge }}</span>{{ end }}
+          </div>
+          <div class="mt-1 text-lg font-black leading-snug text-[#2a1a0e]">{{ .Page.Draft.Body }}</div>
+          {{ if .Page.Draft.Details }}<p class="mt-2 text-sm leading-6 text-[#8a7358]">{{ .Page.Draft.Details }}</p>{{ end }}
+          <div class="mt-4 flex flex-wrap items-center gap-3 text-xs font-bold text-[#8a7358]">
+            <span>{{ .Page.Draft.BusinessName }}</span>
+            {{ if .Page.Draft.ValidUntil }}<span>· {{ t $.Lang "of.valid" }} {{ .Page.Draft.ValidUntil.Format "02 Jan 2006" }}</span>{{ end }}
+          </div>
         </div>
       </div>
 
@@ -46,7 +49,7 @@
           {{ else if eq .Page.Order.PaymentStatus "PENDING" }}
           <span class="rounded-full bg-amber-100 px-2.5 py-1 text-[10px] font-black uppercase text-amber-800">{{ t .Lang "deal.processing" }}</span>
           {{ else }}
-          <span class="rounded-full bg-white px-2.5 py-1 text-[10px] font-black uppercase text-[#9f431f]">{{ t .Lang "deal.payment_required" }}</span>
+          <span class="rounded-full bg-white px-2.5 py-1 text-[10px] font-black uppercase text-[#9f431f]">{{ t .Lang "deal.added_to_checkout" }}</span>
           {{ end }}
         </div>
         <div class="border-t border-[#efc6ac] bg-white px-4 py-4 sm:px-5">
@@ -77,48 +80,12 @@
           {{ else if eq .Page.Order.PaymentStatus "PENDING" }}
             {{ if .Page.LatestPayment }}{{ template "deal_boost_waiting" (dict "Token" .Page.Token "Order" .Page.Order "Lang" .Lang) }}{{ end }}
           {{ else }}
-            {{ if not .Page.Enabled }}
-            <div class="mt-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm font-bold text-amber-900">{{ t .Lang "deal.pay_unavailable" }}</div>
-            {{ else }}
-            <form method="post" action="/deal/saved/{{ .Page.Token }}/pay" class="mt-5 space-y-4" x-data="{ method: 'momo' }">
-              <div class="grid gap-3 sm:grid-cols-2">
-                <label class="block">
-                  <span class="text-xs font-black text-[#3b2a1c]">{{ t .Lang "deal.payer_name" }}</span>
-                  <input name="payer_name" required maxlength="120" autocomplete="name" value="{{ if .User }}{{ .User.DisplayName }}{{ else }}{{ .Page.Draft.BusinessName }}{{ end }}" class="mt-1.5 h-11 w-full rounded-xl border-[#decdb0] bg-white px-3 text-base sm:text-sm" />
-                </label>
-                <label class="block">
-                  <span class="text-xs font-black text-[#3b2a1c]">{{ t .Lang "deal.email_optional" }}</span>
-                  <input name="payer_email" type="email" maxlength="200" autocomplete="email" value="{{ if .User }}{{ .User.Email }}{{ end }}" class="mt-1.5 h-11 w-full rounded-xl border-[#decdb0] bg-white px-3 text-base sm:text-sm" />
-                </label>
-              </div>
-              <label class="block">
-                <span class="text-xs font-black text-[#3b2a1c]">{{ t .Lang "deal.mobile_number" }}</span>
-                <input name="phone" type="tel" inputmode="tel" required autocomplete="tel" placeholder="0788 123 456" class="mt-1.5 h-11 w-full rounded-xl border-[#decdb0] bg-white px-3 text-base sm:text-sm" />
-                <span class="mt-1 block text-[10px] text-[#9c8767]">{{ t .Lang "deal.mobile_help" }}</span>
-              </label>
-              <fieldset>
-                <legend class="text-xs font-black text-[#3b2a1c]">{{ t .Lang "deal.payment_method" }}</legend>
-                <div class="mt-2 grid grid-cols-2 gap-2">
-                  <label class="cursor-pointer rounded-xl border p-3" :class="method === 'momo' ? 'border-[#d96e34] bg-[#fff6ef] ring-1 ring-[#d96e34]' : 'border-[#eadcc7]'">
-                    <input type="radio" name="method" value="momo" x-model="method" class="mr-2 text-[#d96e34]" />
-                    <span class="text-sm font-black">Mobile Money</span>
-                  </label>
-                  <label class="cursor-pointer rounded-xl border p-3" :class="method === 'cc' ? 'border-[#d96e34] bg-[#fff6ef] ring-1 ring-[#d96e34]' : 'border-[#eadcc7]'">
-                    <input type="radio" name="method" value="cc" x-model="method" class="mr-2 text-[#d96e34]" />
-                    <span class="text-sm font-black">{{ t .Lang "deal.card" }}</span>
-                  </label>
-                </div>
-              </fieldset>
-              <button class="flex h-12 w-full items-center justify-center rounded-xl bg-[#d96e34] px-5 font-black text-white shadow-lg transition hover:bg-[#b9541f]">{{ t .Lang "deal.pay_securely" }} · {{ rwf .Page.Order.TotalRWF }} RWF</button>
-              <p class="text-center text-[10px] leading-4 text-[#9c8767]">{{ t .Lang "deal.payment_processor" }}</p>
-            </form>
-            {{ end }}
+            <div class="mt-4 rounded-xl border border-[#efc6ac] bg-[#fffaf5] px-4 py-3 text-sm font-bold leading-6 text-[#7b4a31]">{{ t .Lang "deal.boost_checkout_later" }}</div>
           {{ end }}
         </div>
       </section>
       {{ end }}
 
-      {{ if or (not .Page.Order) (eq .Page.Order.PaymentStatus "SUCCESS") }}
       <div class="mt-6 rounded-2xl bg-[#2a1a0e] p-5 text-white sm:p-6">
         <div class="text-xs font-black uppercase tracking-[.15em] text-[#ff9a68]">{{ t .Lang "deal.last_step" }}</div>
         <h2 class="mt-1 text-xl font-black">{{ t .Lang "deal.register_h" }}</h2>
@@ -130,6 +97,8 @@
           <input type="hidden" name="deal" value="{{ .Page.Token }}" />
           <button class="flex h-12 w-full items-center justify-center rounded-xl bg-[#e2763d] px-5 font-black text-white hover:bg-[#c45f2d]">{{ t .Lang "deal.add_account" }}</button>
         </form>
+        {{ else if and .User (eq .User.Role "kt") }}
+        <a href="/kt" class="mt-5 flex h-12 w-full items-center justify-center rounded-xl bg-white/10 px-5 font-black text-white">Open the KT promotion workspace</a>
         {{ else if .User }}
         <a href="/admin" class="mt-5 flex h-12 w-full items-center justify-center rounded-xl bg-white/10 px-5 font-black text-white">{{ t .Lang "deal.admin_note" }}</a>
         {{ else }}
@@ -140,14 +109,7 @@
         <p class="mt-3 text-center text-xs text-white/50">{{ t .Lang "deal.have_account" }} <a class="font-bold text-white underline underline-offset-2" href="/login?next=/deal/saved/{{ .Page.Token }}">{{ t .Lang "nav.login" }}</a></p>
         {{ end }}
       </div>
-      {{ else }}
-      <div class="mt-5 rounded-xl border border-[#eadcc7] bg-[#fffaf5] px-4 py-3 text-center text-xs font-bold text-[#7b6752]">{{ t .Lang "deal.account_after_pay" }}</div>
-      {{ end }}
 
-      <div class="mt-5 flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs leading-5 text-amber-900">
-        <svg class="mt-0.5 h-4 w-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8v.01"/></svg>
-        <span>{{ t .Lang "deal.expiry_note" }}</span>
-      </div>
     </div>
   </div>
 </div>

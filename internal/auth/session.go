@@ -11,7 +11,10 @@ import (
 
 const (
 	SessionCookieName = "expo_hub_sid"
-	SessionDuration   = 30 * 24 * time.Hour
+	// Expo users should not have to sign in again during the event. This
+	// persistent lifetime comfortably covers the full Expo season while the
+	// user can still end it immediately by signing out.
+	SessionDuration   = 180 * 24 * time.Hour
 	sessionTokenBytes = 32
 	csrfTokenBytes    = 24
 )

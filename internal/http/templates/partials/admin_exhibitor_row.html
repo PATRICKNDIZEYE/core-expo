@@ -58,6 +58,12 @@
         </datalist>
         <button class="rounded-md border border-slate-soft bg-white hover:bg-slate-bg text-slate-ink text-xs font-semibold px-3 py-1.5 transition" type="submit">Assign</button>
       </form>
+      <form method="post" action="/admin/exhibitors/{{ $row.ID }}/delete"
+            onsubmit="return confirm('Permanently delete {{ js $row.Name }}? The exhibitor profile, products, offers and uploaded media will be removed. This cannot be undone.')">
+        <input type="hidden" name="csrf" value="{{ $csrf }}" />
+        <button class="rounded-md border border-red-200 bg-white hover:bg-red-50 text-state-danger text-xs font-semibold px-3 py-1.5 transition"
+                type="submit">Delete</button>
+      </form>
     </div>
   </td>
 </tr>
